@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +64,8 @@ class HomeViewModelTest {
                         Schedule(id = "a", position = 1),
                         Schedule(id = "c", position = null)
                     ),
-                    week = 8
+                    week = 8,
+                    weekMonday = LocalDate.of(2026, 10, 12)
                 )
             )
         )
@@ -89,6 +91,7 @@ class HomeViewModelTest {
         assertEquals("校园助手", state.displayName)
         assertEquals(listOf("a", "b", "c"), state.todayCourses.map { it.id })
         assertEquals(8, state.currentWeek)
+        assertEquals(LocalDate.of(2026, 10, 12), state.weekMonday)
         assertEquals("20230001", state.cardInfo?.cardNumber)
         assertEquals(1, state.notices.size)
         verify(announcementRepository).getAnnouncements(limit = 5)

@@ -168,6 +168,7 @@
     <string name="schedule_focus_current_subtitle">Today is %1$s. Tap a class for full details.</string>
     <string name="schedule_focus_other_subtitle">The busiest day this week is %1$s</string>
     <string name="schedule_focus_empty_current">No classes scheduled today</string>
+    <string name="schedule_focus_empty_day">No classes this day</string>
     <string name="schedule_focus_empty_other">No classes scheduled this week</string>
     <string name="schedule_grid_title">Weekly Schedule</string>
     <string name="schedule_grid_subtitle">Tap a class card to view location, instructor and weeks</string>

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -25,6 +26,8 @@ data class HomeUiState(
     val todayCourses: List<Schedule> = emptyList(),
     /** Server-confirmed current teaching week; null hides the ruler and all week dates. */
     val currentWeek: Int? = null,
+    /** Beijing Monday recorded when [currentWeek] was fetched; gates stale week display. */
+    val weekMonday: LocalDate? = null,
     val maxWeeks: Int = HomeWeekRulerSlots,
     val scheduleError: String? = null,
     val cardInfo: CardInfo? = null,
@@ -80,6 +83,7 @@ class HomeViewModel @Inject constructor(
                     displayName = nickname,
                     todayCourses = todayList,
                     currentWeek = todaySnapshot?.week,
+                    weekMonday = todaySnapshot?.weekMonday,
                     scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
                     cardInfo = cardResult.getOrNull(),
                     cardError = cardResult.exceptionOrNull()?.message,

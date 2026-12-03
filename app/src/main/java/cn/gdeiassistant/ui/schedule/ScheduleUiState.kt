@@ -1,6 +1,7 @@
 package cn.gdeiassistant.ui.schedule
 
 import cn.gdeiassistant.model.Schedule
+import java.time.LocalDate
 
 /**
  * 课表页 UI 状态：当前周、总周数、7xN 矩阵（按 row/column 放置课程）、加载与错误。
@@ -15,6 +16,8 @@ data class ScheduleUiState(
     val selectedWeek: Int = 1,
     /** 后端返回的当前教学周；尚未取得时为 null */
     val currentWeek: Int? = null,
+    /** 取得 currentWeek 时记录的北京周一；跨周后用于隐藏过期日期与“今天”高亮 */
+    val currentWeekMonday: LocalDate? = null,
     /** 最大周数（如 20） */
     val maxWeeks: Int = 20,
     /** 当前周的课表列表（后端返回的 scheduleList） */

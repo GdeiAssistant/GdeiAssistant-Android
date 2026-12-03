@@ -67,6 +67,7 @@ import cn.gdeiassistant.ui.home.HomeUiState
 import cn.gdeiassistant.ui.home.HomeViewModel
 import cn.gdeiassistant.ui.home.TodayHeadlineCopy
 import cn.gdeiassistant.ui.home.WeekTick
+import cn.gdeiassistant.ui.home.isDateInWeek
 import cn.gdeiassistant.ui.home.todayHeadlineText
 import cn.gdeiassistant.ui.home.weekTick
 import cn.gdeiassistant.ui.navigation.AppFeature
@@ -85,7 +86,10 @@ fun HomeScreen(navController: NavController) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val datePattern = stringResource(R.string.home_date_format)
-    val todayLabel = campusToday().format(DateTimeFormatter.ofPattern(datePattern))
+    val today = campusToday()
+    val todayLabel = today.format(DateTimeFormatter.ofPattern(datePattern))
+    // The cached current week is only trustworthy while today is still in the week it was fetched in.
+    val weekIsCurrent = isDateInWeek(today, state.weekMonday)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -118,10 +122,11 @@ fun HomeScreen(navController: NavController) {
                         HomeMasthead(
                             dateLabel = todayLabel,
                             state = state,
-                            compact = compact
+                            compact = compact,
+                            showWeek = weekIsCurrent
                         )
                     }
-                    if (state.currentWeek != null && state.scheduleError == null) {
+                    if (state.currentWeek != null && weekIsCurrent && state.scheduleError == null) {
                         item {
                             TeachingWeekRuler(
                                 currentWeek = state.currentWeek,
@@ -186,6 +191,7 @@ private fun HomeMasthead(
     dateLabel: String,
     state: HomeUiState,
     compact: Boolean,
+    showWeek: Boolean,
     modifier: Modifier = Modifier
 ) {
     val copy = TodayHeadlineCopy(
@@ -200,7 +206,7 @@ private fun HomeMasthead(
     } else {
         todayHeadlineText(state.todayCourses, copy)
     }
-    val currentWeek = state.currentWeek
+    val currentWeek = state.currentWeek.takeIf { showWeek }
     Column(
         modifier = modifier
             .fillMaxWidth()

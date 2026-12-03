@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cn.gdeiassistant.data.actualLessonLabel
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.ui.home.RoomPlate
-import cn.gdeiassistant.ui.home.sectionNumberLabel
+import cn.gdeiassistant.ui.home.SectionDisplay
+import cn.gdeiassistant.ui.home.sectionDisplay
 import cn.gdeiassistant.ui.home.splitRoomPlate
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.HomeScheduleType
@@ -43,7 +45,12 @@ fun TodayCourseRow(
     onClick: (() -> Unit)? = null
 ) {
     val plate = splitRoomPlate(course.scheduleLocation, roomFallback)
-    val numbers = sectionNumberLabel(course.row, course.scheduleLength)
+    val section = sectionDisplay(
+        row = course.row,
+        length = course.scheduleLength,
+        lessonLabel = actualLessonLabel(course),
+        unit = sectionUnit
+    )
     val container = if (isFirst) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     val rowModifier = modifier.fillMaxWidth()
 
@@ -59,8 +66,7 @@ fun TodayCourseRow(
             RowContent(
                 course = course,
                 plate = plate,
-                numbers = numbers,
-                sectionUnit = sectionUnit,
+                section = section,
                 firstClassLabel = firstClassLabel,
                 isFirst = isFirst,
                 compact = compact
@@ -77,8 +83,7 @@ fun TodayCourseRow(
             RowContent(
                 course = course,
                 plate = plate,
-                numbers = numbers,
-                sectionUnit = sectionUnit,
+                section = section,
                 firstClassLabel = firstClassLabel,
                 isFirst = isFirst,
                 compact = compact
@@ -91,8 +96,7 @@ fun TodayCourseRow(
 private fun RowContent(
     course: Schedule,
     plate: RoomPlate?,
-    numbers: String?,
-    sectionUnit: String,
+    section: SectionDisplay?,
     firstClassLabel: String,
     isFirst: Boolean,
     compact: Boolean
@@ -105,19 +109,21 @@ private fun RowContent(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.width(if (compact) 72.dp else 88.dp)) {
-            if (numbers != null) {
+            if (section != null) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        text = numbers,
+                        text = section.numbers,
                         style = HomeScheduleType.sectionNumber,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = sectionUnit,
-                        style = HomeScheduleType.secondary,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
-                    )
+                    if (section.unit != null) {
+                        Text(
+                            text = section.unit,
+                            style = HomeScheduleType.secondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+                        )
+                    }
                 }
             }
             if (isFirst) {

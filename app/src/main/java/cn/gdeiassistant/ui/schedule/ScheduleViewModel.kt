@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
+import cn.gdeiassistant.ui.home.campusWeekMonday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.collectLatest
@@ -51,12 +52,19 @@ class ScheduleViewModel @Inject constructor(
                     if (generation != loadGeneration) return@fold
                     val list = result?.scheduleList.orEmpty()
                     val maxRow = list.maxOfOrNull { (it.row ?: 0) + (it.scheduleLength ?: 1).coerceAtLeast(1) - 1 } ?: 0
+                    val serverCurrentWeek = result?.week?.takeIf { w -> w > 0 }
                     _state.update {
+                        val currentWeek = if (week == null) serverCurrentWeek else it.currentWeek
                         it.copy(
                             isLoading = false,
                             scheduleList = list,
                             selectedWeek = result?.week ?: week ?: it.selectedWeek,
-                            currentWeek = if (week == null) result?.week?.takeIf { w -> w > 0 } else it.currentWeek,
+                            currentWeek = currentWeek,
+                            currentWeekMonday = if (week == null) {
+                                currentWeek?.let { campusWeekMonday() }
+                            } else {
+                                it.currentWeekMonday
+                            },
                             totalSections = (maxRow + 1).coerceIn(10, 14)
                         )
                     }

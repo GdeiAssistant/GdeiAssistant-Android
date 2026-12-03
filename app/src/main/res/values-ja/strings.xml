@@ -168,6 +168,7 @@
     <string name="schedule_focus_current_subtitle">今日は%1$sです。科目をタップすると詳細を確認できます</string>
     <string name="schedule_focus_other_subtitle">今週で最も授業が多いのは%1$sです</string>
     <string name="schedule_focus_empty_current">今日は授業の予定がありません</string>
+    <string name="schedule_focus_empty_day">この日は授業の予定がありません</string>
     <string name="schedule_focus_empty_other">今週は授業の予定がありません</string>
     <string name="schedule_grid_title">週間時間割</string>
     <string name="schedule_grid_subtitle">科目カードをタップすると教室・教員・対象週を確認できます</string>

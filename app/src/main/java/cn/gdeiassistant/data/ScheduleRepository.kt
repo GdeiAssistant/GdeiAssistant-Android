@@ -9,13 +9,19 @@ import cn.gdeiassistant.network.safeApiCall
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The courses that fall on today plus the server-confirmed current teaching week. */
 data class TodayScheduleSnapshot(
     val courses: List<Schedule>,
-    val week: Int
+    val week: Int,
+    /** Beijing Monday of the week that was current when this snapshot was fetched. */
+    val weekMonday: LocalDate? = null
 )
 
 @Singleton
@@ -41,12 +47,17 @@ class ScheduleRepository @Inject constructor(
     suspend fun loadTodayScheduleSnapshot(): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
+                val clock = Clock.system(CampusZone)
                 val week = result?.week?.takeIf { it > 0 }
-                val today = selectTodaySchedule(result)
+                val today = selectTodaySchedule(result, clock)
                 if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    Result.success(TodayScheduleSnapshot(courses = today, week = week))
+                    val weekMonday = LocalDate.now(clock)
+                        .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    Result.success(
+                        TodayScheduleSnapshot(courses = today, week = week, weekMonday = weekMonday)
+                    )
                 }
             },
             onFailure = { e -> Result.failure(e) }

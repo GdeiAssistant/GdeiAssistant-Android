@@ -167,6 +167,7 @@
     <string name="schedule_focus_current_subtitle">今天是%1$s，點按課程可查看完整訊息</string>
     <string name="schedule_focus_other_subtitle">當前週最滿的是%1$s</string>
     <string name="schedule_focus_empty_current">今天沒有課程安排</string>
+    <string name="schedule_focus_empty_day">這天沒有課程安排</string>
     <string name="schedule_focus_empty_other">當前週還沒有課程安排</string>
     <string name="schedule_grid_title">週課表</string>
     <string name="schedule_grid_subtitle">點按課程卡片可查看上課地點、教師與週次</string>

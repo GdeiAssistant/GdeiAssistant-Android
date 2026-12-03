@@ -77,8 +77,9 @@ import cn.gdeiassistant.ui.components.SectionCard
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TodayCourseRow
 import cn.gdeiassistant.ui.components.hairline
-import cn.gdeiassistant.ui.home.campusDayIndex
+import cn.gdeiassistant.ui.home.EmptyDayKind
 import cn.gdeiassistant.ui.home.campusToday
+import cn.gdeiassistant.ui.home.emptyDayKind
 import cn.gdeiassistant.ui.home.weekDates
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
@@ -138,20 +139,26 @@ private fun ScheduleContent(
             R.string.schedule_weekday_sunday
         )
     }
-    val todayIndex = remember { campusDayIndex() }
+    val today = campusToday()
+    val todayIndex = today.dayOfWeek.value - 1
     var selectedDay by remember(state.selectedWeek, state.currentWeek) {
         mutableStateOf(todayIndex)
-    }
-    val currentDayIndex = if (state.currentWeek != null && state.selectedWeek == state.currentWeek) {
-        todayIndex
-    } else {
-        null
     }
     val dates = weekDates(
         currentWeek = state.currentWeek,
         selectedWeek = state.selectedWeek,
-        today = campusToday()
+        today = today,
+        currentWeekMonday = state.currentWeekMonday
     )
+    // Dates are null when the cached week is stale (or unknown); hide today's highlight too.
+    val currentDayIndex = if (
+        dates != null && state.currentWeek != null && state.selectedWeek == state.currentWeek
+    ) {
+        todayIndex
+    } else {
+        null
+    }
+    val backgroundImage = rememberScheduleBackgroundImage(state.backgroundImageUri)
     val datePattern = stringResource(R.string.schedule_day_date_format)
     val dateFormatter = remember(datePattern) {
         DateTimeFormatter.ofPattern(datePattern)
@@ -196,22 +203,33 @@ private fun ScheduleContent(
         item {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 if (maxWidth < 760.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ScheduleDayStrip(
-                            dayLabels = dayLabels,
-                            dates = dates,
-                            selectedDay = selectedDay,
-                            hasClasses = { day -> state.coursesForDay(day).isNotEmpty() },
-                            onSelectDay = { selectedDay = it }
-                        )
-                        SelectedDayCard(
-                            dayLabel = stringResource(dayLabels[selectedDay]),
-                            dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
-                            courses = focusCourses,
-                            isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
-                            isToday = currentDayIndex == selectedDay,
-                            onCourseClick = { selectedCourse = it }
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(AppShapes.card)
+                    ) {
+                        backgroundImage?.let { bitmap ->
+                            ScheduleBackground(bitmap = bitmap, modifier = Modifier.matchParentSize())
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ScheduleDayStrip(
+                                dayLabels = dayLabels,
+                                dates = dates,
+                                selectedDay = selectedDay,
+                                hasClasses = { day -> state.coursesForDay(day).isNotEmpty() },
+                                translucent = backgroundImage != null,
+                                onSelectDay = { selectedDay = it }
+                            )
+                            SelectedDayCard(
+                                dayLabel = stringResource(dayLabels[selectedDay]),
+                                dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
+                                courses = focusCourses,
+                                isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
+                                isToday = currentDayIndex == selectedDay,
+                                translucent = backgroundImage != null,
+                                onCourseClick = { selectedCourse = it }
+                            )
+                        }
                     }
                 }
             }
@@ -223,7 +241,7 @@ private fun ScheduleContent(
                         state = state,
                         dayLabels = dayLabels,
                         currentDayIndex = currentDayIndex,
-                        backgroundImageUri = state.backgroundImageUri,
+                        backgroundImage = backgroundImage,
                         onCourseClick = { selectedCourse = it }
                     )
                 }
@@ -360,6 +378,7 @@ private fun ScheduleDayStrip(
     dates: List<java.time.LocalDate>?,
     selectedDay: Int,
     hasClasses: (Int) -> Boolean,
+    translucent: Boolean,
     onSelectDay: (Int) -> Unit
 ) {
     Row(
@@ -370,13 +389,16 @@ private fun ScheduleDayStrip(
             val selected = index == selectedDay
             val selectedContainer = MaterialTheme.colorScheme.primary
             val selectedContent = MaterialTheme.colorScheme.onPrimary
+            val unselectedContainer = MaterialTheme.colorScheme.surface.copy(
+                alpha = if (translucent) 0.72f else 1f
+            )
             Surface(
                 onClick = { onSelectDay(index) },
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 58.dp),
                 shape = AppShapes.medium,
-                color = if (selected) selectedContainer else MaterialTheme.colorScheme.surface,
+                color = if (selected) selectedContainer else unselectedContainer,
                 border = if (selected) null else hairline()
             ) {
                 Column(
@@ -424,12 +446,16 @@ private fun SelectedDayCard(
     courses: List<Schedule>,
     isCurrentWeek: Boolean,
     isToday: Boolean,
+    translucent: Boolean,
     onCourseClick: (Schedule) -> Unit
 ) {
     val unit = stringResource(R.string.home_section_unit)
     val roomFallback = stringResource(R.string.home_room_fallback)
     val firstLabel = stringResource(R.string.home_today_first_class)
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
+    SectionCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (translucent) 0.72f else 1f)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -451,10 +477,13 @@ private fun SelectedDayCard(
         Spacer(modifier = Modifier.height(10.dp))
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         if (courses.isEmpty()) {
+            val emptyText = when (emptyDayKind(isToday = isToday, isCurrentWeek = isCurrentWeek)) {
+                EmptyDayKind.TODAY -> R.string.schedule_focus_empty_current
+                EmptyDayKind.SELECTED_DAY -> R.string.schedule_focus_empty_day
+                EmptyDayKind.WEEK -> R.string.schedule_focus_empty_other
+            }
             Text(
-                text = stringResource(
-                    if (isCurrentWeek) R.string.schedule_focus_empty_current else R.string.schedule_focus_empty_other
-                ),
+                text = stringResource(emptyText),
                 style = HomeScheduleType.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 18.dp)
@@ -483,12 +512,11 @@ private fun ScheduleGridCard(
     state: ScheduleUiState,
     dayLabels: List<Int>,
     currentDayIndex: Int?,
-    backgroundImageUri: String?,
+    backgroundImage: ImageBitmap?,
     onCourseClick: (Schedule) -> Unit
 ) {
     val sectionLabelWidth = 28.dp
     val cellHeight = 72.dp
-    val backgroundImage = rememberScheduleBackgroundImage(backgroundImageUri)
     val english = AppLocaleSupport.normalizeLocale(
         LocalConfiguration.current.locales[0].toLanguageTag()
     ) == "en"
@@ -582,19 +610,7 @@ private fun ScheduleGridCard(
                                 .height(cellHeight * state.totalSections)
                         ) {
                             backgroundImage?.let { bitmap ->
-                                Image(
-                                    bitmap = bitmap,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .alpha(0.28f)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f))
-                                )
+                                ScheduleBackground(bitmap = bitmap, modifier = Modifier.fillMaxSize())
                             }
                             if (backgroundImage == null) {
                                 Column(modifier = Modifier.fillMaxSize()) {
@@ -891,6 +907,20 @@ private fun Schedule.sectionDisplayText(): String? {
         start != null && end != null -> stringResource(R.string.schedule_section_text, start, end)
         else -> null
     }
+}
+
+/** The saved timetable image plus the same surface scrim used by the wide grid. */
+@Composable
+private fun ScheduleBackground(bitmap: ImageBitmap, modifier: Modifier = Modifier) {
+    Image(
+        bitmap = bitmap,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.alpha(0.28f)
+    )
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f))
+    )
 }
 
 @Composable

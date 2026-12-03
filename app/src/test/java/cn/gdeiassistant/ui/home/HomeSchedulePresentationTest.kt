@@ -98,6 +98,87 @@ class HomeSchedulePresentationTest {
     }
 
     @Test
+    fun sectionDisplayFallsBackToTheActualLessonLabel() {
+        assertEquals(
+            SectionDisplay("1–2", "节"),
+            sectionDisplay(row = 0, length = 2, lessonLabel = "第 3-4 节", unit = "节")
+        )
+        assertEquals(
+            SectionDisplay("3–4", "节"),
+            sectionDisplay(row = null, length = null, lessonLabel = "第 3-4 节", unit = "节")
+        )
+        assertEquals(
+            SectionDisplay("3", "节"),
+            sectionDisplay(row = 0, length = null, lessonLabel = "第 3 节", unit = "节")
+        )
+        assertEquals(
+            SectionDisplay("上午", null),
+            sectionDisplay(row = null, length = null, lessonLabel = "上午", unit = "节")
+        )
+        assertNull(sectionDisplay(row = null, length = null, lessonLabel = "  ", unit = "节"))
+        assertNull(sectionDisplay(row = null, length = null, lessonLabel = null, unit = "节"))
+    }
+
+    @Test
+    fun sectionDisplayPrefersRowAndLengthWhenBothExist() {
+        assertEquals(
+            SectionDisplay("7", "节"),
+            sectionDisplay(row = 6, length = 1, lessonLabel = "第 3-4 节", unit = "节")
+        )
+        assertNull(sectionDisplay(row = 0, length = null, lessonLabel = null, unit = "节"))
+    }
+
+    @Test
+    fun emptyDayCopyUsesTodayOnlyWhenTheSelectedDayIsToday() {
+        assertEquals(EmptyDayKind.TODAY, emptyDayKind(isToday = true, isCurrentWeek = true))
+        assertEquals(EmptyDayKind.SELECTED_DAY, emptyDayKind(isToday = false, isCurrentWeek = true))
+        assertEquals(EmptyDayKind.WEEK, emptyDayKind(isToday = false, isCurrentWeek = false))
+    }
+
+    @Test
+    fun dayDatesHideWhenTheCachedMondayIsFromAnEarlierWeek() {
+        val cachedMonday = LocalDate.of(2026, 10, 12)
+        val nextMonday = LocalDate.of(2026, 10, 19)
+
+        assertNull(
+            weekDates(
+                currentWeek = 5,
+                selectedWeek = 5,
+                today = nextMonday,
+                currentWeekMonday = cachedMonday
+            )
+        )
+        assertNull(
+            weekDates(
+                currentWeek = 5,
+                selectedWeek = 5,
+                today = LocalDate.of(2026, 10, 11),
+                currentWeekMonday = cachedMonday
+            )
+        )
+        val stillSameWeek = weekDates(
+            currentWeek = 5,
+            selectedWeek = 5,
+            today = LocalDate.of(2026, 10, 18),
+            currentWeekMonday = cachedMonday
+        )!!
+        assertEquals(LocalDate.of(2026, 10, 12), stillSameWeek.first())
+        assertEquals(LocalDate.of(2026, 10, 18), stillSameWeek.last())
+    }
+
+    @Test
+    fun dayDatesForAnotherWeekStayAnchoredToTheRecordedMonday() {
+        val cachedMonday = LocalDate.of(2026, 10, 12)
+        val nextWeek = weekDates(
+            currentWeek = 5,
+            selectedWeek = 6,
+            today = LocalDate.of(2026, 10, 14),
+            currentWeekMonday = cachedMonday
+        )!!
+        assertEquals(LocalDate.of(2026, 10, 19), nextWeek.first())
+    }
+
+    @Test
     fun rulerMarksPastCurrentAndFutureWeeks() {
         assertEquals(WeekTick.PAST, weekTick(4, currentWeek = 5))
         assertEquals(WeekTick.CURRENT, weekTick(5, currentWeek = 5))

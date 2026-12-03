@@ -71,6 +71,64 @@ fun sectionLabel(row: Int?, length: Int?, unit: String): String? {
     return if (unit.isBlank()) numbers else "$numbers$unit"
 }
 
+/**
+ * A section column entry: [numbers] is rendered in the section-number style and [unit] in the
+ * secondary style. A fallback lesson label that contains no section range is shown as-is and
+ * carries no unit, so we never append "节" to an arbitrary label.
+ */
+data class SectionDisplay(val numbers: String, val unit: String?)
+
+private val LessonRange = Regex("""(\d+)\s*[-–—~～至]\s*(\d+)""")
+private val LessonSingle = Regex("""^第?\s*(\d+)\s*[节節]?$""")
+
+/**
+ * Extracts a section number range from a server-provided lesson label such as "第 3-4 节" or
+ * "1–2". Returns null when the label is not a section label; callers must then show it verbatim.
+ */
+fun lessonSectionNumbers(label: String?): String? {
+    val trimmed = label?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    LessonRange.find(trimmed)?.let { match ->
+        return "${match.groupValues[1]}\u2013${match.groupValues[2]}"
+    }
+    LessonSingle.matchEntire(trimmed)?.let { match ->
+        return match.groupValues[1]
+    }
+    return null
+}
+
+/**
+ * Row/length metadata wins whenever both values are valid. Otherwise fall back to the supplied
+ * lesson label (the same `actualLessonLabel` the old home row used): extract "3–4" from
+ * "第 3-4 节" when possible, else show the label as-is. No section is invented when neither exists.
+ */
+fun sectionDisplay(
+    row: Int?,
+    length: Int?,
+    lessonLabel: String?,
+    unit: String
+): SectionDisplay? {
+    val sectionUnit = unit.takeIf(String::isNotBlank)
+    sectionNumberLabel(row, length)?.let { numbers ->
+        return SectionDisplay(numbers = numbers, unit = sectionUnit)
+    }
+    val label = lessonLabel?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    val numbers = lessonSectionNumbers(label)
+    return if (numbers == null) {
+        SectionDisplay(numbers = label, unit = null)
+    } else {
+        SectionDisplay(numbers = numbers, unit = sectionUnit)
+    }
+}
+
+/** Which empty-state sentence a selected timetable day should use. */
+enum class EmptyDayKind { TODAY, SELECTED_DAY, WEEK }
+
+fun emptyDayKind(isToday: Boolean, isCurrentWeek: Boolean): EmptyDayKind = when {
+    isToday -> EmptyDayKind.TODAY
+    isCurrentWeek -> EmptyDayKind.SELECTED_DAY
+    else -> EmptyDayKind.WEEK
+}
+
 /** Localized headline templates. Passed in so this file has no Android resource dependency. */
 data class TodayHeadlineCopy(
     val none: String,
@@ -111,13 +169,34 @@ fun campusToday(clock: Clock = Clock.system(CampusZone)): LocalDate =
 fun campusDayIndex(clock: Clock = Clock.system(CampusZone)): Int =
     campusToday(clock).dayOfWeek.value - 1
 
+/** The Beijing Monday of the week containing [today], i.e. the week the server data belongs to. */
+fun campusWeekMonday(today: LocalDate = campusToday()): LocalDate =
+    today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+/** True only while [date] is still inside the Beijing week that starts on [weekMonday]. */
+fun isDateInWeek(date: LocalDate, weekMonday: LocalDate?): Boolean =
+    weekMonday != null &&
+        !date.isBefore(weekMonday) &&
+        date.isBefore(weekMonday.plusWeeks(1))
+
 /**
- * Dates for the seven columns of [selectedWeek]. Day dates only exist once the server has told us
- * which week is current; while it is unknown the timetable strip shows weekdays without numbers.
+ * Dates for the seven columns of [selectedWeek]. [currentWeekMonday] is the Beijing Monday that
+ * was recorded when the current week was fetched. If the timetable stays open across a
+ * Sunday→Monday boundary, today is no longer in that cached week; return null so the UI hides the
+ * dates (and the today highlight) instead of shifting the old week's dates by seven days.
+ *
+ * When [currentWeekMonday] is absent (older data), fall back to today's Monday. Callers that can
+ * detect staleness must pass the recorded Monday.
  */
-fun weekDates(currentWeek: Int?, selectedWeek: Int, today: LocalDate): List<LocalDate>? {
+fun weekDates(
+    currentWeek: Int?,
+    selectedWeek: Int,
+    today: LocalDate,
+    currentWeekMonday: LocalDate? = null
+): List<LocalDate>? {
     if (currentWeek == null || currentWeek < 1) return null
-    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val monday = currentWeekMonday ?: campusWeekMonday(today)
+    if (!isDateInWeek(today, monday)) return null
     val weekOffset = (selectedWeek - currentWeek).toLong()
     return (0..6).map { day -> monday.plusWeeks(weekOffset).plusDays(day.toLong()) }
 }
