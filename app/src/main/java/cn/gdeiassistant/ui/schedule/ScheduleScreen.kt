@@ -150,10 +150,11 @@ private fun ScheduleContent(
         today = today,
         currentWeekMonday = state.currentWeekMonday
     )
-    // Dates are null when the cached week is stale (or unknown); hide today's highlight too.
-    val currentDayIndex = if (
+    // Dates are null when the cached week is stale (or unknown); then the week is not "current"
+    // for the badge, the dates or today's highlight.
+    val isLiveCurrentWeek =
         dates != null && state.currentWeek != null && state.selectedWeek == state.currentWeek
-    ) {
+    val currentDayIndex = if (isLiveCurrentWeek) {
         todayIndex
     } else {
         null
@@ -180,7 +181,7 @@ private fun ScheduleContent(
             WeekHeaderCard(
                 selectedWeek = state.selectedWeek,
                 maxWeeks = state.maxWeeks,
-                isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
+                isCurrentWeek = isLiveCurrentWeek,
                 onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
                 onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
                 onOpenPicker = { showWeekPicker = true }
@@ -224,7 +225,7 @@ private fun ScheduleContent(
                                 dayLabel = stringResource(dayLabels[selectedDay]),
                                 dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
                                 courses = focusCourses,
-                                isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
+                                isCurrentWeek = isLiveCurrentWeek,
                                 isToday = currentDayIndex == selectedDay,
                                 translucent = backgroundImage != null,
                                 onCourseClick = { selectedCourse = it }
