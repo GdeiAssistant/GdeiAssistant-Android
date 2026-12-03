@@ -9,8 +9,20 @@ import cn.gdeiassistant.network.safeApiCall
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** The courses that fall on today plus the server-confirmed current teaching week. */
+data class TodayScheduleSnapshot(
+    val courses: List<Schedule>,
+    val week: Int,
+    /** Beijing Monday of the week that was current when this snapshot was fetched. */
+    val weekMonday: LocalDate? = null
+)
 
 @Singleton
 class ScheduleRepository @Inject constructor(
@@ -27,14 +39,25 @@ class ScheduleRepository @Inject constructor(
         safeApiCall { scheduleApi.querySchedule(token = token, week = week) }
     }
 
-    suspend fun loadTodaySchedule(): Result<List<Schedule>> = withContext(Dispatchers.IO) {
+    /**
+     * Today's courses and the week the server says is current. The week is needed by the home
+     * teaching-week ruler and by the timetable's seven-day strip; an unknown week is a failure so
+     * the UI never invents dates or a "today" highlight.
+     */
+    suspend fun loadTodayScheduleSnapshot(): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
-                val today = selectTodaySchedule(result)
-                if (today == null) {
+                val clock = Clock.system(CampusZone)
+                val week = result?.week?.takeIf { it > 0 }
+                val today = selectTodaySchedule(result, clock)
+                if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    Result.success(today)
+                    val weekMonday = LocalDate.now(clock)
+                        .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    Result.success(
+                        TodayScheduleSnapshot(courses = today, week = week, weekMonday = weekMonday)
+                    )
                 }
             },
             onFailure = { e -> Result.failure(e) }

@@ -78,6 +78,18 @@
     <string name="home_today_schedule_count">全 %1$d コマ</string>
     <string name="home_today_schedule_empty_title">今日は授業がありません</string>
     <string name="home_today_schedule_empty_body">リラックスしましょう</string>
+    <string name="home_week_label">第 %1$d 週</string>
+    <string name="home_week_ruler_description">第 %1$d 週（全 %2$d 週）</string>
+    <string name="home_today_headline_none">今日は授業がありません</string>
+    <string name="home_today_headline_one">今日は %1$d コマ</string>
+    <string name="home_today_headline_many">今日は %1$d コマ</string>
+    <string name="home_today_headline_one_room">今日は %1$d コマ、1 コマ目は%2$s</string>
+    <string name="home_today_headline_many_room">今日は %1$d コマ、1 コマ目は%2$s</string>
+    <string name="home_today_section_title">今日</string>
+    <string name="home_section_unit">限</string>
+    <string name="home_room_fallback">教室</string>
+    <string name="home_today_first_class">今日の1限</string>
+    <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">時間割を見る</string>
     <string name="home_stats_course_count">今日 %1$d コマ</string>
     <string name="home_stats_no_course">今日は授業なし</string>
@@ -156,6 +168,7 @@
     <string name="schedule_focus_current_subtitle">今日は%1$sです。科目をタップすると詳細を確認できます</string>
     <string name="schedule_focus_other_subtitle">今週で最も授業が多いのは%1$sです</string>
     <string name="schedule_focus_empty_current">今日は授業の予定がありません</string>
+    <string name="schedule_focus_empty_day">この日は授業の予定がありません</string>
     <string name="schedule_focus_empty_other">今週は授業の予定がありません</string>
     <string name="schedule_grid_title">週間時間割</string>
     <string name="schedule_grid_subtitle">科目カードをタップすると教室・教員・対象週を確認できます</string>

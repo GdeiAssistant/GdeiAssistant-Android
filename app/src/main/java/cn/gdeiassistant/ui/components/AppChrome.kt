@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.ui.theme.AppShapes
@@ -230,6 +231,7 @@ fun LazyScreen(
     secondaryGlow: Color = Color.Unspecified,
     actions: @Composable RowScope.() -> Unit = {},
     showLoadingPlaceholder: Boolean = false,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     content: LazyListScope.() -> Unit
@@ -244,7 +246,8 @@ fun LazyScreen(
                 title = title,
                 onBackClick = onBack,
                 actions = actions,
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
+                titleStyle = titleStyle
             )
         }
     ) { innerPadding ->

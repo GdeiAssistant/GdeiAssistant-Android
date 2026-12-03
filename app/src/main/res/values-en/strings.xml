@@ -78,6 +78,18 @@
     <string name="home_today_schedule_count">Total classes: %1$d</string>
     <string name="home_today_schedule_empty_title">No classes today</string>
     <string name="home_today_schedule_empty_body">Time to relax</string>
+    <string name="home_week_label">Week %1$d</string>
+    <string name="home_week_ruler_description">Week %1$d of %2$d</string>
+    <string name="home_today_headline_none">No classes today</string>
+    <string name="home_today_headline_one">%1$d class today</string>
+    <string name="home_today_headline_many">%1$d classes today</string>
+    <string name="home_today_headline_one_room">%1$d class today, the first in %2$s</string>
+    <string name="home_today_headline_many_room">%1$d classes today, the first in %2$s</string>
+    <string name="home_today_section_title">Today</string>
+    <string name="home_section_unit">sec.</string>
+    <string name="home_room_fallback">Room</string>
+    <string name="home_today_first_class">First class today</string>
+    <string name="schedule_day_date_format">MMM d</string>
     <string name="home_view_schedule">View Schedule</string>
     <string name="home_stats_course_count">Today\'s classes: %1$d</string>
     <string name="home_stats_no_course">No classes today</string>
@@ -156,6 +168,7 @@
     <string name="schedule_focus_current_subtitle">Today is %1$s. Tap a class for full details.</string>
     <string name="schedule_focus_other_subtitle">The busiest day this week is %1$s</string>
     <string name="schedule_focus_empty_current">No classes scheduled today</string>
+    <string name="schedule_focus_empty_day">No classes this day</string>
     <string name="schedule_focus_empty_other">No classes scheduled this week</string>
     <string name="schedule_grid_title">Weekly Schedule</string>
     <string name="schedule_grid_subtitle">Tap a class card to view location, instructor and weeks</string>

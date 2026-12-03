@@ -77,6 +77,18 @@
     <string name="home_today_schedule_count">共 %1$d 節課</string>
     <string name="home_today_schedule_empty_title">今天沒有課</string>
     <string name="home_today_schedule_empty_body">可以放鬆一下了</string>
+    <string name="home_week_label">第 %1$d 週</string>
+    <string name="home_week_ruler_description">第 %1$d 週，共 %2$d 週</string>
+    <string name="home_today_headline_none">今天沒有課</string>
+    <string name="home_today_headline_one">今天 %1$d 節課</string>
+    <string name="home_today_headline_many">今天 %1$d 節課</string>
+    <string name="home_today_headline_one_room">今天 %1$d 節課，第一節在%2$s</string>
+    <string name="home_today_headline_many_room">今天 %1$d 節課，第一節在%2$s</string>
+    <string name="home_today_section_title">今日</string>
+    <string name="home_section_unit">節</string>
+    <string name="home_room_fallback">教室</string>
+    <string name="home_today_first_class">今天第一節</string>
+    <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">查看課表</string>
     <string name="home_stats_course_count">今日 %1$d 節課</string>
     <string name="home_stats_no_course">今日無課</string>
@@ -155,6 +167,7 @@
     <string name="schedule_focus_current_subtitle">今天是%1$s，點按課程可查看完整訊息</string>
     <string name="schedule_focus_other_subtitle">當前週最滿的是%1$s</string>
     <string name="schedule_focus_empty_current">今天沒有課程安排</string>
+    <string name="schedule_focus_empty_day">這天沒有課程安排</string>
     <string name="schedule_focus_empty_other">當前週還沒有課程安排</string>
     <string name="schedule_grid_title">週課表</string>
     <string name="schedule_grid_subtitle">點按課程卡片可查看上課地點、教師與週次</string>

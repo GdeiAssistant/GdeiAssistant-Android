@@ -11,8 +11,10 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.time.DayOfWeek
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -50,11 +52,16 @@ class ScheduleViewModelTest {
         advanceUntilIdle()
         assertEquals(12, viewModel.state.value.selectedWeek)
         assertEquals(12, viewModel.state.value.currentWeek)
+        val fetchedMonday = viewModel.state.value.currentWeekMonday
+        assertNotNull(fetchedMonday)
+        assertEquals(DayOfWeek.MONDAY, fetchedMonday!!.dayOfWeek)
 
         viewModel.setWeek(3)
         advanceUntilIdle()
         assertEquals(3, viewModel.state.value.selectedWeek)
         assertEquals(12, viewModel.state.value.currentWeek)
+        // Browsing another week must not move the recorded Monday of the current week.
+        assertEquals(fetchedMonday, viewModel.state.value.currentWeekMonday)
     }
 
     @Test
