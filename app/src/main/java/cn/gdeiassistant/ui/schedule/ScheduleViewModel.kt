@@ -31,15 +31,17 @@ class ScheduleViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var loadGeneration = 0
 
+    /** null 表示由后端决定当前教学周 */
+    private var requestedWeek: Int? = null
+
     init {
-        val current = currentWeekNumber()
-        _state.update { it.copy(selectedWeek = current) }
         observeBackgroundSetting()
-        loadSchedule(current)
+        loadSchedule(null)
     }
 
 
-    fun loadSchedule(week: Int) {
+    fun loadSchedule(week: Int?) {
+        requestedWeek = week
         val generation = ++loadGeneration
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -53,7 +55,8 @@ class ScheduleViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             scheduleList = list,
-                            selectedWeek = result?.week ?: week,
+                            selectedWeek = result?.week ?: week ?: it.selectedWeek,
+                            currentWeek = if (week == null) result?.week?.takeIf { w -> w > 0 } else it.currentWeek,
                             totalSections = (maxRow + 1).coerceIn(10, 14)
                         )
                     }
@@ -74,7 +77,7 @@ class ScheduleViewModel @Inject constructor(
     }
 
     fun refresh() {
-        loadSchedule(_state.value.selectedWeek)
+        loadSchedule(requestedWeek)
     }
 
     fun setBackgroundImageUri(uri: String?) {

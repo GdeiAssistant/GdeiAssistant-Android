@@ -81,6 +81,7 @@ import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.hairline
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import java.time.LocalDate
+import cn.gdeiassistant.data.CampusZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.core.graphics.toColorInt
@@ -131,9 +132,10 @@ private fun ScheduleContent(
             R.string.schedule_weekday_sunday
         )
     }
-    val currentWeek = remember { currentWeekNumber() }
+    // 0 表示还不知道当前周，不与任何周次匹配
+    val currentWeek = state.currentWeek ?: 0
     val currentDayIndex = remember(state.selectedWeek, currentWeek) {
-        if (state.selectedWeek == currentWeek) LocalDate.now().dayOfWeek.value - 1 else null
+        if (state.selectedWeek == currentWeek) LocalDate.now(CampusZone).dayOfWeek.value - 1 else null
     }
     val todayLabel = currentDayIndex?.let { stringResource(dayLabels[it]) }
     val busiestDayLabel = state.busiestDayIndex?.let { stringResource(dayLabels[it]) }
@@ -160,7 +162,7 @@ private fun ScheduleContent(
             ScheduleOverviewCard(
                 selectedWeek = state.selectedWeek,
                 maxWeeks = state.maxWeeks,
-                currentWeek = currentWeek.coerceIn(1, state.maxWeeks),
+                currentWeek = currentWeek,
                 totalCourses = state.totalCourses,
                 todayLabel = todayLabel,
                 busiestDayLabel = busiestDayLabel,

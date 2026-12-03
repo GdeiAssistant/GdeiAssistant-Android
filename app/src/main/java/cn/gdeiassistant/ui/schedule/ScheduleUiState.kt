@@ -13,6 +13,8 @@ data class ScheduleUiState(
     val backgroundImageUri: String? = null,
     /** 当前选中的周数 1..maxWeeks */
     val selectedWeek: Int = 1,
+    /** 后端返回的当前教学周；尚未取得时为 null */
+    val currentWeek: Int? = null,
     /** 最大周数（如 20） */
     val maxWeeks: Int = 20,
     /** 当前周的课表列表（后端返回的 scheduleList） */
@@ -51,28 +53,4 @@ data class ScheduleUiState(
     /** 在 (row, col) 起始的课程（用于宫格只在该格绘制卡片） */
     fun courseStartingAt(row: Int, col: Int): Schedule? =
         scheduleList.firstOrNull { it.row == row && it.column == col }
-}
-
-/**
- * 根据开学日期计算当前是第几周（1-based）。
- * 若未配置开学日期，使用默认：当年 9 月第一个周一。
- */
-fun currentWeekNumber(semesterStartMillis: Long = defaultSemesterStartMillis()): Int {
-    val now = System.currentTimeMillis()
-    if (now < semesterStartMillis) return 1
-    val week = ((now - semesterStartMillis) / (7 * 24 * 60 * 60 * 1000L)).toInt() + 1
-    return week.coerceIn(1, 25)
-}
-
-private fun defaultSemesterStartMillis(): Long {
-    val cal = java.util.Calendar.getInstance()
-    val year = cal.get(java.util.Calendar.YEAR)
-    val september = java.util.Calendar.getInstance().apply {
-        set(year, java.util.Calendar.SEPTEMBER, 1)
-    }
-    var day = september.get(java.util.Calendar.DAY_OF_WEEK)
-    // Calendar.SUNDAY=1, MONDAY=2, ...
-    val daysUntilMonday = if (day == java.util.Calendar.SUNDAY) 1 else (9 - day) % 7
-    september.add(java.util.Calendar.DAY_OF_MONTH, daysUntilMonday)
-    return september.timeInMillis
 }
