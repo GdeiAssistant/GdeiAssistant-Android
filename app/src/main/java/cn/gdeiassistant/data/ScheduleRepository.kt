@@ -12,6 +12,12 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** The courses that fall on today plus the server-confirmed current teaching week. */
+data class TodayScheduleSnapshot(
+    val courses: List<Schedule>,
+    val week: Int
+)
+
 @Singleton
 class ScheduleRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -27,17 +33,26 @@ class ScheduleRepository @Inject constructor(
         safeApiCall { scheduleApi.querySchedule(token = token, week = week) }
     }
 
-    suspend fun loadTodaySchedule(): Result<List<Schedule>> = withContext(Dispatchers.IO) {
+    /**
+     * Today's courses and the week the server says is current. The week is needed by the home
+     * teaching-week ruler and by the timetable's seven-day strip; an unknown week is a failure so
+     * the UI never invents dates or a "today" highlight.
+     */
+    suspend fun loadTodayScheduleSnapshot(): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
+                val week = result?.week?.takeIf { it > 0 }
                 val today = selectTodaySchedule(result)
-                if (today == null) {
+                if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    Result.success(today)
+                    Result.success(TodayScheduleSnapshot(courses = today, week = week))
                 }
             },
             onFailure = { e -> Result.failure(e) }
         )
     }
+
+    suspend fun loadTodaySchedule(): Result<List<Schedule>> =
+        loadTodayScheduleSnapshot().map { it.courses }
 }

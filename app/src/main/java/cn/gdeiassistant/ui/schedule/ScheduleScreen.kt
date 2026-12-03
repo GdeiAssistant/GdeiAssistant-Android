@@ -1,29 +1,21 @@
 package cn.gdeiassistant.ui.schedule
 
 import android.content.ContentResolver
-import cn.gdeiassistant.ui.theme.AppShapes
-import cn.gdeiassistant.ui.theme.AppSpacing
-import cn.gdeiassistant.ui.theme.extendedColors
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,17 +24,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Image as ImageIcon
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,10 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,16 +69,23 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SelectionPill
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.TodayCourseRow
 import cn.gdeiassistant.ui.components.hairline
+import cn.gdeiassistant.ui.home.campusDayIndex
+import cn.gdeiassistant.ui.home.campusToday
+import cn.gdeiassistant.ui.home.weekDates
+import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.theme.AppSpacing
+import cn.gdeiassistant.ui.theme.HomeScheduleType
+import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
-import java.time.LocalDate
-import cn.gdeiassistant.data.CampusZone
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.core.graphics.toColorInt
@@ -108,6 +112,7 @@ fun ScheduleScreen(navController: NavHostController) {
         state = state,
         onBack = navController::popBackStack,
         onWeekChange = viewModel::setWeek,
+        onRetry = viewModel::refresh,
         onSelectBackground = { backgroundPicker.launch(arrayOf("image/*")) },
         onClearBackground = { viewModel.setBackgroundImageUri(null) }
     )
@@ -118,6 +123,7 @@ private fun ScheduleContent(
     state: ScheduleUiState,
     onBack: () -> Unit,
     onWeekChange: (Int) -> Unit,
+    onRetry: () -> Unit,
     onSelectBackground: () -> Unit,
     onClearBackground: () -> Unit
 ) {
@@ -132,24 +138,29 @@ private fun ScheduleContent(
             R.string.schedule_weekday_sunday
         )
     }
-    // 0 表示还不知道当前周，不与任何周次匹配
-    val currentWeek = state.currentWeek ?: 0
-    val currentDayIndex = remember(state.selectedWeek, currentWeek) {
-        if (state.selectedWeek == currentWeek) LocalDate.now(CampusZone).dayOfWeek.value - 1 else null
+    val todayIndex = remember { campusDayIndex() }
+    var selectedDay by remember(state.selectedWeek, state.currentWeek) {
+        mutableStateOf(todayIndex)
     }
-    val todayLabel = currentDayIndex?.let { stringResource(dayLabels[it]) }
-    val busiestDayLabel = state.busiestDayIndex?.let { stringResource(dayLabels[it]) }
-        ?: stringResource(R.string.schedule_busiest_day_none)
-    val focusCourses = remember(state.scheduleList, currentDayIndex, state.selectedWeek) {
-        if (currentDayIndex != null) {
-            state.coursesForDay(currentDayIndex)
-        } else {
-            state.busiestDayIndex?.let(state::coursesForDay).orEmpty()
-        }
+    val currentDayIndex = if (state.currentWeek != null && state.selectedWeek == state.currentWeek) {
+        todayIndex
+    } else {
+        null
     }
+    val dates = weekDates(
+        currentWeek = state.currentWeek,
+        selectedWeek = state.selectedWeek,
+        today = campusToday()
+    )
+    val datePattern = stringResource(R.string.schedule_day_date_format)
+    val dateFormatter = remember(datePattern) {
+        DateTimeFormatter.ofPattern(datePattern)
+    }
+    val focusCourses = state.coursesForDay(selectedDay)
 
     LazyScreen(
         title = stringResource(R.string.schedule_title),
+        titleStyle = HomeScheduleType.sectionTitle,
         onBack = onBack,
         actions = {
             IconButton(onClick = { showBackgroundDialog = true }) {
@@ -159,55 +170,75 @@ private fun ScheduleContent(
         showLoadingPlaceholder = state.isLoading && state.scheduleList.isEmpty()
     ) {
         item {
-            ScheduleOverviewCard(
+            WeekHeaderCard(
                 selectedWeek = state.selectedWeek,
                 maxWeeks = state.maxWeeks,
-                currentWeek = currentWeek,
-                totalCourses = state.totalCourses,
-                todayLabel = todayLabel,
-                busiestDayLabel = busiestDayLabel,
+                isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
                 onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
                 onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
-                onWeekSelected = onWeekChange,
                 onOpenPicker = { showWeekPicker = true }
             )
         }
         if (!state.error.isNullOrBlank()) {
             item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.CalendarMonth
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusBanner(
+                        title = stringResource(R.string.load_failed),
+                        body = state.error.orEmpty(),
+                        icon = Icons.Rounded.CalendarMonth
+                    )
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.grade_retry))
+                    }
+                }
             }
         }
         item {
-            TodayAgendaCard(
-                selectedWeek = state.selectedWeek,
-                currentWeek = currentWeek,
-                todayLabel = todayLabel,
-                busiestDayLabel = busiestDayLabel,
-                courses = focusCourses,
-                emptyCurrentText = stringResource(R.string.schedule_focus_empty_current),
-                emptyOtherText = stringResource(R.string.schedule_focus_empty_other),
-                onCourseClick = { selectedCourse = it }
-            )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth < 760.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ScheduleDayStrip(
+                            dayLabels = dayLabels,
+                            dates = dates,
+                            selectedDay = selectedDay,
+                            hasClasses = { day -> state.coursesForDay(day).isNotEmpty() },
+                            onSelectDay = { selectedDay = it }
+                        )
+                        SelectedDayCard(
+                            dayLabel = stringResource(dayLabels[selectedDay]),
+                            dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
+                            courses = focusCourses,
+                            isCurrentWeek = state.currentWeek != null && state.selectedWeek == state.currentWeek,
+                            isToday = currentDayIndex == selectedDay,
+                            onCourseClick = { selectedCourse = it }
+                        )
+                    }
+                }
+            }
         }
         item {
-            ScheduleGridCard(
-                state = state,
-                dayLabels = dayLabels,
-                currentDayIndex = currentDayIndex,
-                backgroundImageUri = state.backgroundImageUri,
-                onCourseClick = { selectedCourse = it }
-            )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth >= 760.dp) {
+                    ScheduleGridCard(
+                        state = state,
+                        dayLabels = dayLabels,
+                        currentDayIndex = currentDayIndex,
+                        backgroundImageUri = state.backgroundImageUri,
+                        onCourseClick = { selectedCourse = it }
+                    )
+                }
+            }
         }
         item {
-            ScheduleListCard(
-                state = state,
-                dayLabels = dayLabels,
-                onCourseClick = { selectedCourse = it }
-            )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth >= 760.dp) {
+                    ScheduleListCard(
+                        state = state,
+                        dayLabels = dayLabels,
+                        onCourseClick = { selectedCourse = it }
+                    )
+                }
+            }
         }
     }
 
@@ -233,112 +264,60 @@ private fun ScheduleContent(
 }
 
 @Composable
-private fun ScheduleOverviewCard(
+private fun WeekHeaderCard(
     selectedWeek: Int,
     maxWeeks: Int,
-    currentWeek: Int,
-    totalCourses: Int,
-    todayLabel: String?,
-    busiestDayLabel: String,
+    isCurrentWeek: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onWeekSelected: (Int) -> Unit,
     onOpenPicker: () -> Unit
 ) {
-    val isCurrentWeek = selectedWeek == currentWeek
     SectionCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                WeekStepButton(
-                    icon = Icons.Rounded.ChevronLeft,
-                    enabled = selectedWeek > 1,
-                    contentDescription = stringResource(R.string.schedule_previous_week),
-                    onClick = onPrevious
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    BadgePill(
-                        text = stringResource(
-                            if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
-                        ),
-                        tint = if (isCurrentWeek) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.tertiary
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.schedule_week_nth, selectedWeek),
-                        style = MaterialTheme.typography.headlineMedium.withTabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (isCurrentWeek) {
-                            todayLabel?.let { stringResource(R.string.schedule_hero_current_week, it) }
-                                ?: stringResource(R.string.schedule_metric_non_current)
-                        } else {
-                            stringResource(R.string.schedule_hero_other_week, selectedWeek)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                WeekStepButton(
-                    icon = Icons.Rounded.ChevronRight,
-                    enabled = selectedWeek < maxWeeks,
-                    contentDescription = stringResource(R.string.schedule_next_week),
-                    onClick = onNext
-                )
-            }
-            Text(
-                text = stringResource(R.string.schedule_week_selector_hint),
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clickable(onClick = onOpenPicker),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            WeekStepButton(
+                icon = Icons.Rounded.ChevronLeft,
+                enabled = selectedWeek > 1,
+                contentDescription = stringResource(R.string.schedule_previous_week),
+                onClick = onPrevious
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ScheduleMetricCard(
-                    label = stringResource(R.string.schedule_metric_course_count),
-                    value = totalCourses.toString(),
-                    modifier = Modifier.weight(1f)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.schedule_week_nth, selectedWeek),
+                    style = HomeScheduleType.sectionTitle.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                ScheduleMetricCard(
-                    label = stringResource(R.string.schedule_metric_today),
-                    value = todayLabel ?: stringResource(R.string.schedule_metric_non_current),
-                    modifier = Modifier.weight(1f)
-                )
-                ScheduleMetricCard(
-                    label = stringResource(R.string.schedule_metric_busiest),
-                    value = busiestDayLabel,
-                    modifier = Modifier.weight(1f)
+                Spacer(modifier = Modifier.height(4.dp))
+                BadgePill(
+                    text = stringResource(
+                        if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
+                    ),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items((1..maxWeeks).toList()) { week ->
-                    SelectionPill(
-                        text = if (week == currentWeek) {
-                            stringResource(R.string.schedule_week_chip_current, week)
-                        } else {
-                            stringResource(R.string.schedule_week_chip, week)
-                        },
-                        selected = week == selectedWeek,
-                        onClick = { onWeekSelected(week) }
-                    )
-                }
-            }
+            WeekStepButton(
+                icon = Icons.Rounded.ChevronRight,
+                enabled = selectedWeek < maxWeeks,
+                contentDescription = stringResource(R.string.schedule_next_week),
+                onClick = onNext
+            )
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.schedule_week_selector_hint),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .clickable(onClick = onOpenPicker),
+            style = HomeScheduleType.caption,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -370,64 +349,68 @@ private fun WeekStepButton(
     }
 }
 
+/**
+ * Seven day buttons, at least 58dp high. Selected day uses the primary fill and on-primary text.
+ * The 5dp class dot always reserves its space; dates are only rendered once the server week is
+ * known, and the strip never shows clock times.
+ */
 @Composable
-private fun ScheduleMetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun ScheduleDayStrip(
+    dayLabels: List<Int>,
+    dates: List<java.time.LocalDate>?,
+    selectedDay: Int,
+    hasClasses: (Int) -> Boolean,
+    onSelectDay: (Int) -> Unit
 ) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
-}
-
-@Composable
-private fun TodayAgendaCard(
-    selectedWeek: Int,
-    currentWeek: Int,
-    todayLabel: String?,
-    busiestDayLabel: String,
-    courses: List<Schedule>,
-    emptyCurrentText: String,
-    emptyOtherText: String,
-    onCourseClick: (Schedule) -> Unit
-) {
-    val isCurrentWeek = selectedWeek == currentWeek
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(
-                if (isCurrentWeek) R.string.schedule_focus_title_current else R.string.schedule_focus_title_other
-            ),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (isCurrentWeek) {
-                todayLabel?.let { stringResource(R.string.schedule_focus_current_subtitle, it) }
-                    ?: stringResource(R.string.schedule_focus_empty_current)
-            } else {
-                stringResource(R.string.schedule_focus_other_subtitle, busiestDayLabel)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        AnimatedContent(
-            targetState = Triple(isCurrentWeek, selectedWeek, courses),
-            label = "schedule_focus_courses"
-        ) { contentState ->
-            val contentIsCurrentWeek = contentState.first
-            val currentCourses = contentState.third
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (currentCourses.isEmpty()) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        dayLabels.forEachIndexed { index, labelRes ->
+            val selected = index == selectedDay
+            val selectedContainer = MaterialTheme.colorScheme.primary
+            val selectedContent = MaterialTheme.colorScheme.onPrimary
+            Surface(
+                onClick = { onSelectDay(index) },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 58.dp),
+                shape = AppShapes.medium,
+                color = if (selected) selectedContainer else MaterialTheme.colorScheme.surface,
+                border = if (selected) null else hairline()
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
-                        text = if (contentIsCurrentWeek) emptyCurrentText else emptyOtherText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(labelRes),
+                        style = HomeScheduleType.sectionLabel,
+                        color = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                } else {
-                    currentCourses.forEach { course ->
-                        FocusCourseRow(course = course, onClick = { onCourseClick(course) })
+                    dates?.getOrNull(index)?.let { date ->
+                        Text(
+                            text = date.dayOfMonth.toString(),
+                            style = HomeScheduleType.roomCode,
+                            color = if (selected) selectedContent else MaterialTheme.colorScheme.onSurface
+                        )
                     }
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    !hasClasses(index) -> Color.Transparent
+                                    selected -> selectedContent
+                                    else -> MaterialTheme.colorScheme.primary
+                                }
+                            )
+                    )
                 }
             }
         }
@@ -435,35 +418,62 @@ private fun TodayAgendaCard(
 }
 
 @Composable
-private fun FocusCourseRow(course: Schedule, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = hairline()
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+private fun SelectedDayCard(
+    dayLabel: String,
+    dateLabel: String?,
+    courses: List<Schedule>,
+    isCurrentWeek: Boolean,
+    isToday: Boolean,
+    onCourseClick: (Schedule) -> Unit
+) {
+    val unit = stringResource(R.string.home_section_unit)
+    val roomFallback = stringResource(R.string.home_room_fallback)
+    val firstLabel = stringResource(R.string.home_today_first_class)
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
             Text(
-                text = course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                text = dayLabel,
+                style = HomeScheduleType.sectionTitle,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            if (dateLabel != null) {
+                Text(
+                    text = dateLabel,
+                    style = HomeScheduleType.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        if (courses.isEmpty()) {
             Text(
-                text = listOfNotNull(
-                    course.sectionDisplayText(),
-                    course.scheduleLocation ?: stringResource(R.string.schedule_location_pending)
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = stringResource(
+                    if (isCurrentWeek) R.string.schedule_focus_empty_current else R.string.schedule_focus_empty_other
+                ),
+                style = HomeScheduleType.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 18.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
+        } else {
+            courses.forEachIndexed { index, course ->
+                if (index > 0) {
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                TodayCourseRow(
+                    course = course,
+                    sectionUnit = unit,
+                    roomFallback = roomFallback,
+                    firstClassLabel = firstLabel,
+                    isFirst = isToday && index == 0,
+                    compact = true,
+                    onClick = { onCourseClick(course) }
+                )
+            }
         }
     }
 }
@@ -479,6 +489,9 @@ private fun ScheduleGridCard(
     val sectionLabelWidth = 28.dp
     val cellHeight = 72.dp
     val backgroundImage = rememberScheduleBackgroundImage(backgroundImageUri)
+    val english = AppLocaleSupport.normalizeLocale(
+        LocalConfiguration.current.locales[0].toLanguageTag()
+    ) == "en"
 
     val gridLine = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val headerFill = MaterialTheme.colorScheme.surfaceContainerLow
@@ -493,30 +506,18 @@ private fun ScheduleGridCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.schedule_grid_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.schedule_grid_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (backgroundImageUri != null) {
-                BadgePill(
-                    text = stringResource(R.string.schedule_background_enabled),
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.schedule_grid_title),
+                style = HomeScheduleType.sectionTitle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.schedule_grid_subtitle),
+                style = HomeScheduleType.caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(modifier = Modifier.height(14.dp))
         Surface(
@@ -534,15 +535,8 @@ private fun ScheduleGridCard(
                                 .width(sectionLabelWidth)
                                 .height(36.dp)
                                 .border(0.5.dp, gridLine)
-                                .background(headerFill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.schedule_section_header),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                                .background(headerFill)
+                        )
                         dayLabels.forEachIndexed { index, labelRes ->
                             val isToday = index == currentDayIndex
                             Box(
@@ -555,9 +549,10 @@ private fun ScheduleGridCard(
                             ) {
                                 Text(
                                     text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = HomeScheduleType.caption,
                                     color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -575,7 +570,7 @@ private fun ScheduleGridCard(
                                 ) {
                                     Text(
                                         text = (rowIndex + 1).toString(),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = HomeScheduleType.caption.withTabularNumbers(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -653,6 +648,7 @@ private fun ScheduleGridCard(
                                         .padding(2.dp)
                                         .clip(AppShapes.small)
                                         .background(accent.copy(alpha = courseFillAlpha).compositeOver(courseBase))
+                                        .border(1.dp, accent, AppShapes.small)
                                         .clickable { onCourseClick(placement.course) }
                                 ) {
                                     Box(
@@ -664,27 +660,24 @@ private fun ScheduleGridCard(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 4.dp, vertical = 5.dp),
+                                            .padding(horizontal = 8.dp, vertical = 8.dp),
                                         verticalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
                                             text = placement.course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
+                                            style = HomeScheduleType.timetableCourseName(english),
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = if (placement.length >= 2) 4 else 3,
-                                            overflow = TextOverflow.Ellipsis,
-                                            lineHeight = MaterialTheme.typography.labelSmall.fontSize * 1.3f
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         val location = placement.course.scheduleLocation
                                         if (placement.length >= 2 && !location.isNullOrBlank()) {
                                             Text(
                                                 text = location,
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = HomeScheduleType.caption,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                lineHeight = MaterialTheme.typography.labelSmall.fontSize * 1.3f
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -694,7 +687,7 @@ private fun ScheduleGridCard(
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
                                         text = stringResource(R.string.schedule_empty_grid),
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = HomeScheduleType.body,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
@@ -720,14 +713,14 @@ private fun ScheduleListCard(
     SectionCard(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.schedule_list_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = HomeScheduleType.sectionTitle,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(modifier = Modifier.height(14.dp))
         if (state.scheduleList.isEmpty()) {
             Text(
                 text = stringResource(R.string.schedule_empty_grid),
-                style = MaterialTheme.typography.bodyMedium,
+                style = HomeScheduleType.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -740,9 +733,9 @@ private fun ScheduleListCard(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = stringResource(labelRes),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = HomeScheduleType.sectionLabel,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                             courses.forEach { course ->
                                 ScheduleListRow(course = course, onClick = { onCourseClick(course) })
@@ -766,26 +759,25 @@ private fun ScheduleListRow(course: Schedule, onClick: () -> Unit) {
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                lineHeight = MaterialTheme.typography.titleSmall.fontSize * 1.25f
+                style = HomeScheduleType.courseName,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = listOfNotNull(
                     course.sectionDisplayText(),
                     course.scheduleLocation ?: stringResource(R.string.schedule_location_pending)
                 ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                style = HomeScheduleType.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary
+                style = HomeScheduleType.secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = course.scheduleWeek
@@ -794,7 +786,7 @@ private fun ScheduleListRow(course: Schedule, onClick: () -> Unit) {
                         course.minScheduleWeek ?: 1,
                         course.maxScheduleWeek ?: 1
                     ),
-                style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
+                style = HomeScheduleType.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

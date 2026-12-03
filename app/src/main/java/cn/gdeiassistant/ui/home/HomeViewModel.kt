@@ -23,6 +23,9 @@ data class HomeUiState(
     val displayName: String? = null,
     val isLoading: Boolean = false,
     val todayCourses: List<Schedule> = emptyList(),
+    /** Server-confirmed current teaching week; null hides the ruler and all week dates. */
+    val currentWeek: Int? = null,
+    val maxWeeks: Int = HomeWeekRulerSlots,
     val scheduleError: String? = null,
     val cardInfo: CardInfo? = null,
     val cardError: String? = null,
@@ -55,7 +58,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
-            val todayScheduleDeferred = async { scheduleRepository.loadTodaySchedule() }
+            val todayScheduleDeferred = async { scheduleRepository.loadTodayScheduleSnapshot() }
             val cardDeferred = async { loadCardInfo() }
             val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
             val profileDeferred = async { profileRepository.getProfile() }
@@ -65,7 +68,8 @@ class HomeViewModel @Inject constructor(
             val noticeResult = noticeDeferred.await()
             val profileResult = profileDeferred.await()
 
-            val todayList = todayResult.getOrNull().orEmpty().sortedBy { it.position ?: Int.MAX_VALUE }
+            val todaySnapshot = todayResult.getOrNull()
+            val todayList = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE }
 
             val nickname = profileResult.getOrNull()?.nickname?.takeIf { it.isNotBlank() }
                 ?: _state.value.displayName
@@ -75,6 +79,7 @@ class HomeViewModel @Inject constructor(
                     isLoading = false,
                     displayName = nickname,
                     todayCourses = todayList,
+                    currentWeek = todaySnapshot?.week,
                     scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
                     cardInfo = cardResult.getOrNull(),
                     cardError = cardResult.exceptionOrNull()?.message,

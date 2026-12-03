@@ -1,0 +1,199 @@
+package cn.gdeiassistant.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import cn.gdeiassistant.model.Schedule
+import cn.gdeiassistant.ui.home.RoomPlate
+import cn.gdeiassistant.ui.home.sectionNumberLabel
+import cn.gdeiassistant.ui.home.splitRoomPlate
+import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.theme.HomeScheduleType
+
+/**
+ * One row of the home "today" list, also reused for a selected day in the timetable.
+ *
+ * Phones use `72dp | 1fr` with the room plate below the course name; wider layouts use
+ * `88dp | 1fr | auto`. The first class of the day gets the primary-soft row and a primary plate.
+ * There is deliberately no clock time: the section is the only time reference.
+ */
+@Composable
+fun TodayCourseRow(
+    course: Schedule,
+    sectionUnit: String,
+    roomFallback: String,
+    firstClassLabel: String,
+    isFirst: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    val plate = splitRoomPlate(course.scheduleLocation, roomFallback)
+    val numbers = sectionNumberLabel(course.row, course.scheduleLength)
+    val container = if (isFirst) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val rowModifier = modifier.fillMaxWidth()
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = rowModifier,
+            shape = AppShapes.medium,
+            color = container,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            RowContent(
+                course = course,
+                plate = plate,
+                numbers = numbers,
+                sectionUnit = sectionUnit,
+                firstClassLabel = firstClassLabel,
+                isFirst = isFirst,
+                compact = compact
+            )
+        }
+    } else {
+        Surface(
+            modifier = rowModifier,
+            shape = AppShapes.medium,
+            color = container,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            RowContent(
+                course = course,
+                plate = plate,
+                numbers = numbers,
+                sectionUnit = sectionUnit,
+                firstClassLabel = firstClassLabel,
+                isFirst = isFirst,
+                compact = compact
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowContent(
+    course: Schedule,
+    plate: RoomPlate?,
+    numbers: String?,
+    sectionUnit: String,
+    firstClassLabel: String,
+    isFirst: Boolean,
+    compact: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 18.dp, horizontal = if (isFirst) 12.dp else 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.width(if (compact) 72.dp else 88.dp)) {
+            if (numbers != null) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = numbers,
+                        style = HomeScheduleType.sectionNumber,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = sectionUnit,
+                        style = HomeScheduleType.secondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+                    )
+                }
+            }
+            if (isFirst) {
+                Text(
+                    text = firstClassLabel,
+                    style = HomeScheduleType.sectionLabel,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = course.scheduleName ?: "",
+                style = HomeScheduleType.courseName,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!course.scheduleTeacher.isNullOrBlank()) {
+                Text(
+                    text = course.scheduleTeacher,
+                    style = HomeScheduleType.secondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (compact && plate != null) {
+                RoomPlateView(plate = plate, isFirst = isFirst, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+        if (!compact && plate != null) {
+            RoomPlateView(plate = plate, isFirst = isFirst)
+        }
+    }
+}
+
+/** 1dp secondary outline, 6dp radius, 3dp × 10dp padding, 13sp label over an 18sp room code. */
+@Composable
+fun RoomPlateView(
+    plate: RoomPlate,
+    isFirst: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val border = if (isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val fill = if (isFirst) MaterialTheme.colorScheme.surface else Color.Transparent
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = fill,
+        border = BorderStroke(1.dp, border),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            Text(
+                text = plate.label,
+                style = HomeScheduleType.caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = plate.code,
+                style = HomeScheduleType.roomCode,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

@@ -5,6 +5,7 @@ import cn.gdeiassistant.data.CardRepository
 import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
+import cn.gdeiassistant.data.TodayScheduleSnapshot
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.CardInfo
 import cn.gdeiassistant.model.Schedule
@@ -54,12 +55,15 @@ class HomeViewModelTest {
     @Test
     fun refreshUsesProfileNicknameAndSortsTodayCourses() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("  alice  ")
-        whenever(scheduleRepository.loadTodaySchedule()).thenReturn(
+        whenever(scheduleRepository.loadTodayScheduleSnapshot()).thenReturn(
             Result.success(
-                listOf(
-                    Schedule(id = "b", position = 3),
-                    Schedule(id = "a", position = 1),
-                    Schedule(id = "c", position = null)
+                TodayScheduleSnapshot(
+                    courses = listOf(
+                        Schedule(id = "b", position = 3),
+                        Schedule(id = "a", position = 1),
+                        Schedule(id = "c", position = null)
+                    ),
+                    week = 8
                 )
             )
         )
@@ -84,6 +88,7 @@ class HomeViewModelTest {
         assertFalse(state.isLoading)
         assertEquals("校园助手", state.displayName)
         assertEquals(listOf("a", "b", "c"), state.todayCourses.map { it.id })
+        assertEquals(8, state.currentWeek)
         assertEquals("20230001", state.cardInfo?.cardNumber)
         assertEquals(1, state.notices.size)
         verify(announcementRepository).getAnnouncements(limit = 5)
@@ -92,7 +97,7 @@ class HomeViewModelTest {
     @Test
     fun failedScheduleWithoutExceptionMessageRetainsUnavailableState() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("alice")
-        whenever(scheduleRepository.loadTodaySchedule()).thenReturn(Result.failure(IllegalStateException()))
+        whenever(scheduleRepository.loadTodayScheduleSnapshot()).thenReturn(Result.failure(IllegalStateException()))
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
         whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
@@ -114,7 +119,7 @@ class HomeViewModelTest {
     @Test
     fun refreshFallsBackToSessionUsernameAndExposesRepositoryErrors() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("  alice  ")
-        whenever(scheduleRepository.loadTodaySchedule()).thenReturn(Result.failure(IllegalStateException("课表加载失败")))
+        whenever(scheduleRepository.loadTodayScheduleSnapshot()).thenReturn(Result.failure(IllegalStateException("课表加载失败")))
         whenever(cardRepository.getCardInfo()).thenReturn(Result.failure(IllegalStateException("校园卡加载失败")))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.failure(IllegalStateException("公告加载失败")))
         whenever(profileRepository.getProfile()).thenReturn(Result.failure(IllegalStateException("资料加载失败")))

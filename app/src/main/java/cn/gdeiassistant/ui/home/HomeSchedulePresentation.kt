@@ -1,0 +1,132 @@
+package cn.gdeiassistant.ui.home
+
+import cn.gdeiassistant.data.CampusZone
+import cn.gdeiassistant.model.Schedule
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+
+/**
+ * Pure presentation rules shared by the home page and the timetable.
+ *
+ * The design only ever talks about teaching weeks and section numbers. Nothing here derives a
+ * clock time from a course: the API carries rows/lengths, not wall-clock periods.
+ */
+
+/** The design's ruler always has twenty ticks, independent of the server's maximum week. */
+const val HomeWeekRulerSlots: Int = 20
+
+/** A room plate splits a location such as "教学楼 D202" into its building label and room code. */
+data class RoomPlate(
+    val label: String,
+    val code: String
+)
+
+/**
+ * Splits [location] at its last space. "教学楼 D202" becomes ("教学楼", "D202") and
+ * "海珠校区 教学楼 A101" becomes ("海珠校区 教学楼", "A101"). A location without a space is all
+ * room code and uses [roomFallback] as the small label. Blank locations have no plate at all.
+ */
+fun splitRoomPlate(location: String?, roomFallback: String): RoomPlate? {
+    val trimmed = location?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    val lastSpace = trimmed.lastIndexOf(' ')
+    if (lastSpace <= 0) return RoomPlate(label = roomFallback, code = trimmed)
+    val label = trimmed.substring(0, lastSpace).trim()
+    val code = trimmed.substring(lastSpace + 1).trim()
+    return if (label.isEmpty() || code.isEmpty()) {
+        RoomPlate(label = roomFallback, code = trimmed)
+    } else {
+        RoomPlate(label = label, code = code)
+    }
+}
+
+/**
+ * The 1-based section range for a course that starts at [row] and lasts [length] rows.
+ * Returns null when either value is missing or invalid; the UI must not invent a section.
+ */
+fun sectionRange(row: Int?, length: Int?): IntRange? {
+    if (row == null || row < 0 || length == null || length < 1) return null
+    return (row + 1)..(row + length)
+}
+
+/**
+ * "1–2" for a course spanning rows 0..1. A single-row course is just "1". The unit is applied by
+ * [sectionLabel]; the English timetable grid intentionally shows only this number range.
+ */
+fun sectionNumberLabel(row: Int?, length: Int?): String? {
+    val range = sectionRange(row, length) ?: return null
+    return if (range.first == range.last) {
+        range.first.toString()
+    } else {
+        "${range.first}\u2013${range.last}"
+    }
+}
+
+/** Section range followed by the localized unit, e.g. "1–2节" or "1–2 sec.". */
+fun sectionLabel(row: Int?, length: Int?, unit: String): String? {
+    val numbers = sectionNumberLabel(row, length) ?: return null
+    return if (unit.isBlank()) numbers else "$numbers$unit"
+}
+
+/** Localized headline templates. Passed in so this file has no Android resource dependency. */
+data class TodayHeadlineCopy(
+    val none: String,
+    val one: String,
+    val many: String,
+    val oneWithRoom: String,
+    val manyWithRoom: String
+)
+
+/** "今天 2 节课，第一节在教学楼 D202", "2 classes today, the first in Teaching Building D202". */
+fun todayHeadlineText(courses: List<Schedule>, copy: TodayHeadlineCopy): String {
+    val count = courses.size
+    if (count == 0) return copy.none
+    val room = firstRoomLocation(courses)
+    return when {
+        room == null -> String.format(
+            Locale.getDefault(),
+            if (count == 1) copy.one else copy.many,
+            count
+        )
+        count == 1 -> String.format(Locale.getDefault(), copy.oneWithRoom, count, room)
+        else -> String.format(Locale.getDefault(), copy.manyWithRoom, count, room)
+    }
+}
+
+/** The first class's full location is the only room the headline mentions. */
+fun firstRoomLocation(courses: List<Schedule>): String? =
+    courses.firstOrNull()
+        ?.scheduleLocation
+        ?.trim()
+        ?.takeIf(String::isNotBlank)
+
+/** Today in Beijing time, regardless of the device time zone. */
+fun campusToday(clock: Clock = Clock.system(CampusZone)): LocalDate =
+    LocalDate.now(clock.withZone(CampusZone))
+
+/** Monday = 0 … Sunday = 6 for the campus day, in Beijing time. */
+fun campusDayIndex(clock: Clock = Clock.system(CampusZone)): Int =
+    campusToday(clock).dayOfWeek.value - 1
+
+/**
+ * Dates for the seven columns of [selectedWeek]. Day dates only exist once the server has told us
+ * which week is current; while it is unknown the timetable strip shows weekdays without numbers.
+ */
+fun weekDates(currentWeek: Int?, selectedWeek: Int, today: LocalDate): List<LocalDate>? {
+    if (currentWeek == null || currentWeek < 1) return null
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val weekOffset = (selectedWeek - currentWeek).toLong()
+    return (0..6).map { day -> monday.plusWeeks(weekOffset).plusDays(day.toLong()) }
+}
+
+/** One tick of the twenty-slot teaching-week ruler. */
+enum class WeekTick { PAST, CURRENT, FUTURE }
+
+fun weekTick(week: Int, currentWeek: Int?): WeekTick = when {
+    currentWeek == null || week > currentWeek -> WeekTick.FUTURE
+    week == currentWeek -> WeekTick.CURRENT
+    else -> WeekTick.PAST
+}
