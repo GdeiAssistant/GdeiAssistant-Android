@@ -20,6 +20,8 @@ import javax.inject.Inject
 
 data class SocialDmPrivacyUiState(
     val dmPolicy: DmPolicy = DmPolicy.MUTUAL,
+    /** 取得真实设置之前不能保存，避免用默认值覆盖 */
+    val isLoaded: Boolean = false,
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null
@@ -46,7 +48,7 @@ class SocialDmPrivacyViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, error = null) }
             socialRepository.getPrivacy()
                 .onSuccess { privacy ->
-                    _state.update { it.copy(isLoading = false, dmPolicy = privacy.dmPolicy) }
+                    _state.update { it.copy(isLoaded = true, isLoading = false, dmPolicy = privacy.dmPolicy) }
                 }
                 .onFailure { error ->
                     _state.update {
@@ -61,6 +63,7 @@ class SocialDmPrivacyViewModel @Inject constructor(
     }
 
     fun save() {
+        if (_state.value.isSaving || !_state.value.isLoaded) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             socialRepository.updatePrivacy(_state.value.dmPolicy)

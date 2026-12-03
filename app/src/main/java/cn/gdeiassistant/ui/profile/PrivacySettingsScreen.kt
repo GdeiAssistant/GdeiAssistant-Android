@@ -56,7 +56,8 @@ fun PrivacySettingsScreen(navController: NavHostController) {
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.schedule_refresh))
             }
-        }
+        },
+        showLoadingPlaceholder = state.isLoading && !state.isLoaded
     ) {
         item {
             AccountIntroCard(
@@ -76,7 +77,16 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 )
             }
         }
-        item {
+        if (!state.isLoaded && !state.isLoading) {
+            item {
+                TintButton(
+                    text = stringResource(R.string.grade_retry),
+                    onClick = viewModel::refresh,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        if (state.isLoaded) item {
             SectionCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.profile_privacy_profile_title),
@@ -121,7 +131,7 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 )
             }
         }
-        item {
+        if (state.isLoaded) item {
             SectionCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.profile_privacy_platform_title),
@@ -183,7 +193,7 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 )
             }
         }
-        item {
+        if (state.isLoaded) item {
             TintButton(
                 text = stringResource(R.string.profile_privacy_save_action),
                 onClick = viewModel::save,
