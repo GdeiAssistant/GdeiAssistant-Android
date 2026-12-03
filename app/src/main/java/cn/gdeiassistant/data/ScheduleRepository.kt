@@ -63,7 +63,4 @@ class ScheduleRepository @Inject constructor(
             onFailure = { e -> Result.failure(e) }
         )
     }
-
-    suspend fun loadTodaySchedule(): Result<List<Schedule>> =
-        loadTodayScheduleSnapshot().map { it.courses }
 }

@@ -185,4 +185,13 @@ class HomeSchedulePresentationTest {
         assertEquals(WeekTick.FUTURE, weekTick(6, currentWeek = 5))
         assertEquals(WeekTick.FUTURE, weekTick(1, currentWeek = null))
     }
+
+    @Test
+    fun lessonSectionNumbersOnlyReadWholeSectionLabels() {
+        assertEquals("3\u20134", lessonSectionNumbers("第 3-4 节"))
+        assertEquals("1\u20132", lessonSectionNumbers("1–2"))
+        assertEquals("5", lessonSectionNumbers("第5节"))
+        assertNull(lessonSectionNumbers("3-4栋"))
+        assertNull(lessonSectionNumbers("2024-2025 学年"))
+    }
 }

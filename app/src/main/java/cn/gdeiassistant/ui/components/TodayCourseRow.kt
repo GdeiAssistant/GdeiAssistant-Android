@@ -15,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cn.gdeiassistant.R
 import cn.gdeiassistant.data.actualLessonLabel
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.ui.home.RoomPlate
@@ -140,7 +142,8 @@ private fun RowContent(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
-                text = course.scheduleName ?: "",
+                text = course.scheduleName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.schedule_course_unnamed),
                 style = HomeScheduleType.courseName,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,

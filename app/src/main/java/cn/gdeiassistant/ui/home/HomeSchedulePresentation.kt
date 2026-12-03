@@ -78,7 +78,7 @@ fun sectionLabel(row: Int?, length: Int?, unit: String): String? {
  */
 data class SectionDisplay(val numbers: String, val unit: String?)
 
-private val LessonRange = Regex("""(\d+)\s*[-–—~～至]\s*(\d+)""")
+private val LessonRange = Regex("""^第?\s*(\d+)\s*[-–—~～至]\s*(\d+)\s*[节節]?$""")
 private val LessonSingle = Regex("""^第?\s*(\d+)\s*[节節]?$""")
 
 /**
@@ -87,7 +87,7 @@ private val LessonSingle = Regex("""^第?\s*(\d+)\s*[节節]?$""")
  */
 fun lessonSectionNumbers(label: String?): String? {
     val trimmed = label?.trim()?.takeIf(String::isNotEmpty) ?: return null
-    LessonRange.find(trimmed)?.let { match ->
+    LessonRange.matchEntire(trimmed)?.let { match ->
         return "${match.groupValues[1]}\u2013${match.groupValues[2]}"
     }
     LessonSingle.matchEntire(trimmed)?.let { match ->
