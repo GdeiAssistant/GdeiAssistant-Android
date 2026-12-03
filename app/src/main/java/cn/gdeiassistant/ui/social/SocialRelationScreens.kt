@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PersonSearch
@@ -233,9 +234,26 @@ fun SocialDmPrivacyScreen(navController: NavHostController) {
 
     LazyScreen(
         title = stringResource(R.string.social_dm_privacy_title),
-        onBack = navController::popBackStack
+        onBack = navController::popBackStack,
+        showLoadingPlaceholder = state.isLoading && !state.isLoaded
     ) {
-        item {
+        if (!state.isLoaded && !state.isLoading) {
+            item {
+                StatusBanner(
+                    title = stringResource(R.string.load_failed),
+                    body = state.error.orEmpty(),
+                    icon = Icons.Rounded.Lock
+                )
+            }
+            item {
+                TintButton(
+                    text = stringResource(R.string.grade_retry),
+                    onClick = viewModel::refresh,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        if (state.isLoaded) item {
             SectionCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.social_dm_privacy_subtitle),
