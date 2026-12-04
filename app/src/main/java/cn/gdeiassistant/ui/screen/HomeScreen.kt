@@ -55,7 +55,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.home.campusToday
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.ui.components.ListRow
@@ -67,10 +66,11 @@ import cn.gdeiassistant.ui.home.HomeFeatureIcons
 import cn.gdeiassistant.ui.home.HomeUiState
 import cn.gdeiassistant.ui.home.HomeViewModel
 import cn.gdeiassistant.ui.home.TodayHeadlineCopy
-import cn.gdeiassistant.ui.home.WeekTick
-import cn.gdeiassistant.ui.home.isDateInWeek
 import cn.gdeiassistant.ui.home.todayHeadlineText
-import cn.gdeiassistant.ui.home.weekTick
+import cn.gdeiassistant.ui.schedule.presentation.WeekTick
+import cn.gdeiassistant.ui.schedule.presentation.campusToday
+import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
+import cn.gdeiassistant.ui.schedule.presentation.weekTick
 import cn.gdeiassistant.ui.navigation.AppFeature
 import cn.gdeiassistant.ui.navigation.AppFeatureCatalog
 import cn.gdeiassistant.ui.navigation.AppFeatureGroup

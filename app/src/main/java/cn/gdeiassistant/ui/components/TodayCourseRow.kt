@@ -22,10 +22,10 @@ import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.actualLessonLabel
 import cn.gdeiassistant.model.Schedule
-import cn.gdeiassistant.ui.home.RoomPlate
-import cn.gdeiassistant.ui.home.SectionDisplay
-import cn.gdeiassistant.ui.home.sectionDisplay
-import cn.gdeiassistant.ui.home.splitRoomPlate
+import cn.gdeiassistant.ui.schedule.presentation.RoomPlate
+import cn.gdeiassistant.ui.schedule.presentation.SectionDisplay
+import cn.gdeiassistant.ui.schedule.presentation.sectionDisplay
+import cn.gdeiassistant.ui.schedule.presentation.splitRoomPlate
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.HomeScheduleType
 
