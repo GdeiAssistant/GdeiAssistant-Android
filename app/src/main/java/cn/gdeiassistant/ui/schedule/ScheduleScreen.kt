@@ -77,10 +77,10 @@ import cn.gdeiassistant.ui.components.SectionCard
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TodayCourseRow
 import cn.gdeiassistant.ui.components.hairline
-import cn.gdeiassistant.ui.home.EmptyDayKind
-import cn.gdeiassistant.ui.home.campusToday
-import cn.gdeiassistant.ui.home.emptyDayKind
-import cn.gdeiassistant.ui.home.weekDates
+import cn.gdeiassistant.ui.schedule.presentation.EmptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.campusToday
+import cn.gdeiassistant.ui.schedule.presentation.emptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.weekDates
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.ui.theme.HomeScheduleType
