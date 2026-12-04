@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -295,15 +296,24 @@ private fun TeachingWeekRuler(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             (1..slots).forEach { week ->
-                Box(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
                     if (week in setOf(1, 5, 10, 15, 20) && week <= slots) {
+                        // The tick is far narrower than a two-digit label at large font scales.
+                        // Measure the label unbounded and centre it so it overflows the tick
+                        // instead of being clipped to one character.
                         Text(
                             text = week.toString(),
                             style = HomeScheduleType.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                            maxLines = 1
+                            modifier = Modifier
+                                .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
+                                .testTag("home.weekRuler.$week"),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

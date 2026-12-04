@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,9 +32,11 @@ import cn.gdeiassistant.ui.theme.HomeScheduleType
 /**
  * One row of the home "today" list, also reused for a selected day in the timetable.
  *
- * Phones use `72dp | 1fr` with the room plate below the course name; wider layouts use
- * `88dp | 1fr | auto`. The first class of the day gets the primary-soft row and a primary plate.
- * There is deliberately no clock time: the section is the only time reference.
+ * Phones use `72dp (minimum) | 1fr` with the room plate below the course name; wider layouts
+ * use `88dp (minimum) | 1fr | auto`. The section column grows with its label at large font
+ * scales so the label is never squeezed into a one-character last line. The first class of the
+ * day gets the primary-soft row and a primary plate. There is deliberately no clock time: the
+ * section is the only time reference.
  */
 @Composable
 fun TodayCourseRow(
@@ -110,7 +113,10 @@ private fun RowContent(
         horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.width(if (compact) 72.dp else 88.dp)) {
+        // The minimum keeps the section column aligned with the design; the column then grows
+        // with its content so "今天第一节" stays on one line at large font scales instead of
+        // leaving a single character behind. The weighted course column takes the rest.
+        Column(modifier = Modifier.widthIn(min = if (compact) 72.dp else 88.dp)) {
             if (section != null) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
@@ -133,7 +139,9 @@ private fun RowContent(
                     text = firstClassLabel,
                     style = HomeScheduleType.sectionLabel,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .testTag("home.today.firstClass")
                 )
             }
         }
