@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
-import cn.gdeiassistant.ui.home.campusWeekMonday
+import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.collectLatest

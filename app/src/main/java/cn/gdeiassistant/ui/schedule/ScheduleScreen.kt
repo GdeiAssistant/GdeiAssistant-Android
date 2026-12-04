@@ -77,10 +77,10 @@ import cn.gdeiassistant.ui.components.SectionCard
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TodayCourseRow
 import cn.gdeiassistant.ui.components.hairline
-import cn.gdeiassistant.ui.home.EmptyDayKind
-import cn.gdeiassistant.ui.home.campusToday
-import cn.gdeiassistant.ui.home.emptyDayKind
-import cn.gdeiassistant.ui.home.weekDates
+import cn.gdeiassistant.ui.schedule.presentation.EmptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.campusToday
+import cn.gdeiassistant.ui.schedule.presentation.emptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.weekDates
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.ui.theme.HomeScheduleType
@@ -166,44 +166,47 @@ private fun ScheduleContent(
     }
     val focusCourses = state.coursesForDay(selectedDay)
 
-    LazyScreen(
-        title = stringResource(R.string.schedule_title),
-        titleStyle = HomeScheduleType.sectionTitle,
-        onBack = onBack,
-        actions = {
-            IconButton(onClick = { showBackgroundDialog = true }) {
-                Icon(Icons.Rounded.ImageIcon, contentDescription = stringResource(R.string.schedule_background_action))
-            }
-        },
-        showLoadingPlaceholder = state.isLoading && state.scheduleList.isEmpty()
-    ) {
-        item {
-            WeekHeaderCard(
-                selectedWeek = state.selectedWeek,
-                maxWeeks = state.maxWeeks,
-                isCurrentWeek = isLiveCurrentWeek,
-                onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
-                onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
-                onOpenPicker = { showWeekPicker = true }
-            )
-        }
-        if (!state.error.isNullOrBlank()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // LazyScreen insets its LazyColumn content by 16dp on each side, so measure the same
+        // content width here once instead of nesting a BoxWithConstraints in every list item.
+        val isWideLayout = maxWidth - AppSpacing.lg * 2 >= 760.dp
+        LazyScreen(
+            title = stringResource(R.string.schedule_title),
+            titleStyle = HomeScheduleType.sectionTitle,
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = { showBackgroundDialog = true }) {
+                    Icon(Icons.Rounded.ImageIcon, contentDescription = stringResource(R.string.schedule_background_action))
+                }
+            },
+            showLoadingPlaceholder = state.isLoading && state.scheduleList.isEmpty()
+        ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusBanner(
-                        title = stringResource(R.string.load_failed),
-                        body = state.error.orEmpty(),
-                        icon = Icons.Rounded.CalendarMonth
-                    )
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.grade_retry))
+                WeekHeaderCard(
+                    selectedWeek = state.selectedWeek,
+                    maxWeeks = state.maxWeeks,
+                    isCurrentWeek = isLiveCurrentWeek,
+                    onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
+                    onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
+                    onOpenPicker = { showWeekPicker = true }
+                )
+            }
+            if (!state.error.isNullOrBlank()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusBanner(
+                            title = stringResource(R.string.load_failed),
+                            body = state.error.orEmpty(),
+                            icon = Icons.Rounded.CalendarMonth
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.grade_retry))
+                        }
                     }
                 }
             }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth < 760.dp) {
+            item {
+                if (!isWideLayout) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -234,10 +237,8 @@ private fun ScheduleContent(
                     }
                 }
             }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth >= 760.dp) {
+            item {
+                if (isWideLayout) {
                     ScheduleGridCard(
                         state = state,
                         dayLabels = dayLabels,
@@ -247,10 +248,8 @@ private fun ScheduleContent(
                     )
                 }
             }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth >= 760.dp) {
+            item {
+                if (isWideLayout) {
                     ScheduleListCard(
                         state = state,
                         dayLabels = dayLabels,
