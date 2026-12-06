@@ -40,6 +40,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.GraduateExamScore
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -236,6 +237,7 @@ private fun EmptyBlock() {
     ) {
         EmptyState(
             icon = Icons.Rounded.School,
+            category = EmptyCategory.Study,
             message = stringResource(R.string.graduate_exam_empty),
             modifier = Modifier.fillMaxSize()
         )

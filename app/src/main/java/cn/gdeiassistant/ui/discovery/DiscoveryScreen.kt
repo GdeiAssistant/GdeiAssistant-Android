@@ -44,6 +44,7 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.data.DiscoveryRepository
 import cn.gdeiassistant.model.DiscoverySummary
 import cn.gdeiassistant.ui.components.EditorialPullQuote
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -131,6 +132,7 @@ fun DiscoveryScreen(navController: NavHostController) {
                     ) {
                         EmptyState(
                             icon = Icons.Rounded.Campaign,
+                            category = EmptyCategory.Messages,
                             message = stringResource(R.string.discovery_empty),
                             modifier = Modifier.fillMaxSize()
                         )

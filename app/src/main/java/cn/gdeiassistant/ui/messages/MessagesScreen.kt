@@ -52,6 +52,7 @@ import cn.gdeiassistant.model.InteractionMessage
 import cn.gdeiassistant.model.SchoolNews
 import cn.gdeiassistant.model.newsSourceLabel
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -548,6 +549,7 @@ private fun EmptyMiniState(
     ) {
         EmptyState(
             icon = icon,
+            category = EmptyCategory.Messages,
             message = message,
             modifier = Modifier.fillMaxSize()
         )

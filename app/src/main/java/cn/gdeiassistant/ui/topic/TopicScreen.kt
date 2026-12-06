@@ -42,6 +42,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.TopicPost
 import cn.gdeiassistant.model.TopicPostDetail
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -172,6 +173,7 @@ fun TopicScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Tag,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.topic_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -234,6 +236,7 @@ fun TopicDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Tag,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.topic_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -336,6 +339,7 @@ fun TopicProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Person,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.topic_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )

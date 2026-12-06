@@ -38,6 +38,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Grade
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -137,6 +138,7 @@ private fun GradeContent(
                 Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
                     EmptyState(
                         icon = Icons.Rounded.School,
+                        category = EmptyCategory.Study,
                         message = stringResource(R.string.grade_empty_hint),
                         modifier = Modifier.fillMaxSize()
                     )

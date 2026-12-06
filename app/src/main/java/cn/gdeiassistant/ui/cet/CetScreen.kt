@@ -55,6 +55,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Cet
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -480,6 +481,7 @@ private fun EmptyResultCard() {
     ) {
         EmptyState(
             icon = Icons.Rounded.School,
+            category = EmptyCategory.Study,
             message = stringResource(R.string.cet_result_empty_hint),
             modifier = Modifier.fillMaxSize()
         )

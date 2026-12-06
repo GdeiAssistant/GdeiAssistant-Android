@@ -50,6 +50,7 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.model.CollectionBorrowItem
 import cn.gdeiassistant.model.CollectionSearchItem
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -174,7 +175,8 @@ fun LibraryScreen(navController: NavHostController) {
                     }
                     hasKeyword -> EmptySection(
                         icon = Icons.Rounded.Search,
-                        message = stringResource(R.string.library_collection_search_empty)
+                        message = stringResource(R.string.library_collection_search_empty),
+                        category = EmptyCategory.NoResults
                     )
                     else -> Spacer(modifier = Modifier.height(0.dp))
                 }
@@ -378,7 +380,8 @@ private fun BorrowSection(
                 )
                 empty -> EmptySection(
                     icon = Icons.Rounded.LocalLibrary,
-                    message = stringResource(R.string.library_empty)
+                    message = stringResource(R.string.library_empty),
+                    category = EmptyCategory.Life
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items.forEach { item ->
@@ -578,7 +581,8 @@ private fun LibraryMetricCard(
 @Composable
 private fun EmptySection(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    message: String
+    message: String,
+    category: EmptyCategory? = null
 ) {
     SectionCard(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -588,6 +592,7 @@ private fun EmptySection(
         ) {
             EmptyState(
                 icon = icon,
+                category = category,
                 message = message,
                 modifier = Modifier.fillMaxSize()
             )

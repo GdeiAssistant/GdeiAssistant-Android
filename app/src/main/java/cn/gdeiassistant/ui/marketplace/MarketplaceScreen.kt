@@ -56,6 +56,7 @@ import cn.gdeiassistant.model.MarketplaceItemState
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -188,6 +189,7 @@ fun MarketplaceScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.AccountBalanceWallet,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.marketplace_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -243,6 +245,7 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.AccountBalanceWallet,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.marketplace_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -382,6 +385,7 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Person,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.marketplace_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -482,6 +486,7 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                             ) {
                                 EmptyState(
                                     icon = Icons.Rounded.AccountBalanceWallet,
+                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.marketplace_profile_tab_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )

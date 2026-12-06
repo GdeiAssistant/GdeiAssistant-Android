@@ -56,6 +56,7 @@ import cn.gdeiassistant.model.spareWeekdayOptions
 import cn.gdeiassistant.model.spareZoneOptions
 import androidx.compose.foundation.text.KeyboardOptions
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -258,6 +259,7 @@ fun SpareScreen(navController: NavHostController) {
                         ) {
                             EmptyState(
                                 icon = Icons.Rounded.Workspaces,
+                                category = EmptyCategory.Study,
                                 message = stringResource(R.string.spare_empty),
                                 modifier = Modifier.fillMaxSize()
                             )

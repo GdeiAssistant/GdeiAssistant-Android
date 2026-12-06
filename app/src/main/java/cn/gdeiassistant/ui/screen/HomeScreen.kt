@@ -61,6 +61,7 @@ import cn.gdeiassistant.ui.components.ListRow
 import cn.gdeiassistant.ui.components.ShimmerScreen
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TodayCourseRow
+import cn.gdeiassistant.ui.components.isKapokSeason
 import cn.gdeiassistant.ui.components.hairline
 import cn.gdeiassistant.ui.home.HomeFeatureIcons
 import cn.gdeiassistant.ui.home.HomeUiState
@@ -79,6 +80,7 @@ import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.ui.theme.HomeScheduleType
 import cn.gdeiassistant.ui.theme.withTabularNumbers
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -139,6 +141,7 @@ fun HomeScreen(navController: NavController) {
                         TodaySection(
                             state = state,
                             compact = compact,
+                            today = today,
                             onRetry = viewModel::refresh,
                             onOpenSchedule = { navController.navigate(Routes.SCHEDULE) }
                         )
@@ -326,6 +329,7 @@ private fun TeachingWeekRuler(
 private fun TodaySection(
     state: HomeUiState,
     compact: Boolean,
+    today: LocalDate,
     onRetry: () -> Unit,
     onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier
@@ -377,7 +381,8 @@ private fun TodaySection(
                         firstClassLabel = firstLabel,
                         isFirst = index == 0,
                         compact = compact,
-                        onClick = onOpenSchedule
+                        onClick = onOpenSchedule,
+                        seasonalAccent = index == 0 && isKapokSeason(today)
                     )
                 }
             }

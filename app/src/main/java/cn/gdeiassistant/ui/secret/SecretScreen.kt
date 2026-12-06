@@ -51,6 +51,7 @@ import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.model.SecretPost
 import cn.gdeiassistant.ui.components.EditorialPullQuote
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -139,6 +140,7 @@ fun SecretScreen(navController: NavHostController) {
                 if (postId == null) {
                     EmptyState(
                         icon = Icons.Rounded.AutoStories,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.two_pane_empty_hint),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -196,6 +198,7 @@ private fun LazyListScope.secretListItems(
             ) {
                 EmptyState(
                     icon = Icons.Rounded.AutoStories,
+                    category = EmptyCategory.Community,
                     message = stringResource(R.string.secret_empty),
                     modifier = Modifier.fillMaxSize()
                 )
@@ -295,6 +298,7 @@ private fun LazyListScope.secretDetailItems(
             ) {
                 EmptyState(
                     icon = Icons.Rounded.AutoStories,
+                    category = EmptyCategory.LoadError,
                     message = stringResource(R.string.secret_detail_missing),
                     modifier = Modifier.fillMaxSize()
                 )
@@ -431,6 +435,7 @@ fun SecretProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Person,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.secret_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )

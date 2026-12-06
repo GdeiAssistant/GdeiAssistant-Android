@@ -34,6 +34,7 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SchoolNews
 import cn.gdeiassistant.model.newsSourceLabel
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -93,6 +94,7 @@ fun NewsScreen(navController: NavHostController) {
                     ) {
                         EmptyState(
                             icon = Icons.Rounded.Newspaper,
+                            category = EmptyCategory.Messages,
                             message = stringResource(R.string.news_empty),
                             modifier = Modifier.fillMaxSize()
                         )

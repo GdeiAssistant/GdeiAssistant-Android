@@ -52,6 +52,7 @@ import cn.gdeiassistant.model.LostFoundItemState
 import cn.gdeiassistant.model.LostFoundPersonalSummary
 import cn.gdeiassistant.model.LostFoundType
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -153,6 +154,7 @@ fun LostFoundScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.LockPerson,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.lost_found_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -209,6 +211,7 @@ fun LostFoundDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.LockPerson,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.lost_found_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -367,6 +370,7 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Person,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.lost_found_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -467,6 +471,7 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                             ) {
                                 EmptyState(
                                     icon = Icons.Rounded.LockPerson,
+                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.lost_found_profile_tab_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )

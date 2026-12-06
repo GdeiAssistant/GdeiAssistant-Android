@@ -43,6 +43,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.CollectionBorrowItem
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -149,6 +150,7 @@ fun LibraryDetailScreen(
                     ) {
                         EmptyState(
                             icon = Icons.Rounded.AutoStories,
+                            category = EmptyCategory.Life,
                             message = stringResource(R.string.library_detail_unknown),
                             modifier = Modifier.fillMaxSize()
                         )

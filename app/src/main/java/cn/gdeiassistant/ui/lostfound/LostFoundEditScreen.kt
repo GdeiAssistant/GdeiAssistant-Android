@@ -39,6 +39,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.LostFoundType
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -125,6 +126,7 @@ fun LostFoundEditScreen(navController: NavHostController) {
                     )
                     !hasItem -> EmptyState(
                         icon = Icons.Rounded.EditNote,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.lost_found_edit_missing),
                         modifier = Modifier.fillMaxWidth()
                     )

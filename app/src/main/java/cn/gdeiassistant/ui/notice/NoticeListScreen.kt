@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AnnouncementItem
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -60,6 +61,7 @@ fun NoticeListScreen(
             state.notices.isEmpty() -> item {
                 EmptyState(
                     icon = Icons.Rounded.Campaign,
+                    category = EmptyCategory.Messages,
                     message = stringResource(R.string.home_system_notice_title),
                     modifier = Modifier.fillMaxWidth().height(240.dp)
                 )

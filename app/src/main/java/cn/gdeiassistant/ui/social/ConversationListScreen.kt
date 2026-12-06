@@ -74,6 +74,7 @@ import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -156,6 +157,7 @@ fun ConversationListScreen(navController: NavHostController) {
                 if (conversationId == null) {
                     EmptyState(
                         icon = Icons.Rounded.Chat,
+                        category = EmptyCategory.Messages,
                         message = stringResource(R.string.two_pane_empty_hint),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -187,6 +189,7 @@ private fun LazyListScope.conversationListItems(
         item {
             EmptyState(
                 icon = Icons.Rounded.Chat,
+                category = EmptyCategory.Messages,
                 message = stringResource(R.string.social_conversations_empty_title),
                 supporting = stringResource(R.string.social_conversations_empty_body)
             )

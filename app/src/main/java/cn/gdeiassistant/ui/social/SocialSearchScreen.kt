@@ -74,6 +74,7 @@ import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -143,6 +144,7 @@ fun SocialSearchScreen(navController: NavHostController) {
             item {
                 EmptyState(
                     icon = Icons.Rounded.PersonSearch,
+                    category = EmptyCategory.NoResults,
                     message = stringResource(R.string.social_search_empty_title),
                     supporting = stringResource(R.string.social_search_empty_body)
                 )

@@ -31,6 +31,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.newsSourceLabel
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -101,6 +102,7 @@ fun NewsDetailScreen(
                 ) {
                     EmptyState(
                         icon = Icons.AutoMirrored.Rounded.Article,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.article_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
