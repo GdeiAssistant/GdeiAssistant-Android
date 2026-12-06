@@ -50,6 +50,7 @@ import cn.gdeiassistant.model.ExpressPost
 import cn.gdeiassistant.model.ExpressPostDetail
 import cn.gdeiassistant.ui.components.EditorialPullQuote
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -184,6 +185,7 @@ fun ExpressScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Favorite,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.express_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -246,6 +248,7 @@ fun ExpressDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Favorite,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.express_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -423,6 +426,7 @@ fun ExpressProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.Person,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.express_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )

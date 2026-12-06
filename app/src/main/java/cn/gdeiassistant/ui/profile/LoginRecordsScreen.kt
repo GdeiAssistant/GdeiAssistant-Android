@@ -27,6 +27,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.ProfileLocationCatalog
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -76,6 +77,7 @@ fun LoginRecordsScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.History,
+                        category = EmptyCategory.Messages,
                         message = stringResource(R.string.profile_login_records_empty),
                         modifier = Modifier.fillMaxSize()
                     )

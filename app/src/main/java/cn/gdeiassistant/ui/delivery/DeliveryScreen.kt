@@ -53,6 +53,7 @@ import cn.gdeiassistant.model.DeliveryOrder
 import cn.gdeiassistant.model.DeliveryOrderDetail
 import cn.gdeiassistant.model.DeliveryOrderState
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -123,6 +124,7 @@ fun DeliveryScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.LocalShipping,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.delivery_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -184,6 +186,7 @@ fun DeliveryDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.LocalShipping,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.delivery_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -417,6 +420,7 @@ fun DeliveryMineScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.LocalShipping,
+                        category = EmptyCategory.Life,
                         message = stringResource(R.string.delivery_mine_empty),
                         modifier = Modifier.fillMaxSize()
                     )

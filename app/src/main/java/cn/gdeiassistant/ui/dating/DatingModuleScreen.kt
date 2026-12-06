@@ -60,6 +60,7 @@ import cn.gdeiassistant.model.DatingProfileDetail
 import cn.gdeiassistant.model.ProfileFormSupport
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -164,6 +165,7 @@ fun DatingScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.People,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.dating_feed_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -225,6 +227,7 @@ fun DatingDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.People,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.dating_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )

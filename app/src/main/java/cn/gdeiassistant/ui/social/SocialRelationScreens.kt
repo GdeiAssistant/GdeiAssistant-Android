@@ -75,6 +75,7 @@ import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -118,6 +119,7 @@ fun SocialRelationListScreen(navController: NavHostController) {
             item {
                 EmptyState(
                     icon = Icons.Rounded.PersonSearch,
+                    category = EmptyCategory.Community,
                     message = stringResource(R.string.social_list_empty_title),
                     supporting = stringResource(R.string.social_list_empty_body)
                 )
@@ -176,6 +178,7 @@ fun SocialBlockListScreen(navController: NavHostController) {
             item {
                 EmptyState(
                     icon = Icons.Rounded.PersonSearch,
+                    category = EmptyCategory.Community,
                     message = stringResource(R.string.social_blocks_empty_title),
                     supporting = stringResource(R.string.social_blocks_empty_body)
                 )

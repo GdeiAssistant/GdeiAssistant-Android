@@ -27,6 +27,7 @@ import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -74,6 +75,7 @@ fun NoticeDetailScreen(
                     SectionCard(modifier = Modifier.fillMaxWidth()) {
                         EmptyState(
                             icon = Icons.Rounded.Campaign,
+                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.notice_detail_not_found),
                             supporting = stringResource(R.string.notice_detail_not_found_support),
                             tint = MaterialTheme.colorScheme.primary,

@@ -43,6 +43,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.YellowPageEntry
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -127,6 +128,7 @@ fun YellowPageScreen(navController: NavHostController) {
                             ) {
                                 EmptyState(
                                     icon = Icons.Rounded.PhoneAndroid,
+                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.yellow_page_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -253,6 +255,7 @@ fun YellowPageDetailScreen(navController: NavHostController) {
                     ) {
                         EmptyState(
                             icon = Icons.Rounded.PhoneAndroid,
+                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.yellow_page_detail_missing),
                             modifier = Modifier.fillMaxSize()
                         )

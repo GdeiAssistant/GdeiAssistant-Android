@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.Atmosphere
@@ -549,6 +550,7 @@ private fun WebStateCard(
         ) {
             EmptyState(
                 icon = icon,
+                category = EmptyCategory.LoadError,
                 message = title,
                 supporting = message,
                 tint = tint,

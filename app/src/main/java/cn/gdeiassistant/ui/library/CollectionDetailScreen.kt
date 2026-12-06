@@ -33,6 +33,7 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.LibraryRepository
 import cn.gdeiassistant.model.CollectionDetailInfo
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.SectionCard
@@ -136,6 +137,7 @@ fun CollectionDetailScreen(navController: NavHostController) {
                     ) {
                         EmptyState(
                             icon = Icons.Rounded.AutoStories,
+                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.library_collection_missing),
                             modifier = Modifier.fillMaxSize()
                         )

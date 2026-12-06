@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.ElectricityBill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -291,6 +292,7 @@ private fun ElectricityEmptyCard(showPrompt: Boolean) {
             ) {
                 EmptyState(
                     icon = Icons.Rounded.Bolt,
+                    category = EmptyCategory.Life,
                     message = stringResource(R.string.electricity_empty),
                     modifier = Modifier.fillMaxSize()
                 )

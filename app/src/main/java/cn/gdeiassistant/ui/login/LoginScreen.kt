@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.ui.components.LoginSkyline
 import cn.gdeiassistant.ui.components.hairline
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.AppShapes
@@ -105,32 +107,36 @@ private fun LoginContent(
     val focusManager = LocalFocusManager.current
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            LoginHeader()
-            LoginForm(
-                state = state,
-                onUsernameChange = onUsernameChange,
-                onPasswordChange = onPasswordChange,
-                onCampusCredentialConsentChange = onCampusCredentialConsentChange,
-                onLoginClick = {
-                    focusManager.clearFocus(force = true)
-                    onLoginClick()
-                }
-            )
-            if (state.canUseDemoMode) {
-                LoginMockCard(
-                    enabled = state.isMockModeEnabled,
-                    switchEnabled = !state.isLoading && !state.isMockModeUpdating,
-                    onToggle = onMockModeChange
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Decorative skyline behind the form: no touch handling, no semantics.
+            LoginSkyline(modifier = Modifier.align(Alignment.BottomCenter))
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                LoginHeader()
+                LoginForm(
+                    state = state,
+                    onUsernameChange = onUsernameChange,
+                    onPasswordChange = onPasswordChange,
+                    onCampusCredentialConsentChange = onCampusCredentialConsentChange,
+                    onLoginClick = {
+                        focusManager.clearFocus(force = true)
+                        onLoginClick()
+                    }
                 )
+                if (state.canUseDemoMode) {
+                    LoginMockCard(
+                        enabled = state.isMockModeEnabled,
+                        switchEnabled = !state.isLoading && !state.isMockModeUpdating,
+                        onToggle = onMockModeChange
+                    )
+                }
             }
         }
     }

@@ -58,6 +58,7 @@ import cn.gdeiassistant.model.PhotographPost
 import cn.gdeiassistant.model.PhotographPostDetail
 import cn.gdeiassistant.model.SelectedLocalImage
 import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.ActionTile
 import cn.gdeiassistant.ui.components.BadgePill
@@ -137,6 +138,7 @@ fun PhotographScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.PhotoCamera,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.photograph_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -201,6 +203,7 @@ fun PhotographDetailScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.PhotoCamera,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.photograph_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -389,6 +392,7 @@ fun PhotographProfileScreen(navController: NavHostController) {
                 ) {
                     EmptyState(
                         icon = Icons.Rounded.PhotoCamera,
+                        category = EmptyCategory.Community,
                         message = stringResource(R.string.photograph_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )

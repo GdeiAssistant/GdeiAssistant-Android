@@ -45,6 +45,7 @@ import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.InteractionMessage
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.StatusBanner
 import kotlinx.coroutines.flow.collectLatest
@@ -111,6 +112,7 @@ fun InteractionListScreen(navController: NavController) {
                 state.items.isEmpty() -> {
                     EmptyState(
                         icon = Icons.Rounded.Bolt,
+                        category = EmptyCategory.Messages,
                         message = stringResource(R.string.messages_interaction_empty),
                         modifier = Modifier.fillMaxSize()
                     )

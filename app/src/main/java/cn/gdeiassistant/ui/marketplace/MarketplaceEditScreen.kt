@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -123,6 +124,7 @@ fun MarketplaceEditScreen(navController: NavHostController) {
                     )
                     !hasItem -> EmptyState(
                         icon = Icons.Rounded.EditNote,
+                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.marketplace_edit_missing),
                         modifier = Modifier.fillMaxWidth()
                     )

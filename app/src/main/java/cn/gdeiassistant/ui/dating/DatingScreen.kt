@@ -37,6 +37,7 @@ import cn.gdeiassistant.model.DatingMyPost
 import cn.gdeiassistant.model.DatingPickStatus
 import cn.gdeiassistant.model.DatingReceivedPick
 import cn.gdeiassistant.model.DatingSentPick
+import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.GhostButton
@@ -343,6 +344,7 @@ private fun DatingEmptyState(message: String) {
     ) {
         EmptyState(
             icon = Icons.Rounded.Person,
+            category = EmptyCategory.Community,
             message = message,
             modifier = Modifier.fillMaxSize()
         )
