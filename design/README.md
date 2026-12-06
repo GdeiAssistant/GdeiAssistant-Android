@@ -1,10 +1,10 @@
 # Lingnan Editorial Design Tokens & Homepage Notes
 
-`GeneratedDesignTokens.kt` is synced directly from the generated Kotlin tokens in the main `GdeiAssistant` repository (`tokens.json` v1). Run `generate-tokens.mjs` in the main repository before copying updates; never hand-edit the generated token file.
+`GeneratedDesignTokens.kt` is synced directly from the generated Kotlin tokens in the main `GdeiAssistant` repository (`tokens.json`). Run `generate-tokens.mjs` in the main repository before copying updates; never hand-edit the generated token file.
 
 ## Theme System & Typography
 
-`Theme.kt`, `Color.kt`, and `CampusAccent.kt` implement the **Warm Editorial Lingnan Academy** design system across light mode ("岭南晨纸" `#F7F6F2` canvas, `#FFFFFF` surface) and dark mode ("珠江夜读" `#0D1311` canvas, `#151E1B` surface), supporting four switchable campus accents (`BANYAN`, `KAPOK`, `HAIZHU`, `BAUHINIA`).
+`Theme.kt` and `Color.kt` implement the **Lingnan A** design system as a single palette across light mode (paper `#FBF4EC` canvas, Lingnan green `#2F6B4F`) and dark mode (ink `#15130F` canvas, jade `#7DBF9E`). All colours come from `GeneratedDesignTokens`; there are no selectable accents.
 
 `Shape.kt` defines restrained radii (`small = 6.dp`, `medium = 10.dp`, `large = 14.dp`) and `DesignKit.kt` uses `0.75.dp` hairlines in place of heavy stacked cards. `Type.kt` pairs serif editorial headlines with humanist sans body copy and tabular numeral styles (`tnum`), while respecting system font scaling and the in-app four-step font scale preference.
 
