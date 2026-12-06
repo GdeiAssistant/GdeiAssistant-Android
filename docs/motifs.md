@@ -1,6 +1,8 @@
 # Lingnan motifs (Android)
 
-Traced single-colour line art shared with Web, iOS and the WeChat Mini Program. The drawables are VectorDrawables converted from the shared SVGs without redrawing (paths unchanged). They are tinted at runtime with the theme tokens `illustration` and `kapok` (`MaterialTheme.extendedColors`). Motifs are faint and few: empty / error / done states, the login background and the home next-class card in season. Function icons stay standard Material icons.
+Traced single-colour line art shared with Web, iOS and the WeChat Mini Program. The drawables are VectorDrawables converted from the shared SVGs without redrawing (paths unchanged). They are tinted at runtime with the theme tokens `illustration` and `kapok` (`MaterialTheme.extendedColors`).
+
+Motifs are faint and few: empty / error / done states, the login background and the home next-class card in season. Function icons stay standard Material icons.
 
 | Drawable | Use |
 | --- | --- |
