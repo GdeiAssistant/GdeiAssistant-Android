@@ -1,7 +1,9 @@
 package cn.gdeiassistant.data
 
-import cn.gdeiassistant.model.CampusAccent
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UserPreferencesRepositoryTest {
@@ -23,12 +25,14 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
-    fun campusAccent_fromStorageKey_defaultsToBanyan() {
-        assertEquals(CampusAccent.BANYAN, CampusAccent.fromStorageKey(null))
-        assertEquals(CampusAccent.BANYAN, CampusAccent.fromStorageKey("unknown"))
-        assertEquals(CampusAccent.BANYAN, CampusAccent.fromStorageKey("banyan"))
-        assertEquals(CampusAccent.KAPOK, CampusAccent.fromStorageKey("kapok"))
-        assertEquals(CampusAccent.HAIZHU, CampusAccent.fromStorageKey("haizhu"))
-        assertEquals(CampusAccent.BAUHINIA, CampusAccent.fromStorageKey("bauhinia"))
+    fun removeLegacyCampusAccent_clearsOnlyTheAccent() {
+        val accent = stringPreferencesKey("campus_accent")
+        val theme = stringPreferencesKey("theme_mode")
+        val prefs = mutablePreferencesOf(accent to "kapok", theme to "dark")
+        prefs.removeLegacyCampusAccent()
+        assertNull(prefs[accent])
+        assertEquals("dark", prefs[theme])
+        prefs.removeLegacyCampusAccent()
+        assertNull(prefs[accent])
     }
 }

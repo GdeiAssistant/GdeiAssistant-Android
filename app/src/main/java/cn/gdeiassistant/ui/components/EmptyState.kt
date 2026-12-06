@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import cn.gdeiassistant.ui.theme.AppSpacing
+import cn.gdeiassistant.ui.theme.extendedColors
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,7 +29,7 @@ fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
-    tint: Color = MaterialTheme.colorScheme.primary
+    tint: Color = MaterialTheme.extendedColors.illustration
 ) {
     Column(
         modifier = modifier

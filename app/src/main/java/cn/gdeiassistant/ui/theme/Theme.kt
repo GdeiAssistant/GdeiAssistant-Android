@@ -17,25 +17,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import cn.gdeiassistant.data.UserPreferencesRepository
-import cn.gdeiassistant.model.CampusAccent
 
-/**
- * Builds the warm paper Light or deep ink Dark Material 3 color scheme for the chosen [CampusAccent].
- */
-fun buildLightColorScheme(accent: CampusAccent = CampusAccent.BANYAN): ColorScheme {
-    val tokens = accent.tokens()
+/** Builds the Lingnan paper Light Material 3 color scheme. */
+fun buildLightColorScheme(): ColorScheme {
     return lightColorScheme(
-        primary = tokens.lightPrimary,
-        onPrimary = tokens.lightOnPrimary,
-        primaryContainer = tokens.lightPrimaryContainer,
-        onPrimaryContainer = tokens.lightOnPrimaryContainer,
-        inversePrimary = tokens.darkPrimary,
-        secondary = tokens.lightPrimary,
-        onSecondary = tokens.lightOnPrimary,
-        secondaryContainer = tokens.lightPrimaryContainer,
-        onSecondaryContainer = tokens.lightOnPrimaryContainer,
+        primary = BrandLightPrimary,
+        onPrimary = BrandLightOnPrimary,
+        primaryContainer = BrandLightPrimaryContainer,
+        onPrimaryContainer = BrandLightOnPrimaryContainer,
+        inversePrimary = BrandDarkPrimary,
+        secondary = BrandLightPrimary,
+        onSecondary = BrandLightOnPrimary,
+        secondaryContainer = BrandLightPrimaryContainer,
+        onSecondaryContainer = BrandLightOnPrimaryContainer,
         tertiary = BrandLightOnSurfaceVariant,
-        onTertiary = tokens.lightOnPrimary,
+        onTertiary = BrandLightOnPrimary,
         tertiaryContainer = BrandLightSurfaceVariant,
         onTertiaryContainer = BrandLightOnSurface,
         background = BrandLightBackground,
@@ -44,7 +40,7 @@ fun buildLightColorScheme(accent: CampusAccent = CampusAccent.BANYAN): ColorSche
         onSurface = BrandLightOnSurface,
         surfaceVariant = BrandLightSurfaceVariant,
         onSurfaceVariant = BrandLightOnSurfaceVariant,
-        surfaceTint = tokens.lightPrimary,
+        surfaceTint = BrandLightPrimary,
         inverseSurface = BrandLightOnSurface,
         inverseOnSurface = BrandLightBackground,
         error = BrandLightError,
@@ -54,28 +50,28 @@ fun buildLightColorScheme(accent: CampusAccent = CampusAccent.BANYAN): ColorSche
         outline = BrandLightOutline,
         outlineVariant = BrandLightOutlineVariant,
         scrim = Color(0xFF000000),
-        surfaceBright = BrandLightSurface,
-        surfaceDim = Color(0xFFEAE7DF),
-        surfaceContainerLowest = BrandLightSurface,
-        surfaceContainerLow = Color(0xFFFBF9F6),
+        surfaceBright = GeneratedDesignTokens.Light.surfaceElevated,
+        surfaceDim = GeneratedDesignTokens.Light.border,
+        surfaceContainerLowest = GeneratedDesignTokens.Light.surfaceElevated,
+        surfaceContainerLow = GeneratedDesignTokens.Light.surfaceElevated,
         surfaceContainer = BrandLightSurfaceVariant,
-        surfaceContainerHigh = Color(0xFFEAE7DF),
-        surfaceContainerHighest = Color(0xFFE2DFD5),
+        surfaceContainerHigh = GeneratedDesignTokens.Light.border,
+        surfaceContainerHighest = GeneratedDesignTokens.Light.border,
     )
 }
 
-fun buildDarkColorScheme(accent: CampusAccent = CampusAccent.BANYAN): ColorScheme {
-    val tokens = accent.tokens()
+/** Builds the Lingnan ink Dark Material 3 color scheme. */
+fun buildDarkColorScheme(): ColorScheme {
     return darkColorScheme(
-        primary = tokens.darkPrimary,
-        onPrimary = tokens.darkOnPrimary,
-        primaryContainer = tokens.darkPrimaryContainer,
-        onPrimaryContainer = tokens.darkOnPrimaryContainer,
-        inversePrimary = tokens.lightPrimary,
-        secondary = tokens.darkPrimary,
-        onSecondary = tokens.darkOnPrimary,
-        secondaryContainer = tokens.darkPrimaryContainer,
-        onSecondaryContainer = tokens.darkOnPrimaryContainer,
+        primary = BrandDarkPrimary,
+        onPrimary = BrandDarkOnPrimary,
+        primaryContainer = BrandDarkPrimaryContainer,
+        onPrimaryContainer = BrandDarkOnPrimaryContainer,
+        inversePrimary = BrandLightPrimary,
+        secondary = BrandDarkPrimary,
+        onSecondary = BrandDarkOnPrimary,
+        secondaryContainer = BrandDarkPrimaryContainer,
+        onSecondaryContainer = BrandDarkOnPrimaryContainer,
         tertiary = BrandDarkOnSurfaceVariant,
         onTertiary = BrandDarkBackground,
         tertiaryContainer = BrandDarkSurfaceVariant,
@@ -86,23 +82,23 @@ fun buildDarkColorScheme(accent: CampusAccent = CampusAccent.BANYAN): ColorSchem
         onSurface = BrandDarkOnSurface,
         surfaceVariant = BrandDarkSurfaceVariant,
         onSurfaceVariant = BrandDarkOnSurfaceVariant,
-        surfaceTint = tokens.darkPrimary,
+        surfaceTint = BrandDarkPrimary,
         inverseSurface = BrandDarkOnSurface,
         inverseOnSurface = BrandDarkSurface,
         error = BrandDarkError,
-        onError = Color(0xFF3A0B0B),
+        onError = BrandDarkBackground,
         errorContainer = BrandDarkErrorContainer,
         onErrorContainer = BrandDarkOnErrorContainer,
         outline = BrandDarkOutline,
         outlineVariant = BrandDarkOutlineVariant,
         scrim = Color(0xFF000000),
-        surfaceBright = Color(0xFF23302B),
+        surfaceBright = GeneratedDesignTokens.Dark.surfaceElevated,
         surfaceDim = BrandDarkBackground,
-        surfaceContainerLowest = Color(0xFF090E0C),
-        surfaceContainerLow = Color(0xFF111916),
+        surfaceContainerLowest = GeneratedDesignTokens.Dark.surfaceSunken,
+        surfaceContainerLow = GeneratedDesignTokens.Dark.surfaceSunken,
         surfaceContainer = BrandDarkSurfaceVariant,
-        surfaceContainerHigh = Color(0xFF222F2B),
-        surfaceContainerHighest = Color(0xFF2A3934),
+        surfaceContainerHigh = GeneratedDesignTokens.Dark.surfaceElevated,
+        surfaceContainerHighest = GeneratedDesignTokens.Dark.border,
     )
 }
 
@@ -112,6 +108,7 @@ data class ExtendedColors(
     val warningContainer: Color,
     val isDark: Boolean,
     val warmAccent: Color = BrandLightWarmAccent,
+    val illustration: Color = BrandLightIllustration,
 )
 
 private val LightExtendedColors = ExtendedColors(
@@ -119,6 +116,7 @@ private val LightExtendedColors = ExtendedColors(
     warningContainer = BrandLightWarningContainer,
     isDark = false,
     warmAccent = BrandLightWarmAccent,
+    illustration = BrandLightIllustration,
 )
 
 private val DarkExtendedColors = ExtendedColors(
@@ -126,6 +124,7 @@ private val DarkExtendedColors = ExtendedColors(
     warningContainer = BrandDarkWarningContainer,
     isDark = true,
     warmAccent = BrandDarkWarmAccent,
+    illustration = BrandDarkIllustration,
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
@@ -135,19 +134,21 @@ val MaterialTheme.extendedColors: ExtendedColors
     @ReadOnlyComposable
     get() = LocalExtendedColors.current
 
+/** Resolves the stored theme mode to dark/light; any value other than light or dark follows the system. */
+fun resolveDarkTheme(themeMode: String, systemDark: Boolean): Boolean = when (themeMode) {
+    UserPreferencesRepository.THEME_LIGHT -> false
+    UserPreferencesRepository.THEME_DARK -> true
+    else -> systemDark
+}
+
 @Composable
 fun GdeiAssistantTheme(
     themeMode: String = UserPreferencesRepository.THEME_SYSTEM,
-    campusAccent: CampusAccent = CampusAccent.BANYAN,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (themeMode) {
-        UserPreferencesRepository.THEME_LIGHT -> false
-        UserPreferencesRepository.THEME_DARK -> true
-        else -> isSystemInDarkTheme()
-    }
-    val colorScheme = remember(darkTheme, campusAccent) {
-        if (darkTheme) buildDarkColorScheme(campusAccent) else buildLightColorScheme(campusAccent)
+    val darkTheme = resolveDarkTheme(themeMode, isSystemInDarkTheme())
+    val colorScheme = remember(darkTheme) {
+        if (darkTheme) buildDarkColorScheme() else buildLightColorScheme()
     }
     val view = LocalView.current
     if (!view.isInEditMode) {
