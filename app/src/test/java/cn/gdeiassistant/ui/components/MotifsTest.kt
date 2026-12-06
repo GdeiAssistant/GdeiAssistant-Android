@@ -3,8 +3,6 @@ package cn.gdeiassistant.ui.components
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,14 +34,6 @@ class MotifsTest {
     fun motifAssets_haveDistinctDrawables() {
         assertEquals(Motif.entries.size, Motif.entries.map { it.resId }.toSet().size)
         assertTrue(Motif.entries.all { it.resId != 0 })
-    }
-
-    @Test
-    fun defaultEmptyState_hasNoCategory() {
-        // EmptyState(category = null) keeps the original icon block; the motif only draws for a category.
-        val category: EmptyCategory? = null
-        assertNull(category)
-        assertNotEquals(0, EmptyCategory.entries.size)
     }
 
     @Test
