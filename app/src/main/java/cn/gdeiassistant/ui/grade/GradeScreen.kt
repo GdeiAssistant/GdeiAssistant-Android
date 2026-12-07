@@ -1,52 +1,54 @@
 package cn.gdeiassistant.ui.grade
 
 import androidx.compose.animation.AnimatedContent
-import cn.gdeiassistant.ui.theme.AppShapes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Grade
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SelectionPill
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
-import cn.gdeiassistant.ui.theme.withTabularNumbers
-import cn.gdeiassistant.ui.components.TextTabSelector
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.asString
 
 @Composable
@@ -84,18 +86,40 @@ private fun GradeContent(
     onTermChange: (GradeTerm) -> Unit,
     onOpenDetail: (Grade, Int) -> Unit
 ) {
+    val selectedYearLabelRes = yearOptions().firstOrNull { it.first == state.selectedYear }?.second
+        ?: R.string.grade_year_one
+    val firstGradeYear = state.selectedGrades.firstOrNull()?.gradeYear?.takeIf { it.isNotBlank() }
+        ?: state.firstTermGrades.firstOrNull()?.gradeYear?.takeIf { it.isNotBlank() }
+        ?: state.secondTermGrades.firstOrNull()?.gradeYear?.takeIf { it.isNotBlank() }
+    val headerSubtitle = listOfNotNull(
+        firstGradeYear,
+        stringResource(selectedYearLabelRes)
+    ).joinToString(" · ")
+
     LazyScreen(
-        title = stringResource(R.string.grade_title),
+        title = "",
         onBack = onBack,
         actions = {
             IconButton(onClick = onRefresh, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.grade_retry))
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.grade_retry),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         },
-        showLoadingPlaceholder = state.isLoading && state.rawResult == null
+        showLoadingPlaceholder = state.isLoading && state.rawResult == null,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            GradeFilterCard(
+            LingnanPageHeader(
+                subtitle = headerSubtitle,
+                title = stringResource(R.string.grade_title)
+            )
+        }
+        item {
+            GradeFilterBar(
                 selectedYear = state.selectedYear,
                 selectedTerm = state.selectedTerm,
                 totalCourseCount = state.totalCourseCount,
@@ -115,8 +139,7 @@ private fun GradeContent(
         item {
             AnimatedContent(targetState = state.selectedTerm, label = "grade_term_snapshot") { selectedTerm ->
                 TermSnapshotCard(
-                    yearLabelRes = yearOptions().firstOrNull { it.first == state.selectedYear }?.second
-                        ?: R.string.grade_year_one,
+                    yearLabelRes = selectedYearLabelRes,
                     term = selectedTerm,
                     gpa = fmtMetric(state.gpaFor(selectedTerm)),
                     igp = fmtMetric(state.igpFor(selectedTerm)),
@@ -149,53 +172,66 @@ private fun GradeContent(
 }
 
 @Composable
-private fun GradeFilterCard(
+private fun GradeFilterBar(
     selectedYear: Int,
     selectedTerm: GradeTerm,
     totalCourseCount: Int,
     onYearChange: (Int) -> Unit,
     onTermChange: (GradeTerm) -> Unit
 ) {
-    val termLabels = listOf(
-        stringResource(R.string.grade_term_first),
-        stringResource(R.string.grade_term_second)
-    )
-    SectionCard(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = stringResource(R.string.grade_selector_year),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(yearOptions()) { (year, labelRes) ->
-                SelectionPill(
-                    text = stringResource(labelRes),
-                    selected = year == selectedYear,
-                    onClick = { onYearChange(year) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.grade_selector_year),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(yearOptions()) { (year, labelRes) ->
+                    LingnanPillChip(
+                        text = stringResource(labelRes),
+                        selected = year == selectedYear,
+                        onClick = { onYearChange(year) }
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.grade_selector_term),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LingnanPillChip(
+                    text = stringResource(R.string.grade_term_first),
+                    selected = selectedTerm == GradeTerm.FIRST,
+                    onClick = { onTermChange(GradeTerm.FIRST) }
+                )
+                LingnanPillChip(
+                    text = stringResource(R.string.grade_term_second),
+                    selected = selectedTerm == GradeTerm.SECOND,
+                    onClick = { onTermChange(GradeTerm.SECOND) }
                 )
             }
         }
-        Spacer(modifier = Modifier.height(18.dp))
-        Text(
-            text = stringResource(R.string.grade_selector_term),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        TextTabSelector(
-            labels = termLabels,
-            selectedIndex = if (selectedTerm == GradeTerm.FIRST) 0 else 1,
-            onSelect = { index -> onTermChange(if (index == 0) GradeTerm.FIRST else GradeTerm.SECOND) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.grade_filter_hint, totalCourseCount),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -209,50 +245,50 @@ private fun TermSnapshotCard(
     igp: String,
     grades: List<Grade>
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val totalCredits = grades.mapNotNull { it.gradeCredit?.toDoubleOrNull() }.sum()
+    val creditSummary = if (grades.isNotEmpty() && totalCredits > 0.0) {
+        "${stringResource(R.string.grade_credit)} ${fmtMetric(totalCredits)}"
+    } else {
+        null
+    }
+    val metaLine = listOfNotNull(
+        creditSummary,
+        "${stringResource(R.string.grade_metric_igp)} $igp",
+        stringResource(R.string.grade_summary_title, grades.size)
+    ).joinToString(" · ")
+
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BadgePill(text = stringResource(yearLabelRes))
-            BadgePill(
-                text = stringResource(term.labelResId()),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         Text(
-            text = stringResource(R.string.grade_summary_title, grades.size),
-            style = MaterialTheme.typography.headlineMedium.withTabularNumbers(),
+            text = "${stringResource(yearLabelRes)} · ${stringResource(term.labelResId())} · ${stringResource(R.string.grade_gpa)}",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = gpa,
+            style = LingnanTypography.keyNumber,
             color = MaterialTheme.colorScheme.onSurface
         )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = metaLine,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp).withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = if (grades.isEmpty()) {
                 stringResource(R.string.grade_term_empty)
             } else {
                 stringResource(R.string.grade_summary_subtitle)
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        cn.gdeiassistant.ui.components.StatStrip(
-            items = listOf(
-                cn.gdeiassistant.ui.components.StatItem(stringResource(R.string.grade_gpa), gpa),
-                cn.gdeiassistant.ui.components.StatItem(stringResource(R.string.grade_metric_igp), igp),
-                cn.gdeiassistant.ui.components.StatItem(stringResource(R.string.grade_metric_courses), grades.size.toString())
-            )
-        )
     }
-}
-
-@Composable
-private fun GradeMetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
 }
 
 @Composable
@@ -261,36 +297,31 @@ private fun GradeListSection(
     grades: List<Grade>,
     onOpenDetail: (Grade) -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.grade_list_title, stringResource(term.labelResId())),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        LingnanSectionTitle(
+            title = stringResource(R.string.grade_list_title, stringResource(term.labelResId())),
+            meta = stringResource(R.string.grade_summary_title, grades.size)
         )
-        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.grade_list_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         if (grades.isEmpty()) {
             Text(
                 text = stringResource(R.string.grade_term_empty),
+                modifier = Modifier.padding(vertical = 12.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            grades.forEachIndexed { index, grade ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        thickness = 0.75.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
+            grades.forEach { grade ->
                 GradeRow(
                     grade = grade,
-                    modifier = Modifier.fillMaxWidth(),
                     onClick = { onOpenDetail(grade) }
                 )
             }
@@ -301,62 +332,51 @@ private fun GradeListSection(
 @Composable
 private fun GradeRow(
     grade: Grade,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val (badgeBg, badgeFg) = gradeTone(grade.gradeScore)
-    Row(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = grade.gradeName ?: stringResource(R.string.grade_no_data),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = listOfNotNull(grade.gradeId, grade.gradeType).joinToString(" · ").ifBlank {
-                    stringResource(R.string.grade_row_meta_fallback)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(
-                        R.string.grade_row_metric,
-                        grade.gradeCredit ?: "—",
-                        grade.gradeGpa ?: "—"
-                    ),
-                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Surface(shape = AppShapes.small, color = badgeBg) {
-            Text(
-                text = grade.gradeScore ?: "—",
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.titleMedium.withTabularNumbers(),
-                fontWeight = FontWeight.Bold,
-                color = badgeFg
-            )
-        }
+    val metaParts = listOfNotNull(
+        grade.gradeType?.takeIf { it.isNotBlank() },
+        grade.gradeId?.takeIf { it.isNotBlank() },
+        stringResource(
+            R.string.grade_row_metric,
+            grade.gradeCredit ?: "\u2014",
+            grade.gradeGpa ?: "\u2014"
+        )
+    )
+    val subtitle = metaParts.joinToString(" · ").ifBlank {
+        stringResource(R.string.grade_row_meta_fallback)
     }
+    val numericScore = grade.gradeScore?.toDoubleOrNull()
+    val scoreColor = when {
+        numericScore != null && numericScore < 60.0 -> MaterialTheme.extendedColors.warmAccent
+        else -> MaterialTheme.colorScheme.onBackground
+    }
+
+    HairlineListRow(
+        title = grade.gradeName ?: stringResource(R.string.grade_no_data),
+        subtitle = subtitle,
+        trailing = {
+            Text(
+                text = grade.gradeScore ?: "\u2014",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                ).withTabularNumbers(),
+                color = scoreColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        showChevron = false,
+        showBottomDivider = true,
+        onClick = onClick
+    )
 }
 
 private fun fmtMetric(value: Double?): String {
-    if (value == null) return "—"
+    if (value == null) return "\u2014"
     return if (value % 1.0 == 0.0) value.toInt().toString()
     else String.format(java.util.Locale.US, "%.2f", value)
 }

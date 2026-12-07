@@ -1569,4 +1569,25 @@
     <string name="home_entries_title">전체 기능</string>
     <string name="home_entries_count">총 %1$d개</string>
     <string name="home_entries_empty">일치하는 기능이 없습니다</string>
+
+    <!-- Mobile design v4: study screens, PE guide & next class -->
+    <string name="home_next_class_kicker_with_time">다음 수업 · %1$s</string>
+    <string name="home_today_classes_ended_title">오늘 수업이 모두 끝났습니다</string>
+    <string name="home_today_classes_ended_body">오늘 예정된 수업이 모두 끝났습니다. 눌러서 전체 시간표를 확인하세요.</string>
+    <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
+    <string name="schedule_week_view_action">주간 보기</string>
+    <string name="schedule_day_view_action">일간 보기</string>
+    <string name="schedule_first_section_time">첫 수업 %1$s</string>
+    <string name="spare_room_status_free">이용 가능</string>
+    <string name="pe_title">체력 측정</string>
+    <string name="feature_pe_subtitle">WeChat에서 학교 체력 측정 결과 확인</string>
+    <string name="pe_subtitle">학교 체력 측정 시스템</string>
+    <string name="pe_page_title">체력 측정 결과</string>
+    <string name="pe_guide_lead">체력 측정 결과는 학교 체력 측정 시스템에서 제공되며 WeChat에서 열어야 합니다.</string>
+    <string name="pe_guide_body">링크를 복사해 WeChat 채팅창에 붙여 넣어 열거나 공유 기능으로 WeChat에 보내세요.</string>
+    <string name="pe_copy_link_action">링크 복사</string>
+    <string name="pe_copy_success">링크를 복사했습니다. WeChat에 붙여 넣어 열어 주세요.</string>
+    <string name="pe_share_action">공유</string>
+    <string name="pe_share_chooser_title">체력 측정 시스템 링크 공유</string>
+    <string name="pe_third_party_notice">이 페이지는 외부 시스템에서 제공되며 로그인 시 WeChat 인증이 필요합니다.</string>
 </resources>

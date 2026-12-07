@@ -165,6 +165,24 @@ class MockInterceptorSmokeTest {
         val schedule = executeJson("/api/schedule?week=6")
         assertTrue(schedule.dataObject().getAsJsonArray("scheduleList").size() > 0)
 
+        val sectionTimes = executeJson("/api/schedule/section-times").dataObject()
+        assertEquals("2026.12.07", sectionTimes.get("version").asString)
+        assertEquals("2026-09-01", sectionTimes.get("effectiveFrom").asString)
+        assertTrue(sectionTimes.get("reference").asBoolean)
+        assertEquals("Asia/Shanghai", sectionTimes.get("timeZone").asString)
+        assertEquals("haizhu", sectionTimes.get("defaultCampus").asString)
+        val campuses = sectionTimes.getAsJsonArray("campuses")
+        assertEquals(2, campuses.size())
+        val haizhu = campuses[0].asJsonObject
+        val huadu = campuses[1].asJsonObject
+        assertEquals("haizhu", haizhu.get("id").asString)
+        assertEquals(10, haizhu.getAsJsonArray("periods").size())
+        assertEquals("14:30", haizhu.getAsJsonArray("periods")[4].asJsonObject.get("start").asString)
+        assertEquals("huadu", huadu.get("id").asString)
+        assertEquals(10, huadu.getAsJsonArray("periods").size())
+        assertEquals("14:00", huadu.getAsJsonArray("periods")[4].asJsonObject.get("start").asString)
+        assertEquals("20:30", huadu.getAsJsonArray("periods")[9].asJsonObject.get("end").asString)
+
         val cardInfo = executeJson("/api/card/info")
         assertTrue(cardInfo.dataObject().get("cardNumber").asString.isNotBlank())
 

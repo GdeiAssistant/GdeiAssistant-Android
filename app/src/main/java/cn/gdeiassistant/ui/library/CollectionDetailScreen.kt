@@ -4,25 +4,23 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -35,10 +33,16 @@ import cn.gdeiassistant.data.LibraryRepository
 import cn.gdeiassistant.model.CollectionDetailInfo
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
+import cn.gdeiassistant.ui.components.HairlineListRow
+import cn.gdeiassistant.ui.components.KeyValueRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanBookSpine
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,31 +98,38 @@ fun CollectionDetailScreen(navController: NavHostController) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LazyScreen(
-        title = stringResource(R.string.library_collection_detail_title),
+        title = "",
         onBack = navController::popBackStack,
         actions = {
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.schedule_refresh)
+                    contentDescription = stringResource(R.string.schedule_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-        }
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.library_title),
+                title = stringResource(R.string.library_collection_detail_title)
+            )
+        }
         when {
             state.isLoading -> item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    ) {
-                        EmptyState(
-                            icon = Icons.Rounded.AutoStories,
-                            message = stringResource(R.string.library_collection_detail_loading),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.AutoStories,
+                        message = stringResource(R.string.library_collection_detail_loading),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
             !state.error.isNullOrBlank() && state.detail == null -> item {
@@ -129,60 +140,60 @@ fun CollectionDetailScreen(navController: NavHostController) {
                 )
             }
             state.detail == null -> item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    ) {
-                        EmptyState(
-                            icon = Icons.Rounded.AutoStories,
-                            category = EmptyCategory.LoadError,
-                            message = stringResource(R.string.library_collection_missing),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.AutoStories,
+                        category = EmptyCategory.LoadError,
+                        message = stringResource(R.string.library_collection_missing),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
             else -> {
                 val detail = requireNotNull(state.detail)
                 item {
-                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                    SurfaceCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+                    ) {
                         Text(
                             text = detail.title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = LingnanTypography.cardTitle,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = detail.author,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (detail.author.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = detail.author,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
                 item {
-                    SectionCard(modifier = Modifier.fillMaxWidth()) {
-                        DetailText(label = stringResource(R.string.library_collection_detail_principal), value = detail.principal)
-                        DetailText(label = stringResource(R.string.library_collection_detail_publisher), value = detail.publisher)
-                        DetailText(label = stringResource(R.string.library_collection_detail_price), value = detail.price)
-                        DetailText(label = stringResource(R.string.library_collection_detail_physical), value = detail.physicalDescription)
-                        DetailText(label = stringResource(R.string.library_collection_detail_subject), value = detail.subjectTheme)
-                        DetailText(
-                            label = stringResource(R.string.library_collection_detail_classification),
-                            value = detail.classification,
-                            showSpacer = false
-                        )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_principal), detail.principal)
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_publisher), detail.publisher)
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_price), detail.price)
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_physical), detail.physicalDescription)
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_subject), detail.subjectTheme)
+                        DetailHairlineRow(stringResource(R.string.library_collection_detail_classification), detail.classification)
                     }
                 }
                 item {
-                    SectionCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.library_collection_distribution_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        LingnanSectionTitle(
+                            title = stringResource(R.string.library_collection_distribution_title),
+                            meta = detail.distributions.size.toString()
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                         if (detail.distributions.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.library_collection_distribution_empty),
@@ -190,13 +201,13 @@ fun CollectionDetailScreen(navController: NavHostController) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                detail.distributions.forEach { distribution ->
-                                    DistributionCard(
-                                        location = distribution.location,
-                                        detail = "${distribution.callNumber} · ${distribution.state} · ${distribution.barcode}"
-                                    )
-                                }
+                            detail.distributions.forEach { distribution ->
+                                HairlineListRow(
+                                    title = distribution.location,
+                                    subtitle = "${distribution.callNumber} · ${distribution.state} · ${distribution.barcode}",
+                                    leading = { LingnanBookSpine() },
+                                    showChevron = false
+                                )
                             }
                         }
                     }
@@ -207,47 +218,9 @@ fun CollectionDetailScreen(navController: NavHostController) {
 }
 
 @Composable
-private fun DistributionCard(
-    location: String,
-    detail: String
-) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                text = location,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailText(
-    label: String,
-    value: String,
-    showSpacer: Boolean = true
-) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.tertiary
-    )
-    Spacer(modifier = Modifier.height(4.dp))
-    Text(
-        text = value,
-        style = MaterialTheme.typography.bodyMedium
-    )
-    if (showSpacer) {
-        Spacer(modifier = Modifier.height(12.dp))
+private fun DetailHairlineRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        KeyValueRow(label = label, value = value)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

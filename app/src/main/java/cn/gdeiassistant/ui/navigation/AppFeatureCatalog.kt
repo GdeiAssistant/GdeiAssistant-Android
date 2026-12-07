@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FindInPage
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -57,6 +58,7 @@ object AppFeatureCatalog {
         AppFeature(Routes.CARD, R.string.menu_card, R.string.feature_card_subtitle, Icons.Rounded.CreditCard, AppFeatureGroup.SERVICE),
         AppFeature(Routes.DATA_CENTER, R.string.data_center_title, R.string.feature_data_center_subtitle, Icons.Rounded.Bolt, AppFeatureGroup.SERVICE),
         AppFeature(Routes.EVALUATE, R.string.evaluate_title, R.string.feature_evaluate_subtitle, Icons.Rounded.Star, AppFeatureGroup.SERVICE),
+        AppFeature(Routes.PE, R.string.pe_title, R.string.feature_pe_subtitle, Icons.Rounded.FitnessCenter, AppFeatureGroup.SERVICE),
         // ── 校园生活（严格按 iOS 顺序） ──
         AppFeature(Routes.MARKETPLACE, R.string.marketplace_title, R.string.feature_marketplace_subtitle, Icons.Rounded.Storefront, AppFeatureGroup.LIFE),
         AppFeature(Routes.DELIVERY, R.string.delivery_title, R.string.feature_delivery_subtitle, Icons.Rounded.LocalShipping, AppFeatureGroup.LIFE),

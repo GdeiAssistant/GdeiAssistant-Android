@@ -1569,4 +1569,25 @@
     <string name="home_entries_title">All services</string>
     <string name="home_entries_count">%1$d items</string>
     <string name="home_entries_empty">No matching services</string>
+
+    <!-- Mobile design v4: study screens, PE guide & next class -->
+    <string name="home_next_class_kicker_with_time">Next class · %1$s</string>
+    <string name="home_today_classes_ended_title">Today\'s classes have ended</string>
+    <string name="home_today_classes_ended_body">All scheduled classes for today have finished. Tap to view your full timetable.</string>
+    <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
+    <string name="schedule_week_view_action">Week view</string>
+    <string name="schedule_day_view_action">Day view</string>
+    <string name="schedule_first_section_time">First class %1$s</string>
+    <string name="spare_room_status_free">Available</string>
+    <string name="pe_title">PE Test</string>
+    <string name="feature_pe_subtitle">Open school PE results in WeChat</string>
+    <string name="pe_subtitle">School PE System</string>
+    <string name="pe_page_title">PE Test Results</string>
+    <string name="pe_guide_lead">PE test results are provided by the school\'s PE system and must be opened in WeChat.</string>
+    <string name="pe_guide_body">Copy the link and paste it into any WeChat chat to open, or share it directly to WeChat.</string>
+    <string name="pe_copy_link_action">Copy link</string>
+    <string name="pe_copy_success">Link copied. Paste it in WeChat to open.</string>
+    <string name="pe_share_action">Share</string>
+    <string name="pe_share_chooser_title">Share PE system link</string>
+    <string name="pe_third_party_notice">This page is provided by a third-party system and requires WeChat authorization to sign in.</string>
 </resources>

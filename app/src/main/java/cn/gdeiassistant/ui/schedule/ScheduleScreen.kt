@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,15 +29,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Image as ImageIcon
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,10 +48,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,36 +68,58 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.actualLessonLabel
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.Schedule
-import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.model.SectionTimesResult
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
-import cn.gdeiassistant.ui.components.TodayCourseRow
-import cn.gdeiassistant.ui.components.hairline
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.home.NextTodayClassSelection
+import cn.gdeiassistant.ui.home.campusNow
+import cn.gdeiassistant.ui.home.courseStartClockText
+import cn.gdeiassistant.ui.home.delayMillisUntilCourseEnd
+import cn.gdeiassistant.ui.home.selectNextTodayClass
 import cn.gdeiassistant.ui.schedule.presentation.EmptyDayKind
-import cn.gdeiassistant.ui.schedule.presentation.campusToday
 import cn.gdeiassistant.ui.schedule.presentation.emptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.sectionDisplay
 import cn.gdeiassistant.ui.schedule.presentation.weekDates
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.ui.theme.HomeScheduleType
+import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import androidx.core.graphics.toColorInt
+
+private val DayChipShape = RoundedCornerShape(12.dp)
+private val CourseBlockShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun ScheduleScreen(navController: NavHostController) {
@@ -114,6 +144,7 @@ fun ScheduleScreen(navController: NavHostController) {
         onBack = navController::popBackStack,
         onWeekChange = viewModel::setWeek,
         onRetry = viewModel::refresh,
+        onScreenResumed = viewModel::ensureSectionTimesLoaded,
         onSelectBackground = { backgroundPicker.launch(arrayOf("image/*")) },
         onClearBackground = { viewModel.setBackgroundImageUri(null) }
     )
@@ -125,12 +156,14 @@ private fun ScheduleContent(
     onBack: () -> Unit,
     onWeekChange: (Int) -> Unit,
     onRetry: () -> Unit,
+    onScreenResumed: () -> Unit,
     onSelectBackground: () -> Unit,
     onClearBackground: () -> Unit
 ) {
     var selectedCourse by remember { mutableStateOf<Schedule?>(null) }
     var showWeekPicker by remember { mutableStateOf(false) }
     var showBackgroundDialog by remember { mutableStateOf(false) }
+    var showCompactWeekGrid by rememberSaveable { mutableStateOf(false) }
     val dayLabels = remember {
         listOf(
             R.string.schedule_weekday_monday, R.string.schedule_weekday_tuesday,
@@ -139,7 +172,33 @@ private fun ScheduleContent(
             R.string.schedule_weekday_sunday
         )
     }
-    val today = campusToday()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnScreenResumed by rememberUpdatedState(onScreenResumed)
+    var now by remember { mutableStateOf(campusNow()) }
+    var isScreenVisible by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    now = campusNow()
+                    isScreenVisible = true
+                    latestOnScreenResumed()
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    isScreenVisible = false
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            isScreenVisible = false
+        }
+    }
+    val today = now.toLocalDate()
     val todayIndex = today.dayOfWeek.value - 1
     var selectedDay by remember(state.selectedWeek, state.currentWeek) {
         mutableStateOf(todayIndex)
@@ -154,108 +213,198 @@ private fun ScheduleContent(
     // for the badge, the dates or today's highlight.
     val isLiveCurrentWeek =
         dates != null && state.currentWeek != null && state.selectedWeek == state.currentWeek
-    val currentDayIndex = if (isLiveCurrentWeek) {
-        todayIndex
-    } else {
-        null
-    }
+    val currentDayIndex = if (isLiveCurrentWeek) todayIndex else null
     val backgroundImage = rememberScheduleBackgroundImage(state.backgroundImageUri)
     val datePattern = stringResource(R.string.schedule_day_date_format)
     val dateFormatter = remember(datePattern) {
         DateTimeFormatter.ofPattern(datePattern)
     }
     val focusCourses = state.coursesForDay(selectedDay)
-
-    LazyScreen(
-        title = stringResource(R.string.schedule_title),
-        titleStyle = HomeScheduleType.sectionTitle,
-        onBack = onBack,
-        actions = {
-            IconButton(onClick = { showBackgroundDialog = true }) {
-                Icon(Icons.Rounded.ImageIcon, contentDescription = stringResource(R.string.schedule_background_action))
+    val todayCourses = remember(state.scheduleList, currentDayIndex) {
+        currentDayIndex?.let(state::coursesForDay).orEmpty()
+    }
+    val todaySelection = remember(todayCourses, state.sectionTimes, now) {
+        if (todayCourses.isEmpty()) {
+            NextTodayClassSelection.NoCourses
+        } else {
+            selectNextTodayClass(todayCourses, state.sectionTimes, now.toLocalTime())
+        }
+    }
+    val highlightedTodayCourse = remember(todaySelection, currentDayIndex, selectedDay) {
+        if (currentDayIndex != selectedDay) {
+            null
+        } else {
+            when (todaySelection) {
+                is NextTodayClassSelection.NextClass -> todaySelection.course
+                is NextTodayClassSelection.FallbackFirstClass -> todaySelection.firstClass
+                else -> null
             }
-        },
-        showLoadingPlaceholder = state.isLoading && state.scheduleList.isEmpty()
-    ) {
-        item {
-            WeekHeaderCard(
-                selectedWeek = state.selectedWeek,
-                maxWeeks = state.maxWeeks,
-                isCurrentWeek = isLiveCurrentWeek,
-                onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
-                onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
-                onOpenPicker = { showWeekPicker = true }
+        }
+    }
+    val nextReevaluationTime = (todaySelection as? NextTodayClassSelection.NextClass)
+        ?.takeIf { isLiveCurrentWeek }
+        ?.nextReevaluationTime
+    LaunchedEffect(isScreenVisible, today, nextReevaluationTime) {
+        val targetEndTime = nextReevaluationTime ?: return@LaunchedEffect
+        if (!isScreenVisible) return@LaunchedEffect
+        while (true) {
+            val currentNow = campusNow()
+            if (currentNow.toLocalDate() != today || !targetEndTime.isAfter(currentNow.toLocalTime())) {
+                now = currentNow
+                break
+            }
+            val delayMs = delayMillisUntilCourseEnd(
+                now = currentNow,
+                courseDate = today,
+                courseEndTime = targetEndTime
             )
+            delay(delayMs.coerceAtLeast(1L) + 50L)
         }
-        if (!state.error.isNullOrBlank()) {
+    }
+    val weekSubtitle = stringResource(
+        R.string.schedule_week_header_subtitle,
+        stringResource(R.string.schedule_week_nth, state.selectedWeek),
+        stringResource(
+            if (isLiveCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
+        )
+    )
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isCompactLayout = maxWidth < 760.dp
+
+        LazyScreen(
+            title = "",
+            onBack = onBack,
+            actions = {
+                if (isCompactLayout) {
+                    TextButton(onClick = { showCompactWeekGrid = !showCompactWeekGrid }) {
+                        Text(
+                            text = stringResource(
+                                if (showCompactWeekGrid) R.string.schedule_day_view_action else R.string.schedule_week_view_action
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                IconButton(onClick = { showBackgroundDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.ImageIcon,
+                        contentDescription = stringResource(R.string.schedule_background_action),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            showLoadingPlaceholder = state.isLoading && state.scheduleList.isEmpty(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusBanner(
-                        title = stringResource(R.string.load_failed),
-                        body = state.error.orEmpty(),
-                        icon = Icons.Rounded.CalendarMonth
-                    )
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.grade_retry))
-                    }
-                }
+                LingnanPageHeader(
+                    subtitle = weekSubtitle,
+                    title = stringResource(R.string.schedule_title)
+                )
             }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth < 760.dp) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AppShapes.card)
-                    ) {
-                        backgroundImage?.let { bitmap ->
-                            ScheduleBackground(bitmap = bitmap, modifier = Modifier.matchParentSize())
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ScheduleDayStrip(
-                                dayLabels = dayLabels,
-                                dates = dates,
-                                selectedDay = selectedDay,
-                                hasClasses = { day -> state.coursesForDay(day).isNotEmpty() },
-                                translucent = backgroundImage != null,
-                                onSelectDay = { selectedDay = it }
-                            )
-                            SelectedDayCard(
-                                dayLabel = stringResource(dayLabels[selectedDay]),
-                                dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
-                                courses = focusCourses,
-                                isCurrentWeek = isLiveCurrentWeek,
-                                isToday = currentDayIndex == selectedDay,
-                                translucent = backgroundImage != null,
-                                onCourseClick = { selectedCourse = it }
-                            )
+            item {
+                WeekHeaderCard(
+                    selectedWeek = state.selectedWeek,
+                    maxWeeks = state.maxWeeks,
+                    isCurrentWeek = isLiveCurrentWeek,
+                    onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
+                    onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
+                    onOpenPicker = { showWeekPicker = true }
+                )
+            }
+            if (!state.error.isNullOrBlank()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusBanner(
+                            title = stringResource(R.string.load_failed),
+                            body = state.error.orEmpty(),
+                            icon = Icons.Rounded.CalendarMonth
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.grade_retry))
                         }
                     }
                 }
             }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth >= 760.dp) {
-                    ScheduleGridCard(
-                        state = state,
-                        dayLabels = dayLabels,
-                        currentDayIndex = currentDayIndex,
-                        backgroundImage = backgroundImage,
-                        onCourseClick = { selectedCourse = it }
-                    )
-                }
-            }
-        }
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                if (maxWidth >= 760.dp) {
-                    ScheduleListCard(
-                        state = state,
-                        dayLabels = dayLabels,
-                        onCourseClick = { selectedCourse = it }
-                    )
+            item {
+                if (isCompactLayout) {
+                    if (showCompactWeekGrid) {
+                        ScheduleGridCard(
+                            state = state,
+                            dayLabels = dayLabels,
+                            currentDayIndex = currentDayIndex,
+                            backgroundImage = backgroundImage,
+                            onCourseClick = { selectedCourse = it }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                        ) {
+                            backgroundImage?.let { bitmap ->
+                                ScheduleBackground(bitmap = bitmap, modifier = Modifier.matchParentSize())
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(if (backgroundImage != null) 12.dp else 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                ScheduleDayStrip(
+                                    dayLabels = dayLabels,
+                                    dates = dates,
+                                    selectedDay = selectedDay,
+                                    hasClasses = { day -> state.coursesForDay(day).isNotEmpty() },
+                                    translucent = backgroundImage != null,
+                                    onSelectDay = { day ->
+                                        now = campusNow()
+                                        selectedDay = day
+                                    }
+                                )
+                                SelectedDaySection(
+                                    dayLabel = stringResource(dayLabels[selectedDay]),
+                                    dateLabel = dates?.getOrNull(selectedDay)?.format(dateFormatter),
+                                    courses = focusCourses,
+                                    highlightedCourse = highlightedTodayCourse,
+                                    sectionTimes = state.sectionTimes,
+                                    isCurrentWeek = isLiveCurrentWeek,
+                                    isToday = currentDayIndex == selectedDay,
+                                    onCourseClick = { selectedCourse = it }
+                                )
+                                if (selectedDay < dayLabels.lastIndex) {
+                                    val nextDayIndex = selectedDay + 1
+                                    val nextDayCourses = state.coursesForDay(nextDayIndex)
+                                    NextDayPreviewStrip(
+                                        nextDayLabel = stringResource(dayLabels[nextDayIndex]),
+                                        courses = nextDayCourses,
+                                        sectionTimes = state.sectionTimes,
+                                        onClick = {
+                                            now = campusNow()
+                                            selectedDay = nextDayIndex
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ScheduleGridCard(
+                            state = state,
+                            dayLabels = dayLabels,
+                            currentDayIndex = currentDayIndex,
+                            backgroundImage = backgroundImage,
+                            onCourseClick = { selectedCourse = it }
+                        )
+                        ScheduleListCard(
+                            state = state,
+                            dayLabels = dayLabels,
+                            onCourseClick = { selectedCourse = it }
+                        )
+                    }
                 }
             }
         }
@@ -291,9 +440,9 @@ private fun WeekHeaderCard(
     onNext: () -> Unit,
     onOpenPicker: () -> Unit
 ) {
-    SectionCard(
+    SurfaceCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -306,18 +455,36 @@ private fun WeekHeaderCard(
                 contentDescription = stringResource(R.string.schedule_previous_week),
                 onClick = onPrevious
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onOpenPicker)
+                    .padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.schedule_week_nth, selectedWeek),
+                        style = LingnanTypography.sectionTitle.withTabularNumbers(),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    LingnanStatusTag(
+                        text = stringResource(
+                            if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
+                        ),
+                        tone = if (isCurrentWeek) LingnanTagTone.PRIMARY else LingnanTagTone.NEUTRAL
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.schedule_week_nth, selectedWeek),
-                    style = HomeScheduleType.sectionTitle.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                BadgePill(
-                    text = stringResource(
-                        if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
-                    ),
-                    tint = MaterialTheme.colorScheme.primary
+                    text = stringResource(R.string.schedule_week_selector_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             WeekStepButton(
@@ -327,16 +494,6 @@ private fun WeekHeaderCard(
                 onClick = onNext
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.schedule_week_selector_hint),
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickable(onClick = onOpenPicker),
-            style = HomeScheduleType.caption,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
     }
 }
 
@@ -350,13 +507,13 @@ private fun WeekStepButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = AppShapes.card,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f)
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Box(
-            modifier = Modifier
-                .width(44.dp)
-                .height(44.dp),
+            modifier = Modifier.size(40.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -369,14 +526,13 @@ private fun WeekStepButton(
 }
 
 /**
- * Seven day buttons, at least 58dp high. Selected day uses the primary fill and on-primary text.
- * The 5dp class dot always reserves its space; dates are only rendered once the server week is
- * known, and the strip never shows clock times.
+ * v4 seven-day strip: rounded 12dp tiles without borders, solid primary fill on the selected day,
+ * serif day numbers, and a 4dp dot showing days with courses.
  */
 @Composable
 private fun ScheduleDayStrip(
     dayLabels: List<Int>,
-    dates: List<java.time.LocalDate>?,
+    dates: List<LocalDate>?,
     selectedDay: Int,
     hasClasses: (Int) -> Boolean,
     translucent: Boolean,
@@ -390,17 +546,20 @@ private fun ScheduleDayStrip(
             val selected = index == selectedDay
             val selectedContainer = MaterialTheme.colorScheme.primary
             val selectedContent = MaterialTheme.colorScheme.onPrimary
-            val unselectedContainer = MaterialTheme.colorScheme.surface.copy(
-                alpha = if (translucent) 0.72f else 1f
-            )
+            val unselectedContainer = if (translucent) {
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)
+            } else {
+                Color.Transparent
+            }
             Surface(
                 onClick = { onSelectDay(index) },
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 58.dp),
-                shape = AppShapes.medium,
+                shape = DayChipShape,
                 color = if (selected) selectedContainer else unselectedContainer,
-                border = if (selected) null else hairline()
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
@@ -409,22 +568,22 @@ private fun ScheduleDayStrip(
                 ) {
                     Text(
                         text = stringResource(labelRes),
-                        style = HomeScheduleType.sectionLabel,
-                        color = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        color = if (selected) selectedContent.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     dates?.getOrNull(index)?.let { date ->
                         Text(
                             text = date.dayOfMonth.toString(),
-                            style = HomeScheduleType.roomCode,
-                            color = if (selected) selectedContent else MaterialTheme.colorScheme.onSurface
+                            style = LingnanTypography.roomSeal.withTabularNumbers(),
+                            color = if (selected) selectedContent else MaterialTheme.colorScheme.onBackground
                         )
                     }
                     Box(
                         modifier = Modifier
                             .padding(top = 2.dp)
-                            .size(5.dp)
+                            .size(4.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -441,70 +600,224 @@ private fun ScheduleDayStrip(
 }
 
 @Composable
-private fun SelectedDayCard(
+private fun SelectedDaySection(
     dayLabel: String,
     dateLabel: String?,
     courses: List<Schedule>,
+    highlightedCourse: Schedule?,
+    sectionTimes: SectionTimesResult?,
     isCurrentWeek: Boolean,
     isToday: Boolean,
-    translucent: Boolean,
     onCourseClick: (Schedule) -> Unit
 ) {
-    val unit = stringResource(R.string.home_section_unit)
-    val roomFallback = stringResource(R.string.home_room_fallback)
-    val firstLabel = stringResource(R.string.home_today_first_class)
-    SectionCard(
+    val heading = if (dateLabel != null) "$dateLabel · $dayLabel" else dayLabel
+    val countMeta = if (courses.isNotEmpty()) {
+        stringResource(R.string.home_today_schedule_count, courses.size)
+    } else {
+        null
+    }
+
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (translucent) 0.72f else 1f)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Text(
-                text = dayLabel,
-                style = HomeScheduleType.sectionTitle,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (dateLabel != null) {
-                Text(
-                    text = dateLabel,
-                    style = HomeScheduleType.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        LingnanSectionTitle(title = heading, meta = countMeta)
         if (courses.isEmpty()) {
             val emptyText = when (emptyDayKind(isToday = isToday, isCurrentWeek = isCurrentWeek)) {
                 EmptyDayKind.TODAY -> R.string.schedule_focus_empty_current
                 EmptyDayKind.SELECTED_DAY -> R.string.schedule_focus_empty_day
                 EmptyDayKind.WEEK -> R.string.schedule_focus_empty_other
             }
-            Text(
-                text = stringResource(emptyText),
-                style = HomeScheduleType.body,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 18.dp)
-            )
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(emptyText),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         } else {
-            courses.forEachIndexed { index, course ->
-                if (index > 0) {
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                courses.forEachIndexed { index, course ->
+                    V4DayCourseRow(
+                        course = course,
+                        sectionTimes = sectionTimes,
+                        isFirstToday = isToday && index == 0,
+                        isHighlighted = highlightedCourse != null && course == highlightedCourse,
+                        onClick = { onCourseClick(course) }
+                    )
                 }
-                TodayCourseRow(
-                    course = course,
-                    sectionUnit = unit,
-                    roomFallback = roomFallback,
-                    firstClassLabel = firstLabel,
-                    isFirst = isToday && index == 0,
-                    compact = true,
-                    onClick = { onCourseClick(course) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun V4DayCourseRow(
+    course: Schedule,
+    sectionTimes: SectionTimesResult?,
+    isFirstToday: Boolean,
+    isHighlighted: Boolean,
+    onClick: () -> Unit
+) {
+    val sectionUnit = stringResource(R.string.home_section_unit)
+    val section = sectionDisplay(
+        row = course.row,
+        length = course.scheduleLength,
+        lessonLabel = actualLessonLabel(course),
+        unit = sectionUnit
+    )
+    val startClock = courseStartClockText(course, sectionTimes)
+    val isDark = MaterialTheme.extendedColors.isDark
+    val accent = courseColor(course.colorCode, MaterialTheme.colorScheme.primary)
+    val containerFill = accent.copy(alpha = if (isDark) 0.20f else 0.12f)
+        .compositeOver(MaterialTheme.colorScheme.background)
+    val highlightBorder = if (isHighlighted) {
+        BorderStroke(1.5.dp, MaterialTheme.extendedColors.warmAccent)
+    } else {
+        null
+    }
+    val meta = listOfNotNull(
+        course.scheduleLocation?.trim()?.takeIf(String::isNotEmpty),
+        course.scheduleTeacher?.trim()?.takeIf(String::isNotEmpty)
+    ).joinToString(" · ")
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        // Minimum width keeps section numbers aligned; widthIn lets the column grow with
+        // "今天第一节" at large font scales so the label stays on one line.
+        Column(
+            modifier = Modifier
+                .widthIn(min = 56.dp)
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            if (section != null) {
+                Text(
+                    text = section.numbers,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ).withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1
+                )
+            }
+            val subLabel = startClock ?: section?.unit
+            if (!subLabel.isNullOrBlank()) {
+                Text(
+                    text = subLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp).withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            if (isFirstToday) {
+                Text(
+                    text = stringResource(R.string.home_today_first_class),
+                    style = HomeScheduleType.sectionLabel,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .testTag("home.today.firstClass")
                 )
             }
         }
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.weight(1f),
+            shape = CourseBlockShape,
+            color = containerFill,
+            border = highlightBorder,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .fillMaxHeight()
+                        .background(accent)
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = course.scheduleName?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.schedule_course_unnamed),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (meta.isNotEmpty()) {
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp).withTabularNumbers(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextDayPreviewStrip(
+    nextDayLabel: String,
+    courses: List<Schedule>,
+    sectionTimes: SectionTimesResult?,
+    onClick: () -> Unit
+) {
+    val firstCourse = courses.firstOrNull()
+    val firstStartClock = firstCourse?.let { courseStartClockText(it, sectionTimes) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 11.dp, horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = nextDayLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = if (courses.isEmpty()) {
+                    stringResource(R.string.schedule_focus_empty_day)
+                } else {
+                    stringResource(R.string.home_today_schedule_count, courses.size)
+                },
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold).withTabularNumbers(),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
+            )
+            if (firstStartClock != null) {
+                Text(
+                    text = stringResource(R.string.schedule_first_section_time, firstStartClock),
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -523,39 +836,30 @@ private fun ScheduleGridCard(
     ) == "en"
 
     val gridLine = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val headerFill = MaterialTheme.colorScheme.surfaceContainerLow
-    val rowAltFill = MaterialTheme.colorScheme.surfaceContainerLowest
+    val headerFill = MaterialTheme.colorScheme.surface
+    val rowAltFill = MaterialTheme.colorScheme.background
     val todayHeaderFill = MaterialTheme.colorScheme.primaryContainer
     val todayColumnFill = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
     val courseFallback = MaterialTheme.colorScheme.primary
     val courseBase = MaterialTheme.colorScheme.surface
     val courseFillAlpha = if (MaterialTheme.extendedColors.isDark) 0.24f else 0.14f
 
-    SectionCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.schedule_grid_title),
-                style = HomeScheduleType.sectionTitle,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.schedule_grid_subtitle),
-                style = HomeScheduleType.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.height(14.dp))
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        LingnanSectionTitle(title = stringResource(R.string.schedule_grid_title))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.schedule_grid_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.card,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.background
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val dayColumnWidth = (maxWidth - sectionLabelWidth) / dayLabels.size
+                val dayColumnWidth = (maxWidth - sectionLabelWidth - AppSpacing.md * 2) / dayLabels.size
                 val gridWidth = dayColumnWidth * dayLabels.size
                 Column(modifier = Modifier.padding(AppSpacing.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -665,7 +969,6 @@ private fun ScheduleGridCard(
                                         .padding(2.dp)
                                         .clip(AppShapes.small)
                                         .background(accent.copy(alpha = courseFillAlpha).compositeOver(courseBase))
-                                        .border(1.dp, accent, AppShapes.small)
                                         .clickable { onCourseClick(placement.course) }
                                 ) {
                                     Box(
@@ -677,7 +980,7 @@ private fun ScheduleGridCard(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                                            .padding(horizontal = 6.dp, vertical = 6.dp),
                                         verticalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
@@ -727,85 +1030,53 @@ private fun ScheduleListCard(
     dayLabels: List<Int>,
     onCourseClick: (Schedule) -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.schedule_list_title),
-            style = HomeScheduleType.sectionTitle,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(14.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.schedule_list_title))
         if (state.scheduleList.isEmpty()) {
-            Text(
-                text = stringResource(R.string.schedule_empty_grid),
-                style = HomeScheduleType.body,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.schedule_empty_grid),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 dayLabels.forEachIndexed { dayIndex, labelRes ->
                     val courses = state.coursesForDay(dayIndex)
                     if (courses.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = stringResource(labelRes),
-                                style = HomeScheduleType.sectionLabel,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
                             )
                             courses.forEach { course ->
-                                ScheduleListRow(course = course, onClick = { onCourseClick(course) })
+                                val subtitle = listOfNotNull(
+                                    course.sectionDisplayText(),
+                                    course.scheduleLocation ?: stringResource(R.string.schedule_location_pending),
+                                    course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending),
+                                    course.scheduleWeek ?: stringResource(
+                                        R.string.schedule_week_range,
+                                        course.minScheduleWeek ?: 1,
+                                        course.maxScheduleWeek ?: 1
+                                    )
+                                ).joinToString(" · ")
+                                HairlineListRow(
+                                    title = course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
+                                    subtitle = subtitle,
+                                    onClick = { onCourseClick(course) }
+                                )
                             }
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ScheduleListRow(course: Schedule, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = hairline()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
-                style = HomeScheduleType.courseName,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = listOfNotNull(
-                    course.sectionDisplayText(),
-                    course.scheduleLocation ?: stringResource(R.string.schedule_location_pending)
-                ).joinToString(" · "),
-                style = HomeScheduleType.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending),
-                style = HomeScheduleType.secondary,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = course.scheduleWeek
-                    ?: stringResource(
-                        R.string.schedule_week_range,
-                        course.minScheduleWeek ?: 1,
-                        course.maxScheduleWeek ?: 1
-                    ),
-                style = HomeScheduleType.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -871,8 +1142,8 @@ private fun CourseDetailDialog(course: Schedule, onDismiss: () -> Unit) {
         title = { Text(course.scheduleName ?: stringResource(R.string.schedule_course_unnamed)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DetailRow(stringResource(R.string.schedule_detail_type), course.scheduleType ?: "—")
-                DetailRow(stringResource(R.string.schedule_detail_lesson), course.scheduleLesson ?: "—")
+                DetailRow(stringResource(R.string.schedule_detail_type), course.scheduleType ?: "\u2014")
+                DetailRow(stringResource(R.string.schedule_detail_lesson), course.scheduleLesson ?: "\u2014")
                 DetailRow(stringResource(R.string.schedule_detail_teacher), course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending))
                 DetailRow(stringResource(R.string.schedule_detail_location), course.scheduleLocation ?: stringResource(R.string.schedule_location_pending))
                 DetailRow(

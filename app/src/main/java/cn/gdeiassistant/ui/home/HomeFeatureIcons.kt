@@ -59,6 +59,9 @@ object HomeFeatureIcons {
             "M13 21h8",
             "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
         )) },
+        Routes.PE to lazy { vector("activity", listOf(
+            "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+        )) },
         Routes.MARKETPLACE to lazy { vector("shopping-cart", listOf(
             "M 7 21 A 1 1 0 1 0 9 21 A 1 1 0 1 0 7 21 Z",
             "M 18 21 A 1 1 0 1 0 20 21 A 1 1 0 1 0 18 21 Z",

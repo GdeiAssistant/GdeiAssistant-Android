@@ -10,6 +10,7 @@ import cn.gdeiassistant.model.CollectionSearchItem
 import cn.gdeiassistant.ui.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -58,6 +60,9 @@ class LibraryViewModel @Inject constructor(
     private val _events = MutableSharedFlow<LibraryEvent>()
     val events: SharedFlow<LibraryEvent> = _events.asSharedFlow()
 
+    private var searchJob: Job? = null
+    private var searchGeneration: Long = 0L
+
     fun updateSearchKeyword(keyword: String) {
         _state.update { it.copy(searchKeyword = keyword) }
     }
@@ -73,14 +78,22 @@ class LibraryViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             val currentState = _state.value
+            val searchKeyword = currentState.searchKeyword.trim()
+            val searchGen = if (searchKeyword.isNotBlank()) {
+                searchJob?.cancel()
+                searchJob = null
+                ++searchGeneration
+            } else {
+                searchGeneration
+            }
             _state.update { it.copy(isRefreshing = true) }
             val borrowDeferred = if (currentState.hasLoadedBorrowedBooks && currentState.borrowPassword.isNotBlank()) {
                 async { repository.getBorrowedBooks(currentState.borrowPassword) }
             } else {
                 null
             }
-            val searchDeferred = if (currentState.searchKeyword.isNotBlank()) {
-                async { repository.searchCollections(keyword = currentState.searchKeyword, page = currentState.currentPage) }
+            val searchDeferred = if (searchKeyword.isNotBlank()) {
+                async { repository.searchCollections(keyword = searchKeyword, page = currentState.currentPage) }
             } else {
                 null
             }
@@ -88,14 +101,19 @@ class LibraryViewModel @Inject constructor(
             val borrowResult = borrowDeferred?.await()
             val searchResult = searchDeferred?.await()
             _state.update {
+                val applySearch = searchDeferred != null && searchGen == searchGeneration
                 it.copy(
                     borrowedItems = borrowResult?.getOrDefault(it.borrowedItems) ?: it.borrowedItems,
                     borrowError = borrowResult?.exceptionOrNull()?.message ?: it.borrowError,
-                    searchResults = searchResult?.getOrNull()?.items ?: it.searchResults,
-                    totalPages = searchResult?.getOrNull()?.sumPage ?: it.totalPages,
-                    searchError = searchResult?.exceptionOrNull()?.message,
+                    searchResults = if (applySearch) (searchResult?.getOrNull()?.items ?: it.searchResults) else it.searchResults,
+                    totalPages = if (applySearch) (searchResult?.getOrNull()?.sumPage ?: it.totalPages) else it.totalPages,
+                    searchError = when {
+                        applySearch -> searchResult?.exceptionOrNull()?.message
+                        searchDeferred == null && searchGen == searchGeneration -> null
+                        else -> it.searchError
+                    },
                     isBorrowLoading = false,
-                    isSearching = false,
+                    isSearching = if (applySearch) false else it.isSearching,
                     isRefreshing = false
                 )
             }
@@ -125,21 +143,26 @@ class LibraryViewModel @Inject constructor(
 
     private fun searchPage(page: Int) {
         val keyword = _state.value.searchKeyword.trim()
+        val generation = ++searchGeneration
+        searchJob?.cancel()
         if (keyword.isBlank()) {
+            searchJob = null
             _state.update {
                 it.copy(
                     searchResults = emptyList(),
                     totalPages = 0,
                     currentPage = 1,
+                    isSearching = false,
                     searchError = null
                 )
             }
             return
         }
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             _state.update { it.copy(isSearching = true, searchError = null) }
             repository.searchCollections(keyword = keyword, page = page)
                 .onSuccess { result ->
+                    if (generation != searchGeneration || !isActive) return@onSuccess
                     _state.update {
                         it.copy(
                             searchResults = result.items,
@@ -150,18 +173,23 @@ class LibraryViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (generation != searchGeneration || !isActive) return@onFailure
                     _state.update { it.copy(isSearching = false, searchError = error.message) }
                 }
         }
     }
 
     fun clearSearch() {
+        searchGeneration++
+        searchJob?.cancel()
+        searchJob = null
         _state.update {
             it.copy(
                 searchKeyword = "",
                 currentPage = 1,
                 searchResults = emptyList(),
                 totalPages = 0,
+                isSearching = false,
                 searchError = null
             )
         }

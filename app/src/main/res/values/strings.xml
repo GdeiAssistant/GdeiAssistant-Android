@@ -1568,4 +1568,25 @@
     <string name="home_entries_title">全部功能</string>
     <string name="home_entries_count">共 %1$d 项</string>
     <string name="home_entries_empty">没有匹配的功能</string>
+
+    <!-- Mobile design v4: study screens, PE guide & next class -->
+    <string name="home_next_class_kicker_with_time">下一节课 · %1$s</string>
+    <string name="home_today_classes_ended_title">今日课程已结束</string>
+    <string name="home_today_classes_ended_body">今日安排的课程已全部结束，点击查看完整课表</string>
+    <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
+    <string name="schedule_week_view_action">周视图</string>
+    <string name="schedule_day_view_action">日视图</string>
+    <string name="schedule_first_section_time">第一节 %1$s</string>
+    <string name="spare_room_status_free">空闲</string>
+    <string name="pe_title">体测</string>
+    <string name="feature_pe_subtitle">在微信中查看学校体测成绩</string>
+    <string name="pe_subtitle">学校体测系统</string>
+    <string name="pe_page_title">体测成绩</string>
+    <string name="pe_guide_lead">体测成绩由学校体测系统提供，需要在微信中打开。</string>
+    <string name="pe_guide_body">可复制链接粘贴到微信任意聊天中打开，或通过系统分享发送到微信。</string>
+    <string name="pe_copy_link_action">复制链接</string>
+    <string name="pe_copy_success">链接已复制，请粘贴到微信中打开</string>
+    <string name="pe_share_action">分享</string>
+    <string name="pe_share_chooser_title">分享体测系统链接</string>
+    <string name="pe_third_party_notice">该页面由第三方系统提供，登录时需要微信授权。</string>
 </resources>

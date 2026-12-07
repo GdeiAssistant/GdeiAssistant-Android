@@ -4,13 +4,13 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BookmarkAdded
@@ -20,36 +20,41 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.CollectionBorrowItem
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -102,8 +107,9 @@ fun LibraryDetailScreen(
                         value = renewPassword,
                         onValueChange = { renewPassword = it },
                         label = { Text(text = stringResource(R.string.library_borrow_password_label)) },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
+                        shape = LingnanFieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (!state.error.isNullOrBlank()) {
@@ -136,55 +142,84 @@ fun LibraryDetailScreen(
             }
         )
     }
+
     LazyScreen(
-        title = stringResource(R.string.library_detail_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.library_title),
+                title = stringResource(R.string.library_detail_title)
+            )
+        }
         if (item == null) {
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    ) {
-                        EmptyState(
-                            icon = Icons.Rounded.AutoStories,
-                            category = EmptyCategory.Life,
-                            message = stringResource(R.string.library_detail_unknown),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.AutoStories,
+                        category = EmptyCategory.Life,
+                        message = stringResource(R.string.library_detail_unknown),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         } else {
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    BadgePill(text = stringResource(R.string.library_detail_status_borrowed))
-                    Spacer(modifier = Modifier.height(16.dp))
+                SurfaceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+                ) {
+                    LingnanStatusTag(
+                        text = stringResource(R.string.library_detail_status_borrowed),
+                        tone = LingnanTagTone.PRIMARY
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = LingnanTypography.cardTitle,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = item.author,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DetailMetric(
-                            label = stringResource(R.string.library_detail_due_label),
-                            value = item.returnDate,
-                            modifier = Modifier.weight(1f)
+                    if (item.author.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = item.author,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        DetailMetric(
-                            label = stringResource(R.string.library_detail_renew_label),
-                            value = item.renewCount.toString(),
-                            modifier = Modifier.weight(1f)
-                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.library_detail_due_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = item.returnDate,
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp).withTabularNumbers(),
+                                color = MaterialTheme.extendedColors.warmAccent
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.library_detail_renew_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = item.renewCount.toString(),
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp).withTabularNumbers(),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -198,40 +233,64 @@ fun LibraryDetailScreen(
                 }
             }
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    DetailLine(
-                        icon = Icons.Rounded.Schedule,
-                        label = stringResource(R.string.library_borrow_label, item.borrowDate)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HairlineListRow(
+                        title = stringResource(R.string.library_borrow_label, item.borrowDate),
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        showChevron = false
                     )
-                    DetailLine(
-                        icon = Icons.Rounded.Schedule,
-                        label = stringResource(R.string.library_return_label, item.returnDate)
+                    HairlineListRow(
+                        title = stringResource(R.string.library_return_label, item.returnDate),
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        showChevron = false
                     )
-                    DetailLine(
-                        icon = Icons.Rounded.BookmarkAdded,
-                        label = stringResource(R.string.library_renew_times, item.renewCount)
+                    HairlineListRow(
+                        title = stringResource(R.string.library_renew_times, item.renewCount),
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkAdded,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        showChevron = false
                     )
-                    DetailLine(
-                        icon = Icons.Rounded.AutoStories,
-                        label = stringResource(R.string.library_collection_code_line, item.sn, item.code),
-                        emphasize = true
+                    HairlineListRow(
+                        title = stringResource(R.string.library_collection_code_line, item.sn, item.code),
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoStories,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        showChevron = false
                     )
                 }
             }
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.library_detail_action_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LingnanSectionTitle(title = stringResource(R.string.library_detail_action_title))
                     Text(
                         text = stringResource(R.string.library_detail_action_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
                     TintButton(
                         text = if (state.isRenewing) {
                             stringResource(R.string.library_renew_loading)
@@ -247,38 +306,4 @@ fun LibraryDetailScreen(
             }
         }
     }
-}
-
-@Composable
-private fun DetailMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier, monospace = true)
-}
-
-@Composable
-private fun DetailLine(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    emphasize: Boolean = false
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (emphasize) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = if (emphasize) FontFamily.Monospace else null
-        )
-    }
-    Spacer(modifier = Modifier.height(12.dp))
 }

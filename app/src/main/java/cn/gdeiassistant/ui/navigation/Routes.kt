@@ -12,6 +12,7 @@ object Routes {
     const val SCHEDULE = "schedule"
     const val CET = "cet"
     const val EVALUATE = "evaluate"
+    const val PE = "pe"
     const val LIBRARY = "library"
     const val CARD = "card"
     const val CHARGE = "charge"

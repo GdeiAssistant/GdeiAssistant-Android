@@ -26,3 +26,27 @@ data class ScheduleQueryResult(
     val scheduleList: List<Schedule>? = null,
     val week: Int? = null
 ) : Serializable
+
+@Immutable
+data class SectionPeriodTime(
+    val number: Int = 0,
+    val start: String? = null,
+    val end: String? = null
+) : Serializable
+
+@Immutable
+data class SectionTimesCampus(
+    val id: String? = null,
+    val name: String? = null,
+    val periods: List<SectionPeriodTime>? = null
+) : Serializable
+
+@Immutable
+data class SectionTimesResult(
+    val version: String? = null,
+    val effectiveFrom: String? = null,
+    val reference: Boolean = true,
+    val timeZone: String? = null,
+    val defaultCampus: String? = null,
+    val campuses: List<SectionTimesCampus>? = null
+) : Serializable
