@@ -11,6 +11,7 @@ import cn.gdeiassistant.model.LostFoundDetail
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,8 +22,12 @@ import javax.inject.Inject
 data class LostFoundDetailUiState(
     val detail: LostFoundDetail? = null,
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 @HiltViewModel
 class LostFoundDetailViewModel @Inject constructor(
@@ -37,6 +42,9 @@ class LostFoundDetailViewModel @Inject constructor(
     private val _state = MutableStateFlow(LostFoundDetailUiState())
     val state: StateFlow<LostFoundDetailUiState> = _state.asStateFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -44,19 +52,27 @@ class LostFoundDetailViewModel @Inject constructor(
     fun refresh() {
         if (itemId.isBlank()) {
             _state.update {
-                it.copy(isLoading = false, error = context.getString(R.string.lost_found_detail_missing_id))
+                it.copy(
+                    isLoading = false,
+                    error = context.getString(R.string.lost_found_detail_missing_id),
+                    hasError = true
+                )
             }
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             lostFoundRepository.getItemDetail(itemId)
                 .map { displayMapper.applyDetailDefaults(it) }
                 .onSuccess { detail ->
-                    _state.update { it.copy(detail = detail, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { it.copy(detail = detail, isLoading = false, error = null, hasError = false) }
                 }
                 .onFailure { error ->
-                    _state.update { it.copy(detail = null, isLoading = false, error = error.message) }
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { it.copy(detail = null, isLoading = false, error = error.message, hasError = true) }
                 }
         }
     }

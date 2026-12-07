@@ -1607,4 +1607,31 @@
     <string name="delivery_tab_hall">Task Hall</string>
     <string name="delivery_action_mine_short">Mine</string>
     <string name="delivery_v4_eyebrow">Pickup · Accept · Post</string>
+
+    <!-- Mobile design v4: marketplace & lost and found -->
+    <string name="marketplace_v4_eyebrow">Books · Tech · Bikes · Campus Living</string>
+    <string name="marketplace_no_results">No matching items found</string>
+    <string name="marketplace_clear_filters">Clear filters</string>
+    <string name="marketplace_copy_contact">Copy contact</string>
+    <string name="marketplace_contact_copied">Contact info copied</string>
+    <string name="marketplace_contact_seller">Contact seller</string>
+    <string name="marketplace_retry">Retry</string>
+    <string name="marketplace_publish_photos_label">Photos (1–4 required)</string>
+    <string name="marketplace_remove_image">Remove photo</string>
+    <string name="lost_found_v4_eyebrow">Lost Items · Found Items</string>
+    <string name="lost_found_item_type_all">All items</string>
+    <string name="lost_found_search_placeholder">Search item, location or category</string>
+    <string name="lost_found_search_clear">Clear search</string>
+    <string name="lost_found_no_results">No matching lost &amp; found posts</string>
+    <string name="lost_found_clear_filters">Clear filters</string>
+    <string name="lost_found_copy_contact">Copy contact</string>
+    <string name="lost_found_contact_copied">Contact info copied</string>
+    <string name="lost_found_contact_owner">Contact poster</string>
+    <string name="lost_found_retry">Retry</string>
+    <string name="lost_found_item_type_label">Category</string>
+    <string name="lost_found_publish_photos_label">Photos (1–4 required)</string>
+    <string name="lost_found_remove_image">Remove photo</string>
+    <string name="lost_found_load_more">Load more</string>
+    <string name="lost_found_loading_more">Loading more…</string>
+    <string name="lost_found_no_matches_loaded_yet">No matches in loaded posts yet. Load more to keep searching.</string>
 </resources>

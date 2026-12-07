@@ -12,6 +12,7 @@ import cn.gdeiassistant.model.MarketplaceItem
 import cn.gdeiassistant.model.MarketplaceTypeOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,8 +29,21 @@ data class MarketplaceUiState(
     val selectedTypeId: Int? = null,
     val items: List<MarketplaceItem> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val hasActiveFilter: Boolean
+        get() = query.isNotBlank() || selectedTypeId != null
+
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isNoResultsState: Boolean
+        get() = !isLoading && !isErrorState && items.isEmpty() && hasActiveFilter
+
+    val isEmptyState: Boolean
+        get() = !isLoading && !isErrorState && items.isEmpty() && !hasActiveFilter
+}
 
 data class MarketplacePublishUiState(
     val typeOptions: List<MarketplaceTypeOption> = emptyList(),
@@ -56,6 +70,9 @@ class MarketplaceViewModel @Inject constructor(
     )
     val state: StateFlow<MarketplaceUiState> = _state.asStateFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -69,31 +86,59 @@ class MarketplaceViewModel @Inject constructor(
         refresh()
     }
 
+    fun clearFilters() {
+        _state.update { it.copy(query = "", selectedTypeId = null) }
+        refresh()
+    }
+
     fun selectType(typeId: Int?) {
-        if (_state.value.selectedTypeId == typeId) return
+        if (_state.value.selectedTypeId == typeId && _state.value.query.isBlank()) return
         _state.update { it.copy(selectedTypeId = typeId, query = "") }
         refresh()
     }
 
+    /**
+     * Entry point invoked by the search button and keyboard IME search action.
+     * Always runs even while an earlier request is loading so the latest query supersedes it.
+     */
+    fun submitSearch() {
+        refresh()
+    }
+
+    /** Latest request wins: fast category switching, searching, or refresh never lets stale responses overwrite newer results. */
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        val keyword = _state.value.query.trim().takeIf { it.isNotBlank() }
+        val typeId = if (keyword != null) null else _state.value.selectedTypeId
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             val typeOptions = marketplaceRepository.getTypeOptions()
                 .getOrDefault(_state.value.typeOptions.ifEmpty { marketplaceRepository.currentTypeOptions() })
-            val keyword = _state.value.query.trim().takeIf { it.isNotBlank() }
-            val typeId = if (keyword != null) null else _state.value.selectedTypeId
+            if (generation != loadGeneration) return@launch
             marketplaceRepository.getItems(typeId = typeId, keyword = keyword)
                 .map { displayMapper.applyItemDefaults(it) }
                 .onSuccess { items ->
-                    _state.update { it.copy(typeOptions = typeOptions, items = items, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update {
+                        it.copy(
+                            typeOptions = typeOptions,
+                            items = items,
+                            isLoading = false,
+                            error = null,
+                            hasError = false
+                        )
+                    }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             typeOptions = typeOptions,
                             items = emptyList(),
                             isLoading = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true
                         )
                     }
                 }

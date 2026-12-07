@@ -12,6 +12,7 @@ import cn.gdeiassistant.model.MarketplaceUpdateDraft
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,8 +28,13 @@ data class MarketplaceEditUiState(
     val typeOptions: List<MarketplaceTypeOption> = emptyList(),
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val submitError: String? = null
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 sealed interface MarketplaceEditEvent {
     data class ShowMessage(val message: String) : MarketplaceEditEvent
@@ -54,6 +60,9 @@ class MarketplaceEditViewModel @Inject constructor(
     private val _events = MutableSharedFlow<MarketplaceEditEvent>()
     val events: SharedFlow<MarketplaceEditEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -63,26 +72,43 @@ class MarketplaceEditViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    error = context.getString(R.string.marketplace_edit_missing)
+                    error = context.getString(R.string.marketplace_edit_missing),
+                    hasError = true
                 )
             }
             return
         }
-        viewModelScope.launch {
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false, submitError = null) }
             val typeOptions = marketplaceRepository.getTypeOptions()
                 .getOrDefault(_state.value.typeOptions.ifEmpty { marketplaceRepository.currentTypeOptions() })
-            _state.update { it.copy(typeOptions = typeOptions, isLoading = true, error = null) }
+            if (generation != loadGeneration) return@launch
             marketplaceRepository.getEditableItem(itemId)
                 .onSuccess { item ->
-                    _state.update { it.copy(item = item, typeOptions = typeOptions, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update {
+                        it.copy(
+                            item = item,
+                            typeOptions = typeOptions,
+                            isLoading = false,
+                            error = null,
+                            hasError = false,
+                            submitError = null
+                        )
+                    }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             item = null,
                             typeOptions = typeOptions,
                             isLoading = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true,
+                            submitError = null
                         )
                     }
                 }
@@ -107,10 +133,14 @@ class MarketplaceEditViewModel @Inject constructor(
         val errorRes = MarketplaceFormValidator.errorRes(form)
 
         when {
-            errorRes != null -> emitMessage(context.getString(errorRes))
+            errorRes != null -> {
+                val message = context.getString(errorRes)
+                _state.update { it.copy(submitError = message) }
+                emitMessage(message)
+            }
             else -> {
                 viewModelScope.launch {
-                    _state.update { it.copy(isSubmitting = true, error = null) }
+                    _state.update { it.copy(isSubmitting = true, error = null, hasError = false, submitError = null) }
                     marketplaceRepository.updateItem(
                         id = itemId,
                         draft = MarketplaceUpdateDraft(
@@ -123,12 +153,14 @@ class MarketplaceEditViewModel @Inject constructor(
                             phone = normalizedPhone.ifBlank { null }
                         )
                     ).onSuccess {
-                        _state.update { it.copy(isSubmitting = false, error = null) }
+                        _state.update { it.copy(isSubmitting = false, error = null, hasError = false, submitError = null) }
                         _events.emit(MarketplaceEditEvent.ShowMessage(context.getString(R.string.marketplace_edit_success)))
                         _events.emit(MarketplaceEditEvent.Submitted)
                     }.onFailure { error ->
-                        _state.update { it.copy(isSubmitting = false, error = error.message) }
-                        emitMessage(error.message ?: context.getString(R.string.marketplace_edit_failed))
+                        val message = error.message?.takeIf { it.isNotBlank() }
+                            ?: context.getString(R.string.marketplace_edit_failed)
+                        _state.update { it.copy(isSubmitting = false, submitError = message) }
+                        emitMessage(message)
                     }
                 }
             }

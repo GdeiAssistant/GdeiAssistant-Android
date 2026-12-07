@@ -1607,4 +1607,31 @@
     <string name="delivery_tab_hall">요청 목록</string>
     <string name="delivery_action_mine_short">내 주문</string>
     <string name="delivery_v4_eyebrow">대리수령 · 수주 · 등록</string>
+
+    <!-- Mobile design v4: marketplace & lost and found -->
+    <string name="marketplace_v4_eyebrow">교재 · 디지털 · 이동수단 · 생활</string>
+    <string name="marketplace_no_results">조건에 맞는 상품을 찾을 수 없습니다</string>
+    <string name="marketplace_clear_filters">필터 초기화</string>
+    <string name="marketplace_copy_contact">연락처 복사</string>
+    <string name="marketplace_contact_copied">연락처를 복사했습니다</string>
+    <string name="marketplace_contact_seller">판매자에게 연락</string>
+    <string name="marketplace_retry">다시 시도</string>
+    <string name="marketplace_publish_photos_label">상품 사진 (1~4장 필수)</string>
+    <string name="marketplace_remove_image">사진 삭제</string>
+    <string name="lost_found_v4_eyebrow">분실물 · 습득물</string>
+    <string name="lost_found_item_type_all">전체 품목</string>
+    <string name="lost_found_search_placeholder">물품명, 장소 또는 분류 검색</string>
+    <string name="lost_found_search_clear">검색어 지우기</string>
+    <string name="lost_found_no_results">일치하는 분실물 게시글이 없습니다</string>
+    <string name="lost_found_clear_filters">필터 초기화</string>
+    <string name="lost_found_copy_contact">연락처 복사</string>
+    <string name="lost_found_contact_copied">연락처를 복사했습니다</string>
+    <string name="lost_found_contact_owner">작성자에게 연락</string>
+    <string name="lost_found_retry">다시 시도</string>
+    <string name="lost_found_item_type_label">물품 분류</string>
+    <string name="lost_found_publish_photos_label">사진 (1~4장 필수)</string>
+    <string name="lost_found_remove_image">사진 삭제</string>
+    <string name="lost_found_load_more">더 불러오기</string>
+    <string name="lost_found_loading_more">더 불러오는 중…</string>
+    <string name="lost_found_no_matches_loaded_yet">불러온 게시글에 일치하는 항목이 아직 없습니다. 더 불러와서 계속 찾아보세요.</string>
 </resources>

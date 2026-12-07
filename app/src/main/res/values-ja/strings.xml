@@ -1607,4 +1607,31 @@
     <string name="delivery_tab_hall">依頼一覧</string>
     <string name="delivery_action_mine_short">マイ依頼</string>
     <string name="delivery_v4_eyebrow">代取 · 受注 · 投稿</string>
+
+    <!-- Mobile design v4: marketplace & lost and found -->
+    <string name="marketplace_v4_eyebrow">教科書・デジタル・移動・生活</string>
+    <string name="marketplace_no_results">条件に一致する商品が見つかりません</string>
+    <string name="marketplace_clear_filters">絞り込みをクリア</string>
+    <string name="marketplace_copy_contact">連絡先をコピー</string>
+    <string name="marketplace_contact_copied">連絡先をコピーしました</string>
+    <string name="marketplace_contact_seller">出品者に連絡</string>
+    <string name="marketplace_retry">再読み込み</string>
+    <string name="marketplace_publish_photos_label">商品写真（1〜4枚必須）</string>
+    <string name="marketplace_remove_image">写真を削除</string>
+    <string name="lost_found_v4_eyebrow">落とし物・拾得物</string>
+    <string name="lost_found_item_type_all">すべての品目</string>
+    <string name="lost_found_search_placeholder">品名・場所・カテゴリを検索</string>
+    <string name="lost_found_search_clear">検索をクリア</string>
+    <string name="lost_found_no_results">一致する落とし物・拾得物が見つかりません</string>
+    <string name="lost_found_clear_filters">絞り込みをクリア</string>
+    <string name="lost_found_copy_contact">連絡先をコピー</string>
+    <string name="lost_found_contact_copied">連絡先をコピーしました</string>
+    <string name="lost_found_contact_owner">投稿者に連絡</string>
+    <string name="lost_found_retry">再読み込み</string>
+    <string name="lost_found_item_type_label">品目カテゴリ</string>
+    <string name="lost_found_publish_photos_label">写真（1〜4枚必須）</string>
+    <string name="lost_found_remove_image">写真を削除</string>
+    <string name="lost_found_load_more">さらに読み込む</string>
+    <string name="lost_found_loading_more">読み込み中…</string>
+    <string name="lost_found_no_matches_loaded_yet">読み込み済みの投稿に一致する項目はありません。さらに読み込んで探せます</string>
 </resources>

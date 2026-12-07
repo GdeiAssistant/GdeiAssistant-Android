@@ -28,6 +28,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class LostFoundItemsPage(
+    val items: List<LostFoundItem>,
+    val nextLostStart: Int,
+    val nextFoundStart: Int,
+    val hasMoreLost: Boolean,
+    val hasMoreFound: Boolean
+)
+
 @Singleton
 class LostFoundRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -35,6 +43,10 @@ class LostFoundRepository @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val profileOptionsRepository: ProfileOptionsRepository
 ) {
+
+    companion object {
+        const val PAGE_SIZE = 10
+    }
 
     fun currentItemTypeOptions(): List<LostFoundItemTypeOption> {
         return profileOptionsRepository.currentOptions().lostFoundItemTypeOptions()
@@ -45,16 +57,39 @@ class LostFoundRepository @Inject constructor(
             .map { it.lostFoundItemTypeOptions() }
     }
 
-    suspend fun getItems(): Result<List<LostFoundItem>> = withContext(Dispatchers.IO) {
+    suspend fun getItems(): Result<List<LostFoundItem>> =
+        getItemsPage().map { it.items }
+
+    suspend fun getItemsPage(
+        lostStart: Int = 0,
+        foundStart: Int = 0,
+        fetchLost: Boolean = true,
+        fetchFound: Boolean = true
+    ): Result<LostFoundItemsPage> = withContext(Dispatchers.IO) {
         cancellableRunCatching {
             coroutineScope {
-                val lostDeferred = async { safeApiCall { lostFoundApi.getLostItems(0) } }
-                val foundDeferred = async { safeApiCall { lostFoundApi.getFoundItems(0) } }
-                val lost = lostDeferred.await().getOrThrow().orEmpty().map(::mapItem)
-                val found = foundDeferred.await().getOrThrow().orEmpty().map(::mapItem)
-                (lost + found)
+                val lostDeferred = if (fetchLost) {
+                    async { safeApiCall { lostFoundApi.getLostItems(lostStart) } }
+                } else {
+                    null
+                }
+                val foundDeferred = if (fetchFound) {
+                    async { safeApiCall { lostFoundApi.getFoundItems(foundStart) } }
+                } else {
+                    null
+                }
+                val rawLost = lostDeferred?.await()?.getOrThrow().orEmpty()
+                val rawFound = foundDeferred?.await()?.getOrThrow().orEmpty()
+                val items = (rawLost.map(::mapItem) + rawFound.map(::mapItem))
                     .filter { it.state == LostFoundItemState.ACTIVE }
                     .sortedByDescending { it.createdAt }
+                LostFoundItemsPage(
+                    items = items,
+                    nextLostStart = lostStart + rawLost.size,
+                    nextFoundStart = foundStart + rawFound.size,
+                    hasMoreLost = fetchLost && rawLost.size >= PAGE_SIZE,
+                    hasMoreFound = fetchFound && rawFound.size >= PAGE_SIZE
+                )
             }
         }
     }
