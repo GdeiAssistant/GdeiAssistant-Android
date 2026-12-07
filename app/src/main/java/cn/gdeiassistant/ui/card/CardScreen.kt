@@ -1,33 +1,28 @@
 package cn.gdeiassistant.ui.card
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import cn.gdeiassistant.ui.theme.AppShapes
-import cn.gdeiassistant.ui.theme.AppSpacing
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Report
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,28 +42,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Card
-import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
+import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.ListDivider
-import cn.gdeiassistant.ui.components.ListGroup
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SectionHeader
-import cn.gdeiassistant.ui.components.hairline
-import cn.gdeiassistant.ui.theme.withTabularNumbers
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+
+private val CardActionIconShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun CardScreen(navController: NavHostController) {
@@ -100,18 +103,27 @@ private fun CardContent(
     val dateFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
 
     LazyScreen(
-        title = stringResource(R.string.card_title),
+        title = "",
         onBack = onBack,
         actions = {
             IconButton(onClick = onRefresh, enabled = !state.isLoading) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.schedule_refresh)
+                    contentDescription = stringResource(R.string.schedule_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         },
-        showLoadingPlaceholder = state.isLoading && state.cardInfo == null
+        showLoadingPlaceholder = state.isLoading && state.cardInfo == null,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.card_v4_eyebrow),
+                title = stringResource(R.string.card_title)
+            )
+        }
         item {
             CardOverviewCard(state = state)
         }
@@ -122,13 +134,13 @@ private fun CardContent(
             )
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.card_notice_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.card_notice_body),
                     style = MaterialTheme.typography.bodySmall,
@@ -148,39 +160,21 @@ private fun CardContent(
         }
 
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.card_recent_records),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = state.selectedDate?.format(dateFormatter)
-                                    ?: stringResource(R.string.card_recent_records_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LingnanSectionTitle(
+                    title = stringResource(R.string.card_recent_records),
+                    meta = state.selectedDate?.format(dateFormatter)
+                )
+                Text(
+                    text = state.selectedDate?.format(dateFormatter)
+                        ?: stringResource(R.string.card_recent_records_hint),
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TintButton(
                         text = stringResource(R.string.card_select_date),
                         onClick = { showDatePicker = true },
@@ -190,6 +184,8 @@ private fun CardContent(
                         text = stringResource(R.string.card_date_filter_clear),
                         onClick = { onDateQuery(null) },
                         enabled = state.selectedDate != null,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -198,16 +194,21 @@ private fun CardContent(
 
         if (monthSections.isEmpty()) {
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.card_empty_records),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.CreditCard,
+                        category = EmptyCategory.Life,
+                        message = stringResource(R.string.card_empty_records),
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
         } else {
-            items(monthSections) { (month, records) ->
+            items(monthSections, key = { it.first }) { (month, records) ->
                 MonthSection(
                     title = month.ifBlank { stringResource(R.string.card_month_unknown) },
                     records = records
@@ -254,7 +255,8 @@ private fun CardContent(
 
 @Composable
 private fun CardOverviewCard(state: CardUiState) {
-    val holderName = state.cardInfo?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.card_holder_default)
+    val holderName = state.cardInfo?.name?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.card_holder_default)
     val lost = state.cardInfo?.cardLostState == "1"
     val frozen = state.cardInfo?.cardFreezeState == "1"
     val cardStatusText = when {
@@ -262,59 +264,47 @@ private fun CardOverviewCard(state: CardUiState) {
         frozen -> stringResource(R.string.home_card_status_frozen)
         else -> stringResource(R.string.card_status_normal)
     }
+    val statusTone = if (lost || frozen) LingnanTagTone.KAPOK else LingnanTagTone.PRIMARY
+    val interimBalance = state.cardInfo?.cardInterimBalance?.takeIf { it.isNotBlank() } ?: "—"
 
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        BadgePill(text = holderName)
-        Spacer(modifier = Modifier.height(16.dp))
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.card_balance),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = state.balanceText,
-                    style = MaterialTheme.typography.headlineLarge.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.card_number_status, state.cardNumberText, cardStatusText),
-                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CreditCard,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(AppSpacing.md)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfoMetric(
-                label = stringResource(R.string.home_interim_balance),
-                value = state.cardInfo?.cardInterimBalance ?: "—",
+            Text(
+                text = "${stringResource(R.string.card_balance)} · $holderName",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            InfoMetric(
-                label = stringResource(R.string.card_status_title),
-                value = cardStatusText,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(modifier = Modifier.width(8.dp))
+            LingnanStatusTag(text = cardStatusText, tone = statusTone)
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = state.balanceText,
+            style = LingnanTypography.keyNumber,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.card_number_status, state.cardNumberText, cardStatusText),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp).withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "${stringResource(R.string.home_interim_balance)} $interimBalance · ${stringResource(R.string.card_status_title)} $cardStatusText",
+            style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -323,78 +313,75 @@ private fun ActionRow(
     onChargeClick: () -> Unit,
     onLostClick: () -> Unit
 ) {
-    val positiveColor = MaterialTheme.colorScheme.primary
-    val negativeColor = MaterialTheme.colorScheme.error
-
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ActionCard(
+        CardActionTile(
             modifier = Modifier.weight(1f),
             icon = Icons.Rounded.AccountBalanceWallet,
             title = stringResource(R.string.card_recharge),
             subtitle = stringResource(R.string.card_action_charge_subtitle),
-            tint = positiveColor,
+            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
             onClick = onChargeClick
         )
-        ActionCard(
+        CardActionTile(
             modifier = Modifier.weight(1f),
             icon = Icons.Rounded.Report,
             title = stringResource(R.string.card_lost),
             subtitle = stringResource(R.string.card_action_lost_subtitle),
-            tint = negativeColor,
+            iconContainer = MaterialTheme.colorScheme.errorContainer,
+            iconTint = MaterialTheme.extendedColors.warmAccent,
             onClick = onLostClick
         )
     }
 }
 
 @Composable
-private fun ActionCard(
+private fun CardActionTile(
     modifier: Modifier = Modifier,
     icon: ImageVector,
     title: String,
     subtitle: String,
-    tint: Color,
+    iconContainer: Color,
+    iconTint: Color,
     onClick: () -> Unit
 ) {
-    Surface(
+    SurfaceCard(
         modifier = modifier,
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = hairline(),
-        onClick = onClick
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.lg)) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        color = if (tint == MaterialTheme.colorScheme.error) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        },
-                        shape = AppShapes.small
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
+        Surface(
+            modifier = Modifier.size(36.dp),
+            shape = CardActionIconShape,
+            color = iconContainer,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = tint
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -403,81 +390,84 @@ private fun MonthSection(
     title: String,
     records: List<Card>
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(title = title)
-        ListGroup {
-            records.forEachIndexed { index, record ->
-                if (index > 0) {
-                    ListDivider(inset = 16.dp)
-                }
-                RecordItem(record = record)
-            }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        LingnanSectionTitle(title = title)
+        Spacer(modifier = Modifier.height(4.dp))
+        records.forEach { record ->
+            RecordRow(record = record)
         }
     }
 }
 
 @Composable
-private fun RecordItem(record: Card) {
+private fun RecordRow(record: Card) {
     val amount = record.tradePrice.orEmpty().ifBlank { "0.00" }
-    val isNegative = amount.startsWith("-")
-    val amountColor = if (isNegative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val isTopUp = amount.startsWith("+") || (!amount.startsWith("-") && (amount.toDoubleOrNull() ?: 0.0) > 0.0)
+    val amountColor = if (isTopUp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+    val tradeTitle = record.tradeName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.card_record_default)
+    val merchant = record.merchantName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.card_merchant_unknown)
+    val timeText = record.tradeTime?.takeIf { it.isNotBlank() } ?: "—"
+    val balanceLabel = stringResource(R.string.card_record_balance, record.accountBalance ?: "—")
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = record.tradeName ?: stringResource(R.string.card_record_default),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = record.merchantName ?: stringResource(R.string.card_merchant_unknown),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = amount,
-                style = MaterialTheme.typography.titleMedium.withTabularNumbers(),
-                fontWeight = FontWeight.Bold,
-                color = amountColor
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = record.tradeTime ?: "—",
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = stringResource(R.string.card_record_balance, record.accountBalance ?: "—"),
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = tradeTitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$merchant · $timeText",
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = amount,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium
+                    ).withTabularNumbers(),
+                    color = amountColor,
+                    textAlign = TextAlign.End,
+                    maxLines = 1
+                )
+                Text(
+                    text = balanceLabel,
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 1
+                )
+            }
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
     }
-}
-
-@Composable
-private fun InfoMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier, monospace = false)
 }

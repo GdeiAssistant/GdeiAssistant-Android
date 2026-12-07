@@ -11,11 +11,10 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,16 +22,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,31 +49,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.model.Charge
 import cn.gdeiassistant.model.ChargeOrder
 import cn.gdeiassistant.model.ChargeOrderStatuses
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.EmptyCategory
+import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanInfoRow
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.asString
 import kotlinx.coroutines.flow.collectLatest
-import androidx.core.net.toUri
+
+private val ChargeStepIconShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun ChargeScreen(navController: NavHostController) {
@@ -115,7 +132,8 @@ private fun ChargeContent(
     val context = LocalContext.current
     val externalOpenFailedText = stringResource(R.string.charge_external_open_failed)
     val errorText = state.error?.asString()
-    val cardStatusText = if (state.cardInfo?.cardLostState == "1") {
+    val isLost = state.cardInfo?.cardLostState == "1"
+    val cardStatusText = if (isLost) {
         stringResource(R.string.card_status_lost)
     } else {
         stringResource(R.string.card_status_normal)
@@ -166,29 +184,38 @@ private fun ChargeContent(
     }
 
     LazyScreen(
-        title = stringResource(R.string.charge_title),
+        title = "",
         onBack = onNavigateBack,
         actions = {
             IconButton(onClick = onRefresh, enabled = !state.isLoading && !state.isSubmitting) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.charge_refresh)
+                    contentDescription = stringResource(R.string.charge_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         },
-        showLoadingPlaceholder = state.isLoading && state.cardInfo == null
+        showLoadingPlaceholder = state.isLoading && state.cardInfo == null,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
+            LingnanPageHeader(
+                subtitle = holderName,
+                title = stringResource(R.string.charge_title)
+            )
+        }
+        item {
             ChargeOverviewCard(
-                holderName = holderName,
                 balance = state.balanceText,
                 status = cardStatusText,
+                isLost = isLost,
                 cardNumber = state.cardNumber,
                 interimBalance = interimBalance
             )
         }
         item {
-            ChargeProcessCard()
+            ChargeProcessSection()
         }
         state.latestOrder?.let { order ->
             item {
@@ -205,7 +232,7 @@ private fun ChargeContent(
             }
         }
         item {
-            ChargeFormCard(
+            ChargeFormSection(
                 state = state,
                 onAmountChange = onAmountChange,
                 onPasswordChange = onPasswordChange,
@@ -213,7 +240,7 @@ private fun ChargeContent(
             )
         }
         item {
-            RecentChargeOrdersCard(
+            RecentChargeOrdersSection(
                 orders = state.recentOrders,
                 isLoading = state.isLoadingOrders,
                 error = state.orderError?.asString(),
@@ -225,66 +252,78 @@ private fun ChargeContent(
 
 @Composable
 private fun ChargeOverviewCard(
-    holderName: String,
     balance: String,
     status: String,
+    isLost: Boolean,
     cardNumber: String,
     interimBalance: String
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        BadgePill(text = holderName)
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.charge_subtitle),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChargeMetricCard(
-                label = stringResource(R.string.charge_current_balance),
-                value = balance,
-                modifier = Modifier.weight(1f)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        SurfaceCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.charge_current_balance),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LingnanStatusTag(
+                    text = status,
+                    tone = if (isLost) LingnanTagTone.KAPOK else LingnanTagTone.PRIMARY
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = balance,
+                style = LingnanTypography.keyNumber,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            ChargeMetricCard(
-                label = stringResource(R.string.card_status),
-                value = status,
-                modifier = Modifier.weight(1f)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.charge_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChargeMetricCard(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            LingnanInfoRow(
                 label = stringResource(R.string.card_card_number),
-                value = cardNumber,
-                modifier = Modifier.weight(1f),
-                mono = true
+                value = cardNumber
             )
-            ChargeMetricCard(
+            LingnanInfoRow(
                 label = stringResource(R.string.card_interim_balance),
-                value = interimBalance,
-                modifier = Modifier.weight(1f)
+                value = interimBalance
+            )
+            LingnanInfoRow(
+                label = stringResource(R.string.card_status),
+                value = status
             )
         }
     }
 }
 
 @Composable
-private fun ChargeProcessCard() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.charge_process_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
+private fun ChargeProcessSection() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.charge_process_title))
         Text(
             text = stringResource(R.string.charge_process_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProcessStep(
                 icon = Icons.Rounded.Lock,
                 title = stringResource(R.string.charge_step_verify),
@@ -306,91 +345,85 @@ private fun ChargeProcessCard() {
 
 @Composable
 private fun ProcessStep(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    SurfaceCard(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                modifier = Modifier.size(34.dp),
+                shape = ChargeStepIconShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(AppSpacing.sm)
-                        .size(18.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
 @Composable
-private fun ChargeMetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    mono: Boolean = false
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier, monospace = mono)
-}
-
-@Composable
-private fun ChargeFormCard(
+private fun ChargeFormSection(
     state: ChargeUiState,
     onAmountChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.charge_input_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
+    val fieldColors = lingnanTextFieldColors()
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.charge_input_title))
         Text(
             text = stringResource(R.string.charge_quick_amount_title),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("20", "50", "100", "200").forEach { preset ->
-                AmountPresetChip(
-                    modifier = Modifier.weight(1f),
-                    amount = preset,
-                    isSelected = state.amount == preset,
-                    onClick = { onAmountChange(preset) }
+                LingnanPillChip(
+                    text = preset,
+                    selected = state.amount == preset,
+                    onClick = { onAmountChange(preset) },
+                    surfaceUnselected = true,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
         OutlinedTextField(
             value = state.amount,
             onValueChange = onAmountChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.charge_amount_hint)) },
             singleLine = true,
+            shape = LingnanFieldShape,
+            colors = fieldColors,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             trailingIcon = {
                 Text(
@@ -400,23 +433,22 @@ private fun ChargeFormCard(
                 )
             }
         )
-        Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.charge_password_label),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
             value = state.password,
             onValueChange = onPasswordChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.charge_password_hint)) },
             singleLine = true,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            shape = LingnanFieldShape,
+            colors = fieldColors,
+            visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
         )
-        Spacer(modifier = Modifier.height(16.dp))
         TintButton(
             text = if (state.isSubmitting) {
                 stringResource(R.string.charge_processing)
@@ -436,7 +468,10 @@ private fun ChargeOrderStatusCard(
     order: ChargeOrder,
     modifier: Modifier = Modifier
 ) {
-    SectionCard(modifier = modifier.fillMaxWidth()) {
+    SurfaceCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -445,36 +480,41 @@ private fun ChargeOrderStatusCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.charge_order_status_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = chargeOrderMessage(order),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            BadgePill(text = chargeOrderStatusLabel(order.status))
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChargeMetricCard(
-                label = stringResource(R.string.charge_order_amount_label),
-                value = order.amount?.let { "${it}${stringResource(R.string.charge_currency_unit)}" } ?: "—",
-                modifier = Modifier.weight(1f)
+            Spacer(modifier = Modifier.width(8.dp))
+            LingnanStatusTag(
+                text = chargeOrderStatusLabel(order.status),
+                tone = chargeOrderTone(order.status)
             )
-            ChargeMetricCard(
-                label = stringResource(R.string.charge_order_updated_label),
-                value = order.updatedAt?.takeIf { it.isNotBlank() }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = order.amount?.let { "$it${stringResource(R.string.charge_currency_unit)}" } ?: "—",
+            style = LingnanTypography.cardTitle,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "${stringResource(R.string.charge_order_amount_label)} · ${stringResource(R.string.charge_order_updated_label)} ${
+                order.updatedAt?.takeIf { it.isNotBlank() }
                     ?: order.createdAt?.takeIf { it.isNotBlank() }
-                    ?: "—",
-                modifier = Modifier.weight(1f)
-            )
-        }
+                    ?: "—"
+            }",
+            style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         val orderId = order.orderId?.takeIf { it.isNotBlank() }
         if (orderId != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.charge_order_id_label, orderId),
                 style = MaterialTheme.typography.labelMedium,
@@ -484,10 +524,10 @@ private fun ChargeOrderStatusCard(
         }
         val retryAfter = order.retryAfter
         if (retryAfter != null && retryAfter > 0) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.charge_order_retry_after, retryAfter),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -495,63 +535,48 @@ private fun ChargeOrderStatusCard(
 }
 
 @Composable
-private fun RecentChargeOrdersCard(
+private fun RecentChargeOrdersSection(
     orders: List<ChargeOrder>,
     isLoading: Boolean,
     error: String?,
     onRefresh: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Payments,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.charge_order_recent_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.charge_order_recent_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        LingnanSectionTitle(
+            title = stringResource(R.string.charge_order_recent_title),
+            trailing = {
+                IconButton(onClick = onRefresh, enabled = !isLoading) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.charge_order_refresh),
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
-            IconButton(onClick = onRefresh, enabled = !isLoading) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.charge_order_refresh)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(14.dp))
+        )
+        Text(
+            text = stringResource(R.string.charge_order_recent_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         when {
             isLoading -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = stringResource(R.string.charge_processing),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.charge_processing),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -564,15 +589,22 @@ private fun RecentChargeOrdersCard(
             }
 
             orders.isEmpty() -> {
-                Text(
-                    text = stringResource(R.string.charge_order_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.Payments,
+                        category = EmptyCategory.Life,
+                        message = stringResource(R.string.charge_order_empty),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
             else -> {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     orders.forEach { order ->
                         ChargeOrderRow(order = order)
                     }
@@ -584,43 +616,58 @@ private fun RecentChargeOrdersCard(
 
 @Composable
 private fun ChargeOrderRow(order: ChargeOrder) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+    val orderTimeText = order.updatedAt?.takeIf { it.isNotBlank() }
+        ?: order.createdAt?.takeIf { it.isNotBlank() }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = order.amount?.let { "$it${stringResource(R.string.charge_currency_unit)}" } ?: "—",
+                    style = MaterialTheme.typography.titleSmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = chargeOrderMessage(order),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (orderTimeText != null) {
                     Text(
-                        text = order.amount?.let { "${it}${stringResource(R.string.charge_currency_unit)}" } ?: "—",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = chargeOrderMessage(order),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = orderTimeText,
+                        style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                BadgePill(text = chargeOrderStatusLabel(order.status))
             }
-            val orderTimeText = order.updatedAt?.takeIf { it.isNotBlank() }
-                ?: order.createdAt?.takeIf { it.isNotBlank() }
-            if (orderTimeText != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = orderTimeText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            LingnanStatusTag(
+                text = chargeOrderStatusLabel(order.status),
+                tone = chargeOrderTone(order.status)
+            )
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+    }
+}
+
+private fun chargeOrderTone(status: String?): LingnanTagTone {
+    return when (status?.uppercase()) {
+        ChargeOrderStatuses.FAILED -> LingnanTagTone.KAPOK
+        ChargeOrderStatuses.PAYMENT_SESSION_CREATED,
+        ChargeOrderStatuses.PROCESSING,
+        ChargeOrderStatuses.CREATED -> LingnanTagTone.PRIMARY
+        else -> LingnanTagTone.NEUTRAL
     }
 }
 
@@ -650,39 +697,6 @@ private fun chargeOrderMessage(order: ChargeOrder): String {
     }
 }
 
-@Composable
-private fun AmountPresetChip(
-    modifier: Modifier = Modifier,
-    amount: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f) else MaterialTheme.colorScheme.outlineVariant
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Surface(
-        modifier = modifier,
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = amount,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PaymentScreen(
@@ -705,7 +719,8 @@ private fun PaymentScreen(
                     IconButton(onClick = onReload) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.charge_refresh)
+                            contentDescription = stringResource(R.string.charge_refresh),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -716,18 +731,21 @@ private fun PaymentScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                BadgePill(text = stringResource(R.string.charge_payment_badge))
-                Spacer(modifier = Modifier.height(12.dp))
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                LingnanStatusTag(
+                    text = stringResource(R.string.charge_payment_badge),
+                    tone = LingnanTagTone.PRIMARY
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.charge_payment_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 GhostButton(
                     text = stringResource(R.string.charge_back_to_form),
                     onClick = onBackToForm,
@@ -759,7 +777,10 @@ private fun PaymentPage(
 ) {
     val context = LocalContext.current
 
-    SectionCard(modifier = modifier.fillMaxWidth()) {
+    SurfaceCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(0.dp)
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),

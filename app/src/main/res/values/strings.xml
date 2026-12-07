@@ -64,8 +64,8 @@
     <string name="home_student_suffix">同学</string>
     <string name="home_feature_group_service">校园服务</string>
     <string name="home_feature_group_service_subtitle">课程、成绩、卡务与学业支持</string>
-    <string name="home_feature_group_life">校园生活</string>
-    <string name="home_feature_group_life_subtitle">社交、交易、话题与互动</string>
+    <string name="home_feature_group_life">生活服务</string>
+    <string name="home_feature_group_life_subtitle">校园卡、电费、黄页与生活工具</string>
     <string name="home_system_notice_title">系统公告</string>
     <string name="home_notice_count">共 %1$d 条</string>
     <string name="menu_grade">成绩查询</string>
@@ -1589,4 +1589,20 @@
     <string name="pe_share_action">分享</string>
     <string name="pe_share_chooser_title">分享体测系统链接</string>
     <string name="pe_third_party_notice">该页面由第三方系统提供，登录时需要微信授权。</string>
+
+    <!-- Mobile design v4: all-features groups & life services -->
+    <string name="home_feature_group_study">学业</string>
+    <string name="home_feature_group_study_subtitle">课表、成绩、考试与图书馆</string>
+    <string name="home_feature_group_social">校园社交</string>
+    <string name="home_feature_group_social_subtitle">话题、表白墙、树洞与校园动态</string>
+    <string name="home_entries_groups_eyebrow">学业 · 生活服务 · 校园社交</string>
+    <string name="card_v4_eyebrow">余额 · 消费 · 挂失</string>
+    <string name="yellow_page_search_placeholder">搜索部门、校区或电话</string>
+    <string name="yellow_page_search_clear">清除搜索条件</string>
+    <string name="yellow_page_search_empty">没有找到匹配的黄页条目</string>
+    <string name="yellow_page_copy_action">复制号码</string>
+    <string name="yellow_page_copy_success">已复制电话号码</string>
+    <string name="delivery_tab_hall">任务大厅</string>
+    <string name="delivery_action_mine_short">我的</string>
+    <string name="delivery_v4_eyebrow">代取 · 接单 · 发布</string>
 </resources>

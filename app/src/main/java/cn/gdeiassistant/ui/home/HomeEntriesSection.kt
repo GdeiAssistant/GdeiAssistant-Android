@@ -1,15 +1,21 @@
 package cn.gdeiassistant.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,23 +37,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.gdeiassistant.R
+import cn.gdeiassistant.ui.components.EmptyCategory
+import cn.gdeiassistant.ui.components.EmptyState
+import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPillShape
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 
-private val SearchFieldShape = RoundedCornerShape(12.dp)
-private val CategoryPillShape = RoundedCornerShape(16.dp)
 private val EntryIconShape = RoundedCornerShape(10.dp)
 
 /**
- * Searchable campus entry directory adapted to mobile design v4:
- * serif 17 section heading, surface-filled search bar, v4 pill filters and hairline list rows.
+ * Searchable all-features directory in mobile design v4:
+ * eyebrow + serif 17 heading, surface-filled search bar, category filter pills,
+ * and three groups (学业, 生活服务, 校园社交) with hairline list rows keeping each entry's description.
  */
 @Composable
 fun HomeEntriesSection(
@@ -62,22 +71,30 @@ fun HomeEntriesSection(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val filtered = filterHomeEntries(entries, category, query)
+    val sections = groupHomeEntries(entries, category, query)
+    val visibleCount = sections.sumOf { it.entries.size }
     val searchLabel = stringResource(R.string.home_search_label)
-    val categoryLabels = listOf(
-        stringResource(R.string.home_category_all),
-        stringResource(R.string.home_feature_group_service),
-        stringResource(R.string.home_feature_group_life)
-    )
+    val categoryLabels = HomeEntryFilterCategories.map { group ->
+        stringResource(homeEntryCategoryLabelRes(group))
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.home_entries_title),
-            meta = stringResource(R.string.home_entries_count, filtered.size)
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.home_entries_groups_eyebrow),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            LingnanSectionTitle(
+                title = stringResource(R.string.home_entries_title),
+                meta = stringResource(R.string.home_entries_count, visibleCount)
+            )
+        }
 
         OutlinedTextField(
             value = query,
@@ -115,22 +132,18 @@ fun HomeEntriesSection(
                 }
             },
             singleLine = true,
-            shape = SearchFieldShape,
+            shape = LingnanFieldShape,
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurface
             ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface
-            )
+            colors = lingnanTextFieldColors()
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .selectableGroup()
                 .testTag("home.categories"),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -139,67 +152,86 @@ fun HomeEntriesSection(
                 val selected = index == categoryIndex
                 Surface(
                     modifier = Modifier
+                        .heightIn(min = 34.dp)
                         .testTag("home.category.$index")
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
                             onClick = { onCategoryChange(index) }
                         ),
-                    shape = CategoryPillShape,
+                    shape = LingnanPillShape,
                     color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                     border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp
                 ) {
-                    Text(
-                        text = label,
+                    Box(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                            ),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
 
-        if (filtered.isEmpty()) {
-            Text(
-                text = stringResource(R.string.home_entries_empty),
-                modifier = Modifier.padding(vertical = 12.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (sections.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.Search,
+                        category = EmptyCategory.NoResults,
+                        message = stringResource(R.string.home_entries_empty),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (query.isNotBlank() || category != HomeEntryCategory.ALL) {
+                    GhostButton(
+                        text = stringResource(R.string.home_search_clear),
+                        onClick = {
+                            onQueryChange("")
+                            onCategoryChange(0)
+                        },
+                        borderColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             return@Column
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val columns = if (maxWidth < 600.dp) 1 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                listOf(HomeEntryCategory.SERVICE, HomeEntryCategory.LIFE).forEach { group ->
-                    val groupEntries = filtered.filter { it.category == group }
-                    if (groupEntries.isEmpty()) return@forEach
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                sections.forEach { section ->
+                    val groupTitle = stringResource(homeEntryCategoryLabelRes(section.category))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(
-                                if (group == HomeEntryCategory.SERVICE) {
-                                    R.string.home_feature_group_service
-                                } else {
-                                    R.string.home_feature_group_life
-                                }
-                            ),
-                            modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        LingnanSectionTitle(
+                            title = groupTitle,
+                            modifier = Modifier.testTag("home.group.${section.category.name.lowercase()}")
                         )
                         if (columns == 1) {
-                            groupEntries.forEach { entry ->
+                            section.entries.forEach { entry ->
                                 HomeEntryRow(
                                     entry = entry,
                                     icon = iconFor(entry.route),
@@ -207,7 +239,7 @@ fun HomeEntriesSection(
                                 )
                             }
                         } else {
-                            groupEntries.chunked(columns).forEach { rowEntries ->
+                            section.entries.chunked(columns).forEach { rowEntries ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -231,6 +263,14 @@ fun HomeEntriesSection(
             }
         }
     }
+}
+
+@StringRes
+private fun homeEntryCategoryLabelRes(category: HomeEntryCategory): Int = when (category) {
+    HomeEntryCategory.ALL -> R.string.home_category_all
+    HomeEntryCategory.STUDY -> R.string.home_feature_group_study
+    HomeEntryCategory.LIFE -> R.string.home_feature_group_life
+    HomeEntryCategory.SOCIAL -> R.string.home_feature_group_social
 }
 
 @Composable

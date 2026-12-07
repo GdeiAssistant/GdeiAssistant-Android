@@ -5,13 +5,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -29,27 +29,35 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
-import cn.gdeiassistant.ui.components.hairline
-import cn.gdeiassistant.ui.theme.AppShapes
-import cn.gdeiassistant.ui.theme.AppSpacing
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.util.asString
 import kotlinx.coroutines.flow.collectLatest
+
+private val StepIconShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun LostScreen(navController: NavHostController) {
@@ -83,14 +91,22 @@ private fun LostContent(
     val errorText = state.error?.asString()
 
     LazyScreen(
-        title = stringResource(R.string.lost_title),
-        onBack = onBack
+        title = "",
+        onBack = onBack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.lost_warning_title),
+                title = stringResource(R.string.lost_title)
+            )
+        }
         item {
             LostOverviewCard()
         }
         item {
-            LostProcessCard()
+            LostProcessSection()
         }
         item {
             LostNoticeCard()
@@ -123,7 +139,7 @@ private fun LostContent(
             }
         }
         item {
-            PasswordFormCard(
+            PasswordFormSection(
                 state = state,
                 onPasswordChange = onPasswordChange,
                 onSubmit = onSubmit
@@ -134,33 +150,36 @@ private fun LostContent(
 
 @Composable
 private fun LostOverviewCard() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        BadgePill(text = stringResource(R.string.lost_warning_title), tint = MaterialTheme.colorScheme.error)
-        Spacer(modifier = Modifier.height(16.dp))
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        LingnanStatusTag(
+            text = stringResource(R.string.lost_warning_title),
+            tone = LingnanTagTone.KAPOK
+        )
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.lost_subtitle),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
 @Composable
-private fun LostProcessCard() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.lost_process_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
+private fun LostProcessSection() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.lost_process_title))
         Text(
             text = stringResource(R.string.lost_action_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProcessStep(
                 icon = Icons.Outlined.Lock,
                 title = stringResource(R.string.lost_step_verify),
@@ -182,40 +201,42 @@ private fun LostProcessCard() {
 
 @Composable
 private fun ProcessStep(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    SurfaceCard(
         modifier = modifier,
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = hairline()
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                shape = AppShapes.small,
-                color = MaterialTheme.colorScheme.errorContainer
+                modifier = Modifier.size(34.dp),
+                shape = StepIconShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .padding(AppSpacing.sm)
-                        .size(18.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.extendedColors.warmAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -223,13 +244,13 @@ private fun ProcessStep(
 
 @Composable
 private fun LostNoticeCard() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.lost_notice_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.lost_warning_desc),
             style = MaterialTheme.typography.bodyMedium,
@@ -239,24 +260,21 @@ private fun LostNoticeCard() {
 }
 
 @Composable
-private fun PasswordFormCard(
+private fun PasswordFormSection(
     state: LostUiState,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.lost_form_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.lost_form_title))
         Text(
             text = stringResource(R.string.lost_form_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(14.dp))
         OutlinedTextField(
             value = state.password,
             onValueChange = { value ->
@@ -265,6 +283,8 @@ private fun PasswordFormCard(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.lost_password_hint)) },
             singleLine = true,
+            shape = LingnanFieldShape,
+            colors = lingnanTextFieldColors(),
             visualTransformation = PasswordVisualTransformation(),
             leadingIcon = {
                 Icon(Icons.Outlined.Lock, contentDescription = null)
@@ -275,7 +295,6 @@ private fun PasswordFormCard(
             ),
             keyboardActions = KeyboardActions(onDone = { onSubmit() })
         )
-        Spacer(modifier = Modifier.height(16.dp))
         TintButton(
             text = if (state.isLoading) {
                 stringResource(R.string.lost_processing)

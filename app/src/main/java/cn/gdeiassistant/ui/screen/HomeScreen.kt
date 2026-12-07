@@ -75,7 +75,7 @@ import cn.gdeiassistant.ui.home.HomeChecklistKind
 import cn.gdeiassistant.ui.home.HomeChecklistSection
 import cn.gdeiassistant.ui.home.HomeEntriesSection
 import cn.gdeiassistant.ui.home.HomeEntry
-import cn.gdeiassistant.ui.home.HomeEntryCategory
+import cn.gdeiassistant.ui.home.HomeEntryFilterCategories
 import cn.gdeiassistant.ui.home.HomeFeatureIcons
 import cn.gdeiassistant.ui.home.HomeGreetingCopy
 import cn.gdeiassistant.ui.home.HomeUiState
@@ -89,8 +89,8 @@ import cn.gdeiassistant.ui.home.homeCourseMeta
 import cn.gdeiassistant.ui.home.homeGreetingText
 import cn.gdeiassistant.ui.home.selectChecklistItems
 import cn.gdeiassistant.ui.home.selectNextTodayClass
+import cn.gdeiassistant.ui.home.toHomeEntryCategory
 import cn.gdeiassistant.ui.navigation.AppFeatureCatalog
-import cn.gdeiassistant.ui.navigation.AppFeatureGroup
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
 import cn.gdeiassistant.ui.schedule.presentation.sectionDisplay
@@ -177,18 +177,14 @@ fun HomeScreen(navController: NavController) {
 
     var query by rememberSaveable { mutableStateOf("") }
     var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
-    val category = HomeEntryCategory.entries[categoryIndex.coerceIn(0, HomeEntryCategory.entries.lastIndex)]
+    val category = HomeEntryFilterCategories[categoryIndex.coerceIn(0, HomeEntryFilterCategories.lastIndex)]
 
     val entries = AppFeatureCatalog.features.map { feature ->
         HomeEntry(
             route = feature.route,
             title = stringResource(feature.titleRes),
             description = stringResource(feature.subtitleRes),
-            category = if (feature.group == AppFeatureGroup.SERVICE) {
-                HomeEntryCategory.SERVICE
-            } else {
-                HomeEntryCategory.LIFE
-            }
+            category = feature.group.toHomeEntryCategory()
         )
     }
     val entryIcons = remember {
