@@ -139,6 +139,36 @@ fun TradeErrorState(
     }
 }
 
+/** Compact failure row shown above content that is already on screen, with a retry action. */
+@Composable
+fun TradeRetryBanner(
+    message: String?,
+    retryLabel: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.errorContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.load_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onRetry) {
+                Text(text = retryLabel)
+            }
+        }
+    }
+}
+
 @Composable
 fun TradeNoResultsState(
     message: String,

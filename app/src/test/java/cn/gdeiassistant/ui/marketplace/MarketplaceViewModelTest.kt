@@ -350,6 +350,46 @@ class MarketplaceViewModelTest {
     }
 
     @Test
+    fun profileRefreshFailureKeepsLoadedItemsAndReportsTheError() = runTest {
+        whenever(profileRepository.getProfile()).thenReturn(
+            Result.success(UserProfileSummary(username = "alice", nickname = "陈同学"))
+        )
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val api = fakeApi(
+            onGetProfileSummary = {
+                if (calls.incrementAndGet() == 1) {
+                    DataJsonResult(
+                        success = true,
+                        code = 200,
+                        data = MarketplacePersonalSummaryDto(
+                            doing = listOf(sellingItem(10, "在售台灯")),
+                            sold = emptyList(),
+                            off = emptyList()
+                        )
+                    )
+                } else {
+                    DataJsonResult(success = false, code = 500, message = "服务暂时不可用")
+                }
+            }
+        )
+        val viewModel = MarketplaceProfileViewModel(
+            context = context,
+            marketplaceRepository = createRepository(api),
+            displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
+        )
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
+        }
+
+        viewModel.refresh()
+        val state = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
+        }
+        // The screen shows these items with a retry banner instead of dropping them.
+        assertEquals(listOf("10"), state.visibleItems.map { it.id })
+    }
+
+    @Test
     fun profileViewModelPreservesAllTabsAndItemStateActions() = runTest {
         whenever(profileRepository.getProfile()).thenReturn(
             Result.success(UserProfileSummary(username = "alice", nickname = "陈同学"))

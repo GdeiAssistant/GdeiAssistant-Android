@@ -85,7 +85,7 @@ class MarketplaceProfileViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     if (generation != loadGeneration) return@onFailure
-                    _state.update { it.copy(summary = null, isLoading = false, error = error.message, hasError = true) }
+                    _state.update { it.copy(isLoading = false, error = error.message, hasError = true) }
                 }
         }
     }

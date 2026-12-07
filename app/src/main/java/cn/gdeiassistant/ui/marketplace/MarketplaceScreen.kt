@@ -93,6 +93,7 @@ import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeDetailBottomBar
 import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeHeroImageGallery
 import cn.gdeiassistant.ui.components.TradeImagePreviewDialog
 import cn.gdeiassistant.ui.components.TradeLoadingPane
@@ -713,6 +714,15 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
             }
             else -> {
                 val summary = requireNotNull(state.summary)
+                if (state.isErrorState) {
+                    item {
+                        TradeRetryBanner(
+                            message = state.error,
+                            retryLabel = stringResource(R.string.marketplace_retry),
+                            onRetry = viewModel::refresh
+                        )
+                    }
+                }
                 item {
                     SurfaceCard(
                         modifier = Modifier.fillMaxWidth(),
