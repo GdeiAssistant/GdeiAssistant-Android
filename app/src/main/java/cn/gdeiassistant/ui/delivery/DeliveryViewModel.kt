@@ -109,6 +109,10 @@ class DeliveryViewModel @Inject constructor(
     private val _state = MutableStateFlow(DeliveryUiState())
     val state: StateFlow<DeliveryUiState> = _state.asStateFlow()
 
+    // Must be declared before init: init calls refresh(), and later initializers would reset these.
+    private var refreshJob: Job? = null
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
@@ -120,9 +124,6 @@ class DeliveryViewModel @Inject constructor(
     fun selectFilter(filter: DeliveryFilter) {
         _state.update { it.copy(selectedFilter = filter) }
     }
-
-    private var refreshJob: Job? = null
-    private var refreshGeneration = 0L
 
     /** Latest refresh wins: an earlier request that finishes later never overwrites newer data. */
     fun refresh() {
@@ -230,6 +231,9 @@ class DeliveryMineViewModel @Inject constructor(
     private val _state = MutableStateFlow(DeliveryMineUiState())
     val state: StateFlow<DeliveryMineUiState> = _state.asStateFlow()
 
+    private var refreshJob: Job? = null
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
@@ -242,14 +246,19 @@ class DeliveryMineViewModel @Inject constructor(
         _state.update { it.copy(selectedFilter = filter) }
     }
 
+    /** Latest refresh wins: an earlier request that finishes later never overwrites newer data. */
     fun refresh() {
-        viewModelScope.launch {
+        val generation = ++refreshGeneration
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             deliveryRepository.getMine()
                 .onSuccess { summary ->
+                    if (generation != refreshGeneration) return@onSuccess
                     _state.update { it.copy(summary = displayMapper.applyMineSummaryDefaults(summary), isLoading = false, error = null) }
                 }
                 .onFailure { error ->
+                    if (generation != refreshGeneration) return@onFailure
                     _state.update { it.copy(summary = DeliveryMineSummary(emptyList(), emptyList()), isLoading = false, error = error.message) }
                 }
         }

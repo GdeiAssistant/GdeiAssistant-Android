@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,35 @@ val RoomSealShape = RoundedCornerShape(4.dp)
 val LingnanFieldShape = RoundedCornerShape(12.dp)
 val LingnanPillShape = RoundedCornerShape(16.dp)
 val LingnanTagShape = RoundedCornerShape(10.dp)
+
+/** Rounded-square icon base shared by the v4 action tiles and process steps. */
+@Composable
+fun LingnanIconBadge(
+    icon: ImageVector,
+    contentDescription: String?,
+    size: Dp,
+    iconSize: Dp,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.size(size),
+        shape = RoundedCornerShape(10.dp),
+        color = containerColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(iconSize)
+            )
+        }
+    }
+}
 
 /** Flat surface card: surface colour, 16dp radius, no border and no elevation. */
 @Composable

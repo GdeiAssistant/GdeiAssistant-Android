@@ -1,23 +1,17 @@
 package cn.gdeiassistant.ui.datacenter
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,14 +22,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.LingnanIconBadge
 import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
-
-private val ToolIconShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun DataCenterScreen(navController: NavHostController) {
@@ -115,22 +108,14 @@ private fun ToolEntryCard(
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Surface(
-            modifier = Modifier.size(38.dp),
-            shape = ToolIconShape,
-            color = iconContainer,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        LingnanIconBadge(
+            icon = icon,
+            contentDescription = null,
+            size = 38.dp,
+            iconSize = 20.dp,
+            containerColor = iconContainer,
+            contentColor = iconTint
+        )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,

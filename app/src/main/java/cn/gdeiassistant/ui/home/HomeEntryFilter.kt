@@ -60,8 +60,9 @@ fun filterHomeEntries(
 
 /**
  * Filters and groups campus entries in the exact section order rendered by [HomeEntriesSection]:
- * [HomeEntryCategory.STUDY], [HomeEntryCategory.LIFE], [HomeEntryCategory.SOCIAL].
- * Empty groups are omitted.
+ * [HomeEntryCategory.STUDY], [HomeEntryCategory.LIFE], [HomeEntryCategory.SOCIAL], then a tail
+ * section (category [HomeEntryCategory.ALL]) with any filtered entry outside those three groups,
+ * so no entry disappears from the directory or from search. Empty sections are omitted.
  */
 fun groupHomeEntries(
     entries: List<HomeEntry>,
@@ -69,8 +70,10 @@ fun groupHomeEntries(
     query: String
 ): List<HomeEntrySection> {
     val filtered = filterHomeEntries(entries, category, query)
-    return HomeEntryDisplayGroups.mapNotNull { group ->
+    val grouped = HomeEntryDisplayGroups.mapNotNull { group ->
         val groupEntries = filtered.filter { it.category == group }
         if (groupEntries.isEmpty()) null else HomeEntrySection(group, groupEntries)
     }
+    val ungrouped = filtered.filter { it.category !in HomeEntryDisplayGroups }
+    return if (ungrouped.isEmpty()) grouped else grouped + HomeEntrySection(HomeEntryCategory.ALL, ungrouped)
 }

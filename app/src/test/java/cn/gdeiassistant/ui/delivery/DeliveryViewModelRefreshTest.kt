@@ -120,4 +120,83 @@ class DeliveryViewModelRefreshTest {
         withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
         assertEquals(listOf("7"), viewModel.state.value.mine.published.map { it.orderId })
     }
+
+    @Test
+    fun slowInitialLoadFinishingLateDoesNotOverwriteANewerRefresh() = runTest {
+        val context: Context = mock()
+        whenever(context.getString(any())).thenReturn("default")
+        val initialStarted = CompletableDeferred<Unit>()
+        val initialGate = CompletableDeferred<DataJsonResult<DeliveryMineDto>>()
+        val api = fakeApi { call ->
+            when (call) {
+                // The automatic load from init is the slow one.
+                1 -> {
+                    initialStarted.complete(Unit)
+                    initialGate.await()
+                }
+                else -> DataJsonResult(
+                    success = true,
+                    code = 200,
+                    data = DeliveryMineDto(published = listOf(publishedOrder(7)), accepted = emptyList())
+                )
+            }
+        }
+        val viewModel = DeliveryViewModel(
+            DeliveryRepository(api),
+            DeliveryDisplayMapper(DisplayTextResolver(context))
+        )
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { initialStarted.await() }
+        }
+
+        viewModel.refresh()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { it.mine.published.isNotEmpty() && !it.isLoading } }
+        }
+
+        initialGate.complete(
+            DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
+        )
+        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        assertEquals(listOf("7"), viewModel.state.value.mine.published.map { it.orderId })
+    }
+
+    @Test
+    fun mineViewModelEarlierRefreshFinishingLateDoesNotOverwriteANewerRefresh() = runTest {
+        val context: Context = mock()
+        whenever(context.getString(any())).thenReturn("default")
+        val initialStarted = CompletableDeferred<Unit>()
+        val initialGate = CompletableDeferred<DataJsonResult<DeliveryMineDto>>()
+        val api = fakeApi { call ->
+            when (call) {
+                1 -> {
+                    initialStarted.complete(Unit)
+                    initialGate.await()
+                }
+                else -> DataJsonResult(
+                    success = true,
+                    code = 200,
+                    data = DeliveryMineDto(published = listOf(publishedOrder(7)), accepted = emptyList())
+                )
+            }
+        }
+        val viewModel = DeliveryMineViewModel(
+            DeliveryRepository(api),
+            DeliveryDisplayMapper(DisplayTextResolver(context))
+        )
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { initialStarted.await() }
+        }
+
+        viewModel.refresh()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { it.summary.published.isNotEmpty() && !it.isLoading } }
+        }
+
+        initialGate.complete(
+            DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
+        )
+        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        assertEquals(listOf("7"), viewModel.state.value.summary.published.map { it.orderId })
+    }
 }

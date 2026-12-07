@@ -80,4 +80,32 @@ class HomeEntryFilterTest {
         assertEquals(listOf(HomeEntryCategory.LIFE), lifeOnly.map { it.category })
         assertEquals(listOf("yellow_page"), lifeOnly[0].entries.map { it.route })
     }
+
+    @Test
+    fun entriesOutsideTheThreeGroupsFormATailSectionInBrowseAndSearch() {
+        val other = HomeEntry("misc", "杂项工具", "其他入口", HomeEntryCategory.ALL)
+        val withOther = entries + other
+
+        val sections = groupHomeEntries(withOther, HomeEntryCategory.ALL, "")
+        assertEquals(
+            listOf(
+                HomeEntryCategory.STUDY,
+                HomeEntryCategory.LIFE,
+                HomeEntryCategory.SOCIAL,
+                HomeEntryCategory.ALL
+            ),
+            sections.map { it.category }
+        )
+        assertEquals(listOf("misc"), sections.last().entries.map { it.route })
+
+        val searched = groupHomeEntries(withOther, HomeEntryCategory.ALL, "杂项")
+        assertEquals(listOf(HomeEntryCategory.ALL), searched.map { it.category })
+        assertEquals(listOf("misc"), searched[0].entries.map { it.route })
+
+        // A group tab never shows the tail section.
+        assertEquals(
+            listOf(HomeEntryCategory.STUDY),
+            groupHomeEntries(withOther, HomeEntryCategory.STUDY, "").map { it.category }
+        )
+    }
 }

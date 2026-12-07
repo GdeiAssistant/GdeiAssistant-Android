@@ -1596,6 +1596,7 @@
     <string name="home_feature_group_study_subtitle">시간표, 성적, 시험 및 도서관</string>
     <string name="home_feature_group_social">캠퍼스 소셜</string>
     <string name="home_feature_group_social_subtitle">토픽, 고백, 비밀게시판 및 포토</string>
+    <string name="home_feature_group_other">기타</string>
     <string name="home_entries_groups_eyebrow">학업 · 생활 서비스 · 캠퍼스 소셜</string>
     <string name="card_v4_eyebrow">잔액 · 내역 · 분실 신고</string>
     <string name="yellow_page_search_placeholder">부서, 캠퍼스 또는 전화번호 검색</string>

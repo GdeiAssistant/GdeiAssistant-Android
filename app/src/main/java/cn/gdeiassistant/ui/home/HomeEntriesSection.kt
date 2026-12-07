@@ -224,7 +224,7 @@ fun HomeEntriesSection(
             val columns = if (maxWidth < 600.dp) 1 else 2
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 sections.forEach { section ->
-                    val groupTitle = stringResource(homeEntryCategoryLabelRes(section.category))
+                    val groupTitle = stringResource(homeEntrySectionTitleRes(section.category))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         LingnanSectionTitle(
                             title = groupTitle,
@@ -271,6 +271,13 @@ private fun homeEntryCategoryLabelRes(category: HomeEntryCategory): Int = when (
     HomeEntryCategory.STUDY -> R.string.home_feature_group_study
     HomeEntryCategory.LIFE -> R.string.home_feature_group_life
     HomeEntryCategory.SOCIAL -> R.string.home_feature_group_social
+}
+
+/** Section headings: the tail section (category ALL) holds entries outside the three groups. */
+@StringRes
+private fun homeEntrySectionTitleRes(category: HomeEntryCategory): Int = when (category) {
+    HomeEntryCategory.ALL -> R.string.home_feature_group_other
+    else -> homeEntryCategoryLabelRes(category)
 }
 
 @Composable
