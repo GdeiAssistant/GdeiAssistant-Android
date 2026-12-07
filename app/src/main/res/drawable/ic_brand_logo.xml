@@ -6,7 +6,7 @@
     android:viewportWidth="1024"
     android:viewportHeight="1024">
     <path
-        android:fillColor="#0E8F6E"
+        android:fillColor="#2E6E50"
         android:pathData="M0,0 H1024 V1024 H0 Z" />
     <group
         android:translateX="512"
@@ -18,7 +18,7 @@
                 android:translateX="-512"
                 android:translateY="-493">
                 <path
-                    android:fillColor="#CFEFE3"
+                    android:fillColor="#E3EDE6"
                     android:pathData="M330,452 L330,612 C330,612 410,686 512,686 C614,686 694,612 694,612 L694,452 L512,540 Z" />
                 <path
                     android:fillColor="#FFFFFF"
@@ -28,16 +28,16 @@
                     android:pathData="M512,262 L812,404 L512,546 L212,404 Z" />
                 <path
                     android:fillColor="#00000000"
-                    android:strokeColor="#F2B33D"
+                    android:strokeColor="#E07A5F"
                     android:strokeWidth="26"
                     android:strokeLineCap="round"
                     android:strokeLineJoin="round"
                     android:pathData="M512,404 L752,450 L752,610" />
                 <path
-                    android:fillColor="#F2B33D"
+                    android:fillColor="#E07A5F"
                     android:pathData="M486,404 a26,26 0 1,1 52,0 a26,26 0 1,1 -52,0" />
                 <path
-                    android:fillColor="#F2B33D"
+                    android:fillColor="#E07A5F"
                     android:pathData="M724,600 h56 l12,92 a40,40 0 0,1 -40,32 a40,40 0 0,1 -40,-32 z" />
             </group>
         </group>
