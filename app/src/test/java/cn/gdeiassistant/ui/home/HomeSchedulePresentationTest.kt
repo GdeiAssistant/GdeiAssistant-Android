@@ -9,10 +9,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.Locale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeSchedulePresentationTest {
 
     private val copy = TodayHeadlineCopy(
@@ -465,5 +469,18 @@ class HomeSchedulePresentationTest {
         assertEquals("14:30", courseStartClockText(periodFive, seedSectionTimes()))
         assertNull(courseStartClockText(periodEleven, seedSectionTimes()))
         assertNull(courseStartClockText(periodFive, null))
+    }
+
+    @Test
+    fun awaitCourseEndWakesAfterTheCourseEndsOrTheDateChanges() = runTest {
+        val start = ZonedDateTime.of(2026, 12, 7, 9, 30, 0, 0, CampusZone)
+        val clock = { start.plusNanos(currentTime * 1_000_000) }
+
+        val woke = awaitCourseEnd(start.toLocalDate(), LocalTime.of(10, 0), now = clock)
+        assertEquals(true, !woke.toLocalTime().isBefore(LocalTime.of(10, 0)))
+        assertEquals(start.toLocalDate(), woke.toLocalDate())
+
+        val nextDay = { start.plusDays(1) }
+        assertEquals(start.plusDays(1), awaitCourseEnd(start.toLocalDate(), LocalTime.of(23, 0), now = nextDay))
     }
 }

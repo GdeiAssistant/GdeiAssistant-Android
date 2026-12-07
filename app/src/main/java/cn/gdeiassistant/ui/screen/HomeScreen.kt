@@ -81,8 +81,8 @@ import cn.gdeiassistant.ui.home.HomeGreetingCopy
 import cn.gdeiassistant.ui.home.HomeUiState
 import cn.gdeiassistant.ui.home.HomeViewModel
 import cn.gdeiassistant.ui.home.NextTodayClassSelection
+import cn.gdeiassistant.ui.home.awaitCourseEnd
 import cn.gdeiassistant.ui.home.campusNow
-import cn.gdeiassistant.ui.home.delayMillisUntilCourseEnd
 import cn.gdeiassistant.ui.home.formatSectionClockTime
 import cn.gdeiassistant.ui.home.greetingPeriodForHour
 import cn.gdeiassistant.ui.home.homeCourseMeta
@@ -100,7 +100,6 @@ import cn.gdeiassistant.ui.theme.withTabularNumbers
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 private val CommonServiceTileShape = RoundedCornerShape(14.dp)
 
@@ -171,20 +170,9 @@ fun HomeScreen(navController: NavController) {
     LaunchedEffect(isHomeVisible, today, nextReevaluationTime) {
         val targetEndTime = nextReevaluationTime ?: return@LaunchedEffect
         if (!isHomeVisible) return@LaunchedEffect
-        while (true) {
-            val currentNow = campusNow()
-            if (currentNow.toLocalDate() != today || !targetEndTime.isAfter(currentNow.toLocalTime())) {
-                now = currentNow
-                viewModel.onCourseEndTimerFired(currentNow.toLocalDate())
-                break
-            }
-            val delayMs = delayMillisUntilCourseEnd(
-                now = currentNow,
-                courseDate = today,
-                courseEndTime = targetEndTime
-            )
-            delay(delayMs.coerceAtLeast(1L) + 50L)
-        }
+        val wokeAt = awaitCourseEnd(courseDate = today, courseEndTime = targetEndTime)
+        now = wokeAt
+        viewModel.onCourseEndTimerFired(wokeAt.toLocalDate())
     }
 
     var query by rememberSaveable { mutableStateOf("") }

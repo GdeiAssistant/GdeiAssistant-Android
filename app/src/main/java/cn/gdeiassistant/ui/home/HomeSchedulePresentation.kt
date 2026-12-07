@@ -12,6 +12,7 @@ import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
  * Home-only presentation copy and pure formatting helpers.
@@ -212,6 +213,30 @@ fun delayMillisUntilCourseEnd(
 ): Long {
     val target = courseDate.atTime(courseEndTime).atZone(now.zone)
     return Duration.between(now, target).toMillis().coerceAtLeast(0L)
+}
+
+/**
+ * Suspends until [courseEndTime] on [courseDate] has passed or the campus date has changed,
+ * then returns the campus time at which it woke. Shared by every screen that re-evaluates at
+ * the next course end; cancel the calling coroutine to stop waiting.
+ */
+suspend fun awaitCourseEnd(
+    courseDate: LocalDate,
+    courseEndTime: LocalTime,
+    now: () -> ZonedDateTime = { campusNow() }
+): ZonedDateTime {
+    while (true) {
+        val currentNow = now()
+        if (currentNow.toLocalDate() != courseDate || !courseEndTime.isAfter(currentNow.toLocalTime())) {
+            return currentNow
+        }
+        val delayMs = delayMillisUntilCourseEnd(
+            now = currentNow,
+            courseDate = courseDate,
+            courseEndTime = courseEndTime
+        )
+        delay(delayMs.coerceAtLeast(1L) + 50L)
+    }
 }
 
 /** Localized templates for the v4 one-line greeting ("早上好，林知远。今日有 2 节课。"). */

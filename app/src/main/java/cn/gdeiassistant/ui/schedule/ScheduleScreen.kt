@@ -98,9 +98,9 @@ import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.home.NextTodayClassSelection
+import cn.gdeiassistant.ui.home.awaitCourseEnd
 import cn.gdeiassistant.ui.home.campusNow
 import cn.gdeiassistant.ui.home.courseStartClockText
-import cn.gdeiassistant.ui.home.delayMillisUntilCourseEnd
 import cn.gdeiassistant.ui.home.selectNextTodayClass
 import cn.gdeiassistant.ui.schedule.presentation.EmptyDayKind
 import cn.gdeiassistant.ui.schedule.presentation.emptyDayKind
@@ -115,7 +115,6 @@ import cn.gdeiassistant.ui.theme.withTabularNumbers
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val DayChipShape = RoundedCornerShape(12.dp)
@@ -247,19 +246,7 @@ private fun ScheduleContent(
     LaunchedEffect(isScreenVisible, today, nextReevaluationTime) {
         val targetEndTime = nextReevaluationTime ?: return@LaunchedEffect
         if (!isScreenVisible) return@LaunchedEffect
-        while (true) {
-            val currentNow = campusNow()
-            if (currentNow.toLocalDate() != today || !targetEndTime.isAfter(currentNow.toLocalTime())) {
-                now = currentNow
-                break
-            }
-            val delayMs = delayMillisUntilCourseEnd(
-                now = currentNow,
-                courseDate = today,
-                courseEndTime = targetEndTime
-            )
-            delay(delayMs.coerceAtLeast(1L) + 50L)
-        }
+        now = awaitCourseEnd(courseDate = today, courseEndTime = targetEndTime)
     }
     val weekSubtitle = stringResource(
         R.string.schedule_week_header_subtitle,

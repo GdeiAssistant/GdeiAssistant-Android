@@ -238,4 +238,60 @@ class LibraryViewModelTest {
         }
         assertEquals(null, state.searchError)
     }
+
+    private fun searchResponse(title: String, sumPage: Int) = DataJsonResult(
+        success = true,
+        code = 200,
+        data = CollectionSearchResponseDto(
+            sumPage = sumPage,
+            collectionList = listOf(
+                CollectionItemDto(
+                    bookname = title,
+                    author = "Author",
+                    publishingHouse = "Press",
+                    detailURL = "https://lib.example.edu/item"
+                )
+            )
+        )
+    )
+
+    @Test
+    fun lateRefreshResponseDoesNotOverwriteNewerSearch() = runTest {
+        val refreshAStarted = CompletableDeferred<Unit>()
+        val refreshAGate = CompletableDeferred<DataJsonResult<CollectionSearchResponseDto>>()
+        val repository = LibraryRepository(
+            context = context,
+            libraryApi = fakeLibraryApi { keyword, _ ->
+                if (keyword == "A") {
+                    refreshAStarted.complete(Unit)
+                    // The refresh request is not cancelled by a later search, so its
+                    // response really arrives after the newer one.
+                    refreshAGate.await()
+                } else {
+                    searchResponse("Book B", sumPage = 2)
+                }
+            }
+        )
+        val viewModel = LibraryViewModel(repository, context)
+
+        viewModel.updateSearchKeyword("A")
+        viewModel.refresh()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { refreshAStarted.await() }
+        }
+
+        viewModel.updateSearchKeyword("B")
+        viewModel.search()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() } }
+        }
+
+        refreshAGate.complete(searchResponse("Book A", sumPage = 5))
+        val state = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isRefreshing } }
+        }
+        assertFalse(state.isSearching)
+        assertEquals(listOf("Book B"), state.searchResults.map { it.title })
+        assertEquals(2, state.totalPages)
+    }
 }
