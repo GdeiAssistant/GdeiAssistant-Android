@@ -52,11 +52,15 @@ class DeliveryViewModelRefreshTest {
         state = DeliveryOrderState.PENDING.remoteValue
     )
 
-    private fun fakeApi(onGetMine: suspend (call: Int) -> DataJsonResult<DeliveryMineDto>): DeliveryApi {
+    private fun fakeApi(
+        onGetOrders: (call: Int) -> List<DeliveryOrderDto> = { emptyList() },
+        onGetMine: suspend (call: Int) -> DataJsonResult<DeliveryMineDto>
+    ): DeliveryApi {
         val calls = AtomicInteger(0)
+        val orderCalls = AtomicInteger(0)
         return object : DeliveryApi {
             override suspend fun getOrders(start: Int, size: Int): DataJsonResult<List<DeliveryOrderDto>> =
-                DataJsonResult(success = true, code = 200, data = emptyList())
+                DataJsonResult(success = true, code = 200, data = onGetOrders(orderCalls.incrementAndGet()))
 
             override suspend fun getMine(): DataJsonResult<DeliveryMineDto> = onGetMine(calls.incrementAndGet())
 
@@ -79,7 +83,8 @@ class DeliveryViewModelRefreshTest {
         whenever(context.getString(any())).thenReturn("default")
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<DataJsonResult<DeliveryMineDto>>()
-        val api = fakeApi { call ->
+        // The hall list follows the same calls: only the newest refresh sees order 7.
+        val api = fakeApi(onGetOrders = { call -> if (call >= 3) listOf(publishedOrder(7)) else emptyList() }) { call ->
             when (call) {
                 1 -> DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
                 // Manual refresh started before publishing: it read the list without the new order.
@@ -119,6 +124,7 @@ class DeliveryViewModelRefreshTest {
         )
         withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
         assertEquals(listOf("7"), viewModel.state.value.mine.published.map { it.orderId })
+        assertEquals(listOf("7"), viewModel.state.value.orders.map { it.orderId })
     }
 
     @Test
