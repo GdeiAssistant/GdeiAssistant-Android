@@ -1,33 +1,37 @@
 package cn.gdeiassistant.ui.datacenter
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,55 +39,110 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.YellowPageEntry
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SelectionPill
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanInfoRow
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
-import androidx.core.net.toUri
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 @Composable
 fun YellowPageScreen(navController: NavHostController) {
     val viewModel: YellowPageViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId } ?: state.categories.firstOrNull()
-    val entries = selectedCategory?.items.orEmpty()
+    val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId }
+        ?: state.categories.firstOrNull()
+    val hasSearchQuery = state.searchQuery.isNotBlank()
+    val entries = filterYellowPageEntries(
+        categories = state.categories,
+        selectedCategoryId = state.selectedCategoryId,
+        query = state.searchQuery
+    )
 
     LazyScreen(
-        title = stringResource(R.string.yellow_page_title),
+        title = "",
         onBack = navController::popBackStack,
         actions = {
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.yellow_page_refresh)
+                    contentDescription = stringResource(R.string.yellow_page_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-        }
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            YellowPageOverviewCard(
-                categoryCount = state.categories.size,
-                entryCount = entries.size
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.yellow_page_subtitle_short),
+                title = stringResource(R.string.yellow_page_title)
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::updateSearchQuery,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.yellow_page_search_placeholder),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                trailingIcon = {
+                    if (hasSearchQuery) {
+                        IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.yellow_page_search_clear),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = lingnanTextFieldColors()
             )
         }
         if (state.categories.isNotEmpty()) {
             item {
                 CategoryRow(
                     names = state.categories.map { it.name },
-                    selectedName = selectedCategory?.name,
+                    selectedName = if (hasSearchQuery) null else selectedCategory?.name,
                     onSelect = { label ->
                         state.categories.firstOrNull { it.name == label }?.let { category ->
                             viewModel.selectCategory(category.id)
@@ -91,6 +150,13 @@ fun YellowPageScreen(navController: NavHostController) {
                     }
                 )
             }
+        }
+        item {
+            Text(
+                text = "${stringResource(R.string.yellow_page_metric_categories)} ${state.categories.size} · ${stringResource(R.string.yellow_page_metric_entries)} ${entries.size}",
+                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (!state.error.isNullOrBlank()) {
             item {
@@ -108,19 +174,23 @@ fun YellowPageScreen(navController: NavHostController) {
             ) { (isLoading, isEmpty, noCategory) ->
                 when {
                     isLoading && noCategory -> {
-                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(220.dp),
+                                    .height(180.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                androidx.compose.material3.CircularProgressIndicator()
+                                CircularProgressIndicator()
                             }
                         }
                     }
                     isEmpty -> {
-                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -128,17 +198,27 @@ fun YellowPageScreen(navController: NavHostController) {
                             ) {
                                 EmptyState(
                                     icon = Icons.Rounded.PhoneAndroid,
-                                    category = EmptyCategory.Life,
-                                    message = stringResource(R.string.yellow_page_empty),
+                                    category = if (hasSearchQuery) EmptyCategory.NoResults else EmptyCategory.Life,
+                                    message = stringResource(
+                                        if (hasSearchQuery) R.string.yellow_page_search_empty else R.string.yellow_page_empty
+                                    ),
                                     modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            if (hasSearchQuery) {
+                                GhostButton(
+                                    text = stringResource(R.string.yellow_page_search_clear),
+                                    onClick = { viewModel.updateSearchQuery("") },
+                                    borderColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
                     }
                     else -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             entries.forEach { entry ->
-                                YellowPageEntryCard(
+                                YellowPageEntryRow(
                                     entry = entry,
                                     onClick = {
                                         navController.currentBackStackEntry
@@ -157,81 +237,46 @@ fun YellowPageScreen(navController: NavHostController) {
 }
 
 @Composable
-private fun YellowPageOverviewCard(
-    categoryCount: Int,
-    entryCount: Int
-) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            YellowPageMetric(
-                label = stringResource(R.string.yellow_page_metric_categories),
-                value = categoryCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            YellowPageMetric(
-                label = stringResource(R.string.yellow_page_metric_entries),
-                value = entryCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
 private fun CategoryRow(
     names: List<String>,
     selectedName: String?,
     onSelect: (String) -> Unit
 ) {
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         names.forEach { name ->
-            SelectionPill(
+            LingnanPillChip(
                 text = name,
                 selected = name == selectedName,
-                onClick = { onSelect(name) }
+                onClick = { onSelect(name) },
+                surfaceUnselected = true
             )
         }
     }
 }
 
 @Composable
-private fun YellowPageEntryCard(
+private fun YellowPageEntryRow(
     entry: YellowPageEntry,
     onClick: () -> Unit
 ) {
-    SectionCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text = entry.section,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = entry.campus.ifBlank { stringResource(R.string.yellow_page_unknown_campus) },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            YellowPageMetric(
-                label = stringResource(R.string.yellow_page_major_phone_label),
-                value = entry.majorPhone.ifBlank { "—" },
-                modifier = Modifier.weight(1f)
-            )
-            YellowPageMetric(
-                label = stringResource(R.string.yellow_page_minor_phone_label),
-                value = entry.minorPhone.ifBlank { "—" },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
+    val campusText = entry.campus.ifBlank { stringResource(R.string.yellow_page_unknown_campus) }
+    val phoneText = listOf(entry.majorPhone, entry.minorPhone)
+        .filter { it.isNotBlank() }
+        .joinToString(" / ")
+        .ifBlank { "—" }
+
+    HairlineListRow(
+        title = entry.section,
+        subtitle = "$campusText · $phoneText",
+        showChevron = true,
+        showBottomDivider = true,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -240,185 +285,182 @@ fun YellowPageDetailScreen(navController: NavHostController) {
     val entry = navController.previousBackStackEntry
         ?.savedStateHandle
         ?.get<YellowPageEntry>(Routes.YELLOW_PAGE_ENTRY)
+    val unknownCampus = stringResource(R.string.yellow_page_unknown_campus)
 
     LazyScreen(
-        title = stringResource(R.string.yellow_page_detail_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         if (entry == null) {
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    ) {
-                        EmptyState(
-                            icon = Icons.Rounded.PhoneAndroid,
-                            category = EmptyCategory.LoadError,
-                            message = stringResource(R.string.yellow_page_detail_missing),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                LingnanPageHeader(title = stringResource(R.string.yellow_page_detail_title))
+            }
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.PhoneAndroid,
+                        category = EmptyCategory.LoadError,
+                        message = stringResource(R.string.yellow_page_detail_missing),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
             return@LazyScreen
         }
 
+        val campusLabel = entry.campus.ifBlank { unknownCampus }
+
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                BadgePill(text = entry.campus.ifBlank { stringResource(R.string.yellow_page_unknown_campus) })
-                Spacer(modifier = Modifier.height(16.dp))
+            LingnanPageHeader(
+                subtitle = campusLabel,
+                title = entry.section
+            )
+        }
+        item {
+            SurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+            ) {
                 Text(
-                    text = entry.section,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(R.string.yellow_page_major_phone_label),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    YellowPageMetric(
-                        label = stringResource(R.string.yellow_page_major_phone_label),
-                        value = entry.majorPhone.ifBlank { "—" },
-                        modifier = Modifier.weight(1f)
-                    )
-                    YellowPageMetric(
-                        label = stringResource(R.string.yellow_page_minor_phone_label),
-                        value = entry.minorPhone.ifBlank { "—" },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = entry.majorPhone.ifBlank { "—" },
+                    style = LingnanTypography.cardTitle,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${stringResource(R.string.yellow_page_minor_phone_label)} · ${entry.minorPhone.ifBlank { "—" }}",
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         item {
-            YellowPageActionCard(
+            YellowPageActionSection(
                 entry = entry,
                 context = context
             )
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.yellow_page_detail_info_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+            Column(modifier = Modifier.fillMaxWidth()) {
+                LingnanSectionTitle(title = stringResource(R.string.yellow_page_detail_info_title))
+                Spacer(modifier = Modifier.height(4.dp))
+                LingnanInfoRow(stringResource(R.string.yellow_page_section_label), entry.section)
+                LingnanInfoRow(stringResource(R.string.yellow_page_campus_label), campusLabel)
+                LingnanInfoRow(
+                    stringResource(R.string.yellow_page_address_label),
+                    entry.address.ifBlank { stringResource(R.string.yellow_page_unknown_address) }
                 )
-                Spacer(modifier = Modifier.height(14.dp))
-                YellowPageDetailRow(stringResource(R.string.yellow_page_section_label), entry.section)
-                YellowPageDetailRow(stringResource(R.string.yellow_page_campus_label), entry.campus.ifBlank { stringResource(R.string.yellow_page_unknown_campus) })
-                YellowPageDetailRow(stringResource(R.string.yellow_page_address_label), entry.address.ifBlank { stringResource(R.string.yellow_page_unknown_address) })
-                YellowPageDetailRow(stringResource(R.string.yellow_page_email_label), entry.email.ifBlank { "—" })
-                YellowPageDetailRow(
-                    stringResource(R.string.yellow_page_website_label),
-                    entry.website.ifBlank { "—" },
-                    showSpacer = false
-                )
+                LingnanInfoRow(stringResource(R.string.yellow_page_email_label), entry.email.ifBlank { "—" })
+                LingnanInfoRow(stringResource(R.string.yellow_page_website_label), entry.website.ifBlank { "—" })
             }
         }
     }
 }
 
 @Composable
-private fun YellowPageActionCard(
+private fun YellowPageActionSection(
     entry: YellowPageEntry,
     context: Context
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.yellow_page_action_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val primaryPhone = entry.majorPhone.ifBlank { entry.minorPhone }
+    val copySuccessMessage = stringResource(R.string.yellow_page_copy_success)
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.yellow_page_action_title))
+        if (primaryPhone.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TintButton(
+                    text = stringResource(R.string.yellow_page_call_action),
+                    icon = Icons.Rounded.PhoneAndroid,
+                    onClick = {
+                        launchIntent(
+                            context = context,
+                            intent = Intent(Intent.ACTION_DIAL, "tel:${sanitizePhone(primaryPhone)}".toUri())
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                GhostButton(
+                    text = stringResource(R.string.yellow_page_copy_action),
+                    icon = Icons.Rounded.ContentCopy,
+                    onClick = {
+                        copyPhoneToClipboard(
+                            context = context,
+                            label = entry.section,
+                            phone = primaryPhone,
+                            successMessage = copySuccessMessage
+                        )
+                    },
+                    borderColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             if (entry.majorPhone.isNotBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TintButton(
-                        text = stringResource(R.string.yellow_page_call_action),
-                        icon = Icons.Rounded.PhoneAndroid,
-                        onClick = {
-                            launchIntent(
-                                context = context,
-                                intent = Intent(Intent.ACTION_DIAL, "tel:${sanitizePhone(entry.majorPhone)}".toUri())
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                GhostButton(
+                    text = stringResource(R.string.yellow_page_sms_action),
+                    icon = Icons.Rounded.Sms,
+                    onClick = {
+                        launchIntent(
+                            context = context,
+                            intent = Intent(Intent.ACTION_SENDTO, "smsto:${sanitizePhone(entry.majorPhone)}".toUri())
+                        )
+                    },
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        if (entry.email.isNotBlank() || entry.website.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (entry.email.isNotBlank()) {
                     GhostButton(
-                        text = stringResource(R.string.yellow_page_sms_action),
-                        icon = Icons.Rounded.Sms,
+                        text = stringResource(R.string.yellow_page_email_action),
+                        icon = Icons.Rounded.Mail,
                         onClick = {
                             launchIntent(
                                 context = context,
-                                intent = Intent(Intent.ACTION_SENDTO, "smsto:${sanitizePhone(entry.majorPhone)}".toUri())
+                                intent = Intent(Intent.ACTION_SENDTO, "mailto:${entry.email}".toUri())
                             )
                         },
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-            if (entry.email.isNotBlank() || entry.website.isNotBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (entry.email.isNotBlank()) {
-                        TintButton(
-                            text = stringResource(R.string.yellow_page_email_action),
-                            icon = Icons.Rounded.Mail,
-                            onClick = {
-                                launchIntent(
-                                    context = context,
-                                    intent = Intent(Intent.ACTION_SENDTO, "mailto:${entry.email}".toUri())
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                    if (entry.website.isNotBlank()) {
-                        GhostButton(
-                            text = stringResource(R.string.yellow_page_website_action),
-                            icon = Icons.Rounded.Language,
-                            onClick = {
-                                launchIntent(
-                                    context = context,
-                                    intent = Intent(Intent.ACTION_VIEW, normalizeWebsite(entry.website).toUri())
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                if (entry.website.isNotBlank()) {
+                    GhostButton(
+                        text = stringResource(R.string.yellow_page_website_action),
+                        icon = Icons.Rounded.Language,
+                        onClick = {
+                            launchIntent(
+                                context = context,
+                                intent = Intent(Intent.ACTION_VIEW, normalizeWebsite(entry.website).toUri())
+                            )
+                        },
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun YellowPageMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
-}
-
-@Composable
-private fun YellowPageDetailRow(
-    label: String,
-    value: String,
-    showSpacer: Boolean = true
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-    if (showSpacer) {
-        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -432,6 +474,19 @@ private fun normalizeWebsite(value: String): String {
         trimmed
     } else {
         "https://$trimmed"
+    }
+}
+
+private fun copyPhoneToClipboard(
+    context: Context,
+    label: String,
+    phone: String,
+    successMessage: String
+) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    if (clipboard != null) {
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, phone))
+        Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
     }
 }
 

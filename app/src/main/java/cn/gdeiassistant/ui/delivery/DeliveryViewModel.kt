@@ -15,6 +15,7 @@ import cn.gdeiassistant.model.DeliveryOrderState
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,6 +30,10 @@ enum class DeliveryFilter {
     ALL, PENDING, DELIVERING, COMPLETED
 }
 
+enum class DeliveryHallTab {
+    HALL, PUBLISHED, ACCEPTED
+}
+
 enum class DeliveryMineTab {
     PUBLISHED, ACCEPTED
 }
@@ -36,9 +41,21 @@ enum class DeliveryMineTab {
 data class DeliveryUiState(
     val orders: List<DeliveryOrder> = emptyList(),
     val mine: DeliveryMineSummary = DeliveryMineSummary(emptyList(), emptyList()),
+    val selectedTab: DeliveryHallTab = DeliveryHallTab.HALL,
+    val selectedFilter: DeliveryFilter = DeliveryFilter.ALL,
     val isLoading: Boolean = true,
     val error: String? = null
-)
+) {
+    val visibleOrders: List<DeliveryOrder>
+        get() {
+            val base = when (selectedTab) {
+                DeliveryHallTab.HALL -> orders
+                DeliveryHallTab.PUBLISHED -> mine.published
+                DeliveryHallTab.ACCEPTED -> mine.accepted
+            }
+            return base.filterBy(selectedFilter)
+        }
+}
 
 data class DeliveryDetailUiState(
     val detail: DeliveryOrderDetail? = null,
@@ -71,6 +88,7 @@ data class DeliveryPublishUiState(
 sealed interface DeliveryEvent {
     data class ShowMessage(val message: String) : DeliveryEvent
     data object Published : DeliveryEvent
+    data object OrderUpdated : DeliveryEvent
 }
 
 private fun List<DeliveryOrder>.filterBy(filter: DeliveryFilter): List<DeliveryOrder> {
@@ -91,15 +109,31 @@ class DeliveryViewModel @Inject constructor(
     private val _state = MutableStateFlow(DeliveryUiState())
     val state: StateFlow<DeliveryUiState> = _state.asStateFlow()
 
+    // Must be declared before init: init calls refresh(), and later initializers would reset these.
+    private var refreshJob: Job? = null
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
 
+    fun selectTab(tab: DeliveryHallTab) {
+        _state.update { it.copy(selectedTab = tab) }
+    }
+
+    fun selectFilter(filter: DeliveryFilter) {
+        _state.update { it.copy(selectedFilter = filter) }
+    }
+
+    /** Latest refresh wins: an earlier request that finishes later never overwrites newer data. */
     fun refresh() {
-        viewModelScope.launch {
+        val generation = ++refreshGeneration
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             deliveryRepository.getCombined()
                 .onSuccess { (orders, mine) ->
+                    if (generation != refreshGeneration) return@onSuccess
                     _state.update {
                         it.copy(
                             orders = displayMapper.applyOrderDefaults(orders),
@@ -110,6 +144,7 @@ class DeliveryViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (generation != refreshGeneration) return@onFailure
                     _state.update { it.copy(orders = emptyList(), isLoading = false, error = error.message) }
                 }
         }
@@ -160,6 +195,7 @@ class DeliveryDetailViewModel @Inject constructor(
             deliveryRepository.acceptOrder(orderId)
                 .onSuccess {
                     _events.emit(DeliveryEvent.ShowMessage(context.getString(R.string.delivery_result_accept)))
+                    _events.emit(DeliveryEvent.OrderUpdated)
                     refresh()
                 }
                 .onFailure { error ->
@@ -175,6 +211,7 @@ class DeliveryDetailViewModel @Inject constructor(
             deliveryRepository.finishTrade(tradeId)
                 .onSuccess {
                     _events.emit(DeliveryEvent.ShowMessage(context.getString(R.string.delivery_result_finish)))
+                    _events.emit(DeliveryEvent.OrderUpdated)
                     refresh()
                 }
                 .onFailure { error ->
@@ -194,6 +231,9 @@ class DeliveryMineViewModel @Inject constructor(
     private val _state = MutableStateFlow(DeliveryMineUiState())
     val state: StateFlow<DeliveryMineUiState> = _state.asStateFlow()
 
+    private var refreshJob: Job? = null
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
@@ -206,14 +246,19 @@ class DeliveryMineViewModel @Inject constructor(
         _state.update { it.copy(selectedFilter = filter) }
     }
 
+    /** Latest refresh wins: an earlier request that finishes later never overwrites newer data. */
     fun refresh() {
-        viewModelScope.launch {
+        val generation = ++refreshGeneration
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             deliveryRepository.getMine()
                 .onSuccess { summary ->
+                    if (generation != refreshGeneration) return@onSuccess
                     _state.update { it.copy(summary = displayMapper.applyMineSummaryDefaults(summary), isLoading = false, error = null) }
                 }
                 .onFailure { error ->
+                    if (generation != refreshGeneration) return@onFailure
                     _state.update { it.copy(summary = DeliveryMineSummary(emptyList(), emptyList()), isLoading = false, error = error.message) }
                 }
         }

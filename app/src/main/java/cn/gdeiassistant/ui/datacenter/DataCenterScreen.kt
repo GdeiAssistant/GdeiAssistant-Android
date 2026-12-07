@@ -1,59 +1,71 @@
 package cn.gdeiassistant.ui.datacenter
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanIconBadge
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 @Composable
 fun DataCenterScreen(navController: NavHostController) {
     LazyScreen(
-        title = stringResource(R.string.data_center_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DataCenterMetric(
-                        label = stringResource(R.string.data_center_metric_tools),
-                        value = "2",
-                        modifier = Modifier.weight(1f)
-                    )
-                    DataCenterMetric(
-                        label = stringResource(R.string.data_center_metric_scope),
-                        value = stringResource(R.string.data_center_metric_scope_value),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.feature_data_center_subtitle),
+                title = stringResource(R.string.data_center_title)
+            )
+        }
+        item {
+            SurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.data_center_metric_tools),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "2",
+                    style = LingnanTypography.keyNumber,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${stringResource(R.string.data_center_metric_scope)} · ${stringResource(R.string.data_center_metric_scope_value)}",
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         item {
@@ -62,7 +74,8 @@ fun DataCenterScreen(navController: NavHostController) {
                     title = stringResource(R.string.electricity_title),
                     subtitle = stringResource(R.string.electricity_subtitle_short),
                     icon = Icons.Rounded.Bolt,
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    iconContainer = MaterialTheme.colorScheme.errorContainer,
+                    iconTint = MaterialTheme.extendedColors.warmAccent,
                     modifier = Modifier.weight(1f),
                     onClick = { navController.navigate(Routes.ELECTRICITY_FEES) }
                 )
@@ -70,7 +83,8 @@ fun DataCenterScreen(navController: NavHostController) {
                     title = stringResource(R.string.yellow_page_title),
                     subtitle = stringResource(R.string.yellow_page_subtitle_short),
                     icon = Icons.Rounded.PhoneAndroid,
-                    tint = MaterialTheme.colorScheme.primary,
+                    iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                     onClick = { navController.navigate(Routes.YELLOW_PAGE) }
                 )
@@ -84,51 +98,39 @@ private fun ToolEntryCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    tint: Color,
+    iconContainer: Color,
+    iconTint: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
+    SurfaceCard(
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.14f)),
-        onClick = onClick
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.xl)) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(tint.copy(alpha = 0.12f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint
-                )
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        LingnanIconBadge(
+            icon = icon,
+            contentDescription = null,
+            size = 38.dp,
+            iconSize = 20.dp,
+            containerColor = iconContainer,
+            contentColor = iconTint
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
-}
-
-@Composable
-private fun DataCenterMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
 }

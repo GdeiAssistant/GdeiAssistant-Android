@@ -101,6 +101,7 @@ object Routes {
     const val EXPRESS_REFRESH_FLAG = "express_refresh_flag"
     const val SECRET_REFRESH_FLAG = "secret_refresh_flag"
     const val DATING_REFRESH_FLAG = "dating_refresh_flag"
+    const val DELIVERY_REFRESH_FLAG = "delivery_refresh_flag"
     const val PROFILE_AVATAR_REFRESH_FLAG = "profile_avatar_refresh_flag"
     const val YELLOW_PAGE_ENTRY = "yellow_page_entry"
 

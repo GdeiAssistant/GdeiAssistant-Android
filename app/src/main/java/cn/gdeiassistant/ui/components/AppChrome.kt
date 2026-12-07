@@ -230,6 +230,7 @@ fun LazyScreen(
     primaryGlow: Color = Color.Unspecified,
     secondaryGlow: Color = Color.Unspecified,
     actions: @Composable RowScope.() -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     showLoadingPlaceholder: Boolean = false,
     titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
@@ -249,7 +250,8 @@ fun LazyScreen(
                 scrollBehavior = scrollBehavior,
                 titleStyle = titleStyle
             )
-        }
+        },
+        floatingActionButton = floatingActionButton
     ) { innerPadding ->
         if (showLoadingPlaceholder) {
             ShimmerScreen(
