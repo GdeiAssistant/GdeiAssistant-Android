@@ -3,6 +3,7 @@ package cn.gdeiassistant.data
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.InteractionMessage
+import cn.gdeiassistant.model.MessageUnreadCounts
 import cn.gdeiassistant.network.api.MessageApi
 import cn.gdeiassistant.network.safeApiCall
 import cn.gdeiassistant.network.safeJsonResultCall
@@ -45,6 +46,16 @@ class MessagesRepository @Inject constructor(
     suspend fun getUnreadCount(): Result<Int> = withContext(Dispatchers.IO) {
         safeApiCall { messageApi.getUnreadCount() }
             .map { (it ?: 0).coerceAtLeast(0) }
+    }
+
+    suspend fun getCategoryUnreadCounts(): Result<MessageUnreadCounts> = withContext(Dispatchers.IO) {
+        safeApiCall { messageApi.getCategoryUnreadCounts() }
+            .map { dto ->
+                MessageUnreadCounts(
+                    interaction = (dto?.interaction ?: 0).coerceAtLeast(0),
+                    service = (dto?.service ?: 0).coerceAtLeast(0)
+                )
+            }
     }
 
     suspend fun markMessageRead(id: String): Result<Unit> = withContext(Dispatchers.IO) {

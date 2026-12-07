@@ -229,6 +229,19 @@ object MockInfoProvider {
     fun mockMessageUnread(request: Request): String =
         MockUtils.successDataJson(mockInteractionRecords(request.requestLocale()).count { !it.isRead })
 
+    fun mockMessageCategoryUnread(request: Request): String {
+        val locale = request.requestLocale()
+        return MockUtils.successDataJson(
+            linkedMapOf(
+                "interaction" to mockInteractionRecords(locale).count { !it.isRead },
+                "service" to 1
+            )
+        )
+    }
+
+    fun mockAnnouncementUnread(request: Request): String =
+        MockUtils.successDataJson(2)
+
     fun mockMessageRead(request: Request): String {
         val locale = request.requestLocale()
         val messageId = request.itemIdFromPath().orEmpty()

@@ -21,7 +21,11 @@ data class TodayScheduleSnapshot(
     val courses: List<Schedule>,
     val week: Int,
     /** Beijing Monday of the week that was current when this snapshot was fetched. */
-    val weekMonday: LocalDate? = null
+    val weekMonday: LocalDate? = null,
+    /** Beijing calendar date for which [courses] were selected. */
+    val date: LocalDate? = null,
+    /** Full timetable response from the server, used to re-select courses on a same-week date change. */
+    val rawSchedule: ScheduleQueryResult? = null
 )
 
 @Singleton
@@ -48,15 +52,22 @@ class ScheduleRepository @Inject constructor(
         loadSchedule(null).fold(
             onSuccess = { result ->
                 val clock = Clock.system(CampusZone)
+                val todayDate = LocalDate.now(clock)
                 val week = result?.week?.takeIf { it > 0 }
-                val today = selectTodaySchedule(result, clock)
+                val today = selectScheduleForDate(result, todayDate)
                 if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    val weekMonday = LocalDate.now(clock)
+                    val weekMonday = todayDate
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                     Result.success(
-                        TodayScheduleSnapshot(courses = today, week = week, weekMonday = weekMonday)
+                        TodayScheduleSnapshot(
+                            courses = today,
+                            week = week,
+                            weekMonday = weekMonday,
+                            date = todayDate,
+                            rawSchedule = result
+                        )
                     )
                 }
             },

@@ -20,7 +20,7 @@
     <string name="login_button">ログイン</string>
     <string name="login_loading">ログイン中…</string>
     <string name="login_error_empty">学籍番号とパスワードを入力してください</string>
-    <string name="login_subtitle">キャンパスアカウントでログイン</string>
+    <string name="login_subtitle">キャンパス · 時間割 · 成績 · 生活</string>
     <string name="login_mock_title">ローカルデモデータ</string>
     <string name="login_mock_enabled_subtitle">現在のログインはローカルのデモデータを使用します</string>
     <string name="login_mock_disabled_subtitle">オフにすると現在のサービス環境を使用します</string>
@@ -76,7 +76,7 @@
     <string name="home_today_schedule_title">今日の時間割</string>
     <string name="home_today_schedule_empty_summary">今日は授業なし、ゆっくり休んでください</string>
     <string name="home_today_schedule_count">全 %1$d コマ</string>
-    <string name="home_today_schedule_empty_title">今日は授業がありません</string>
+    <string name="home_today_schedule_empty_title">本日は授業がありません</string>
     <string name="home_today_schedule_empty_body">リラックスしましょう</string>
     <string name="home_week_label">第 %1$d 週</string>
     <string name="home_week_ruler_description">第 %1$d 週（全 %2$d 週）</string>
@@ -88,7 +88,7 @@
     <string name="home_today_section_title">今日</string>
     <string name="home_section_unit">限</string>
     <string name="home_room_fallback">教室</string>
-    <string name="home_today_first_class">今日の1限</string>
+    <string name="home_today_first_class">今日の最初の授業</string>
     <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">時間割を見る</string>
     <string name="home_stats_course_count">今日 %1$d コマ</string>
@@ -1525,4 +1525,48 @@
     <string name="graduate_exam_unavailable">未登録</string>
     <string name="profile_options_empty">プロフィール項目を利用できません</string>
     <string name="two_pane_empty_hint">左の項目を選択して詳細を表示</string>
+
+    <!-- Mobile design v4: login & home -->
+    <string name="login_account_label">アカウント</string>
+    <string name="login_username_placeholder">キャンパスアカウントを入力</string>
+    <string name="login_password_placeholder">パスワードを入力</string>
+    <string name="login_show_password">パスワードを表示</string>
+    <string name="login_hide_password">パスワードを隠す</string>
+    <string name="home_month_format">MMMM</string>
+    <string name="home_weekday_format">EEEE</string>
+    <string name="home_week_summary">第 %1$d 週 · 全 %2$d 週</string>
+    <string name="home_greeting_clause_with_name">%1$s、%2$sさん。</string>
+    <string name="home_greeting_clause_without_name">%1$s。</string>
+    <string name="home_greeting_courses_none">本日は授業がありません。</string>
+    <string name="home_greeting_courses_one">本日は %1$d コマの授業があります。</string>
+    <string name="home_greeting_courses_many">本日は %1$d コマの授業があります。</string>
+    <string name="home_greeting_sentence">%1$s%2$s</string>
+    <string name="home_first_class_kicker">今日の最初の授業</string>
+    <string name="home_remaining_courses">その他の授業</string>
+    <string name="home_section_numbered">第 %1$s 限</string>
+    <string name="home_todo_title">やること</string>
+    <string name="home_todo_count">%1$d 件</string>
+    <string name="home_todo_delivery">未完了の荷物受け取り</string>
+    <string name="home_todo_delivery_meta">全 %1$d 件</string>
+    <string name="home_todo_tag_delivery">受け取り</string>
+    <string name="home_todo_interaction">未読のインタラクション通知</string>
+    <string name="home_todo_unread">未読 %1$d 件</string>
+    <string name="home_todo_tag_message">メッセージ</string>
+    <string name="home_todo_service">未読のサービス通知</string>
+    <string name="home_todo_announcements">未読のお知らせ</string>
+    <string name="home_todo_tag_notice">お知らせ</string>
+    <string name="home_common_services_title">よく使うサービス</string>
+    <string name="home_service_schedule">時間割</string>
+    <string name="home_service_grade">成績</string>
+    <string name="home_service_library">図書館</string>
+    <string name="home_service_card">学生証</string>
+    <string name="home_service_spare">空き教室</string>
+    <string name="home_service_cet">CET</string>
+    <string name="home_search_label">キャンパス機能を検索</string>
+    <string name="home_search_placeholder">サービスや機能を検索</string>
+    <string name="home_search_clear">検索をクリア</string>
+    <string name="home_category_all">すべて</string>
+    <string name="home_entries_title">すべての機能</string>
+    <string name="home_entries_count">全 %1$d 件</string>
+    <string name="home_entries_empty">一致する機能がありません</string>
 </resources>

@@ -27,8 +27,46 @@ class SchedulePresentationTest {
             splitRoomPlate("海珠校区 教学楼 A101", "教室")
         )
         assertEquals(RoomPlate("教室", "D202"), splitRoomPlate("D202", "教室"))
+        assertEquals(RoomPlate("教室", "实验楼A301"), splitRoomPlate("实验楼A301", "教室"))
+        assertEquals(RoomPlate("海珠校区", "体育馆"), splitRoomPlate("海珠校区 体育馆", "教室"))
         assertNull(splitRoomPlate(null, "教室"))
         assertNull(splitRoomPlate("   ", "教室"))
+    }
+
+    @Test
+    fun homeSealRoomPlateSplitsTrailingCodeAndKeepsWholeStringWithoutCode() {
+        assertEquals(RoomPlate("教学楼", "D202"), splitRoomPlate("教学楼 D202", "教室", homeSeal = true))
+        assertEquals(
+            RoomPlate("海珠校区 教学楼", "A101"),
+            splitRoomPlate("海珠校区 教学楼 A101", "教室", homeSeal = true)
+        )
+        assertEquals(RoomPlate("实验楼", "A301"), splitRoomPlate("实验楼A301", "教室", homeSeal = true))
+        assertEquals(RoomPlate("教学楼", "B205"), splitRoomPlate("教学楼B205", "教室", homeSeal = true))
+        assertEquals(RoomPlate("第1教学楼", "301"), splitRoomPlate("第1教学楼301", "教室", homeSeal = true))
+        assertEquals(RoomPlate("实验楼", "A3-201"), splitRoomPlate("实验楼A3-201", "教室", homeSeal = true))
+        assertEquals(RoomPlate("实验楼", "A-301"), splitRoomPlate("实验楼A-301", "教室", homeSeal = true))
+        assertEquals(RoomPlate("实验楼", "A301"), splitRoomPlate("实验楼-A301", "教室", homeSeal = true))
+        assertEquals(
+            RoomPlate("海珠校区 实验楼", "A301"),
+            splitRoomPlate("海珠校区 实验楼A301", "教室", homeSeal = true)
+        )
+        assertEquals(RoomPlate("教室", "D202"), splitRoomPlate("D202", "教室", homeSeal = true))
+        assertEquals(RoomPlate("教室", "体育馆"), splitRoomPlate("体育馆", "教室", homeSeal = true))
+        assertEquals(RoomPlate("Room", "Gymnasium"), splitRoomPlate("Gymnasium", "Room", homeSeal = true))
+        assertEquals(
+            RoomPlate("教室", "海珠校区 体育馆"),
+            splitRoomPlate("海珠校区 体育馆", "教室", homeSeal = true)
+        )
+        assertEquals(
+            RoomPlate("Room", "Main Campus Gymnasium"),
+            splitRoomPlate("Main Campus Gymnasium", "Room", homeSeal = true)
+        )
+        assertEquals(
+            RoomPlate("教室", "海珠校区 实验楼A"),
+            splitRoomPlate("海珠校区 实验楼A", "教室", homeSeal = true)
+        )
+        assertNull(splitRoomPlate(null, "教室", homeSeal = true))
+        assertNull(splitRoomPlate("   ", "教室", homeSeal = true))
     }
 
     @Test

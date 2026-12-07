@@ -2,7 +2,6 @@ package cn.gdeiassistant.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,13 +30,12 @@ import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.HomeScheduleType
 
 /**
- * One row of the home "today" list, also reused for a selected day in the timetable.
+ * One row of a selected day's course list in the timetable.
  *
  * Phones use `72dp (minimum) | 1fr` with the room plate below the course name; wider layouts
  * use `88dp (minimum) | 1fr | auto`. The section column grows with its label at large font
  * scales so the label is never squeezed into a one-character last line. The first class of the
- * day gets the primary-soft row and a primary plate; [seasonalAccent] adds the faint kapok sprig
- * in its top-right corner (home only, 1 Feb to 31 Mar). There is deliberately no clock time: the
+ * day gets the primary-soft row and a primary plate. There is deliberately no clock time: the
  * section is the only time reference.
  */
 @Composable
@@ -49,8 +47,7 @@ fun TodayCourseRow(
     isFirst: Boolean,
     compact: Boolean,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    seasonalAccent: Boolean = false
+    onClick: (() -> Unit)? = null
 ) {
     val plate = splitRoomPlate(course.scheduleLocation, roomFallback)
     val section = sectionDisplay(
@@ -71,17 +68,14 @@ fun TodayCourseRow(
             tonalElevation = 0.dp,
             shadowElevation = 0.dp
         ) {
-            Box {
-                if (seasonalAccent) SeasonalKapok(Modifier.matchParentSize())
-                RowContent(
-                    course = course,
-                    plate = plate,
-                    section = section,
-                    firstClassLabel = firstClassLabel,
-                    isFirst = isFirst,
-                    compact = compact
-                )
-            }
+            RowContent(
+                course = course,
+                plate = plate,
+                section = section,
+                firstClassLabel = firstClassLabel,
+                isFirst = isFirst,
+                compact = compact
+            )
         }
     } else {
         Surface(
@@ -91,17 +85,14 @@ fun TodayCourseRow(
             tonalElevation = 0.dp,
             shadowElevation = 0.dp
         ) {
-            Box {
-                if (seasonalAccent) SeasonalKapok(Modifier.matchParentSize())
-                RowContent(
-                    course = course,
-                    plate = plate,
-                    section = section,
-                    firstClassLabel = firstClassLabel,
-                    isFirst = isFirst,
-                    compact = compact
-                )
-            }
+            RowContent(
+                course = course,
+                plate = plate,
+                section = section,
+                firstClassLabel = firstClassLabel,
+                isFirst = isFirst,
+                compact = compact
+            )
         }
     }
 }
