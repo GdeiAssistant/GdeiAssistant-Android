@@ -13,6 +13,7 @@ import cn.gdeiassistant.model.LostFoundUpdateDraft
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,8 +29,13 @@ data class LostFoundEditUiState(
     val itemTypeOptions: List<LostFoundItemTypeOption> = emptyList(),
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val submitError: String? = null
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 sealed interface LostFoundEditEvent {
     data class ShowMessage(val message: String) : LostFoundEditEvent
@@ -55,6 +61,9 @@ class LostFoundEditViewModel @Inject constructor(
     private val _events = MutableSharedFlow<LostFoundEditEvent>()
     val events: SharedFlow<LostFoundEditEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -64,26 +73,43 @@ class LostFoundEditViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    error = context.getString(R.string.lost_found_edit_missing)
+                    error = context.getString(R.string.lost_found_edit_missing),
+                    hasError = true
                 )
             }
             return
         }
-        viewModelScope.launch {
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false, submitError = null) }
             val itemTypeOptions = lostFoundRepository.getItemTypeOptions()
                 .getOrDefault(_state.value.itemTypeOptions.ifEmpty { lostFoundRepository.currentItemTypeOptions() })
-            _state.update { it.copy(itemTypeOptions = itemTypeOptions, isLoading = true, error = null) }
+            if (generation != loadGeneration) return@launch
             lostFoundRepository.getEditableItem(itemId)
                 .onSuccess { item ->
-                    _state.update { it.copy(item = item, itemTypeOptions = itemTypeOptions, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update {
+                        it.copy(
+                            item = item,
+                            itemTypeOptions = itemTypeOptions,
+                            isLoading = false,
+                            error = null,
+                            hasError = false,
+                            submitError = null
+                        )
+                    }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             item = null,
                             itemTypeOptions = itemTypeOptions,
                             isLoading = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true,
+                            submitError = null
                         )
                     }
                 }
@@ -110,10 +136,14 @@ class LostFoundEditViewModel @Inject constructor(
         val errorRes = LostFoundFormValidator.errorRes(form)
 
         when {
-            errorRes != null -> emitMessage(context.getString(errorRes))
+            errorRes != null -> {
+                val message = context.getString(errorRes)
+                _state.update { it.copy(submitError = message) }
+                emitMessage(message)
+            }
             else -> {
                 viewModelScope.launch {
-                    _state.update { it.copy(isSubmitting = true, error = null) }
+                    _state.update { it.copy(isSubmitting = true, error = null, hasError = false, submitError = null) }
                     lostFoundRepository.updateItem(
                         id = itemId,
                         draft = LostFoundUpdateDraft(
@@ -127,12 +157,14 @@ class LostFoundEditViewModel @Inject constructor(
                             phone = normalizedPhone.ifBlank { null }
                         )
                     ).onSuccess {
-                        _state.update { it.copy(isSubmitting = false, error = null) }
+                        _state.update { it.copy(isSubmitting = false, error = null, hasError = false, submitError = null) }
                         _events.emit(LostFoundEditEvent.ShowMessage(context.getString(R.string.lost_found_edit_success)))
                         _events.emit(LostFoundEditEvent.Submitted)
                     }.onFailure { error ->
-                        _state.update { it.copy(isSubmitting = false, error = error.message) }
-                        emitMessage(error.message ?: context.getString(R.string.lost_found_edit_failed))
+                        val message = error.message?.takeIf { it.isNotBlank() }
+                            ?: context.getString(R.string.lost_found_edit_failed)
+                        _state.update { it.copy(isSubmitting = false, submitError = message) }
+                        emitMessage(message)
                     }
                 }
             }

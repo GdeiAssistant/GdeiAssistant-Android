@@ -1,16 +1,17 @@
 package cn.gdeiassistant.ui.marketplace
 
 import android.content.Context
-import cn.gdeiassistant.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cn.gdeiassistant.R
 import cn.gdeiassistant.data.MarketplaceRepository
 import cn.gdeiassistant.data.mapper.MarketplaceDisplayMapper
 import cn.gdeiassistant.model.MarketplaceItem
 import cn.gdeiassistant.model.MarketplaceItemState
 import cn.gdeiassistant.model.MarketplacePersonalSummary
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,8 +30,12 @@ data class MarketplaceProfileUiState(
     val summary: MarketplacePersonalSummary? = null,
     val selectedTab: MarketplaceProfileTab = MarketplaceProfileTab.DOING,
     val isLoading: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val hasError: Boolean = false
 ) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
     val visibleItems: List<MarketplaceItem>
         get() = when (selectedTab) {
             MarketplaceProfileTab.DOING -> summary?.doing.orEmpty()
@@ -56,6 +61,9 @@ class MarketplaceProfileViewModel @Inject constructor(
     private val _events = MutableSharedFlow<MarketplaceProfileEvent>()
     val events: SharedFlow<MarketplaceProfileEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -65,15 +73,19 @@ class MarketplaceProfileViewModel @Inject constructor(
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             marketplaceRepository.getProfileSummary()
                 .map { displayMapper.applyPersonalSummaryDefaults(it) }
                 .onSuccess { summary ->
-                    _state.update { it.copy(summary = summary, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { it.copy(summary = summary, isLoading = false, error = null, hasError = false) }
                 }
                 .onFailure { error ->
-                    _state.update { it.copy(summary = null, isLoading = false, error = error.message) }
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { it.copy(summary = null, isLoading = false, error = error.message, hasError = true) }
                 }
         }
     }

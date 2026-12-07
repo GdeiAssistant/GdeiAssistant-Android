@@ -1606,4 +1606,31 @@
     <string name="delivery_tab_hall">任务大厅</string>
     <string name="delivery_action_mine_short">我的</string>
     <string name="delivery_v4_eyebrow">代取 · 接单 · 发布</string>
+
+    <!-- Mobile design v4: marketplace & lost and found -->
+    <string name="marketplace_v4_eyebrow">图书教材 · 数码 · 校园代步 · 生活娱乐</string>
+    <string name="marketplace_no_results">没有找到符合条件的商品</string>
+    <string name="marketplace_clear_filters">清除筛选条件</string>
+    <string name="marketplace_copy_contact">复制联系方式</string>
+    <string name="marketplace_contact_copied">已复制联系方式</string>
+    <string name="marketplace_contact_seller">联系卖家</string>
+    <string name="marketplace_retry">重新加载</string>
+    <string name="marketplace_publish_photos_label">商品图片（至少 1 张，最多 4 张）</string>
+    <string name="marketplace_remove_image">移除图片</string>
+    <string name="lost_found_v4_eyebrow">寻物启事 · 失物招领</string>
+    <string name="lost_found_item_type_all">全部物品</string>
+    <string name="lost_found_search_placeholder">搜索物品名称、地点或分类</string>
+    <string name="lost_found_search_clear">清空搜索</string>
+    <string name="lost_found_no_results">没有找到匹配的失物招领信息</string>
+    <string name="lost_found_clear_filters">清除筛选条件</string>
+    <string name="lost_found_copy_contact">复制联系方式</string>
+    <string name="lost_found_contact_copied">已复制联系方式</string>
+    <string name="lost_found_contact_owner">联系发布者</string>
+    <string name="lost_found_retry">重新加载</string>
+    <string name="lost_found_item_type_label">物品分类</string>
+    <string name="lost_found_publish_photos_label">物品照片（至少 1 张，最多 4 张）</string>
+    <string name="lost_found_remove_image">移除图片</string>
+    <string name="lost_found_load_more">加载更多</string>
+    <string name="lost_found_loading_more">正在加载更多…</string>
+    <string name="lost_found_no_matches_loaded_yet">当前已加载的记录中暂无匹配项，可加载更多继续查找</string>
 </resources>
