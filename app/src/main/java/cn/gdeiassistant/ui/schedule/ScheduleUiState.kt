@@ -1,6 +1,7 @@
 package cn.gdeiassistant.ui.schedule
 
 import cn.gdeiassistant.model.Schedule
+import cn.gdeiassistant.model.SectionTimesResult
 import java.time.LocalDate
 
 /**
@@ -23,7 +24,9 @@ data class ScheduleUiState(
     /** 当前周的课表列表（后端返回的 scheduleList） */
     val scheduleList: List<Schedule> = emptyList(),
     /** 节次数（行数），如 10 表示 1～10 节 */
-    val totalSections: Int = 10
+    val totalSections: Int = 10,
+    /** 后端返回的作息时间（用于显示每节课开始时间；不可用时为 null，不虚构时间） */
+    val sectionTimes: SectionTimesResult? = null
 ) {
     val hasCustomBackground: Boolean
         get() = !backgroundImageUri.isNullOrBlank()

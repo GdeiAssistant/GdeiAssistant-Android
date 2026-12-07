@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,8 +24,10 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,6 +52,9 @@ import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 val SurfaceCardShape = RoundedCornerShape(16.dp)
 val RoomSealShape = RoundedCornerShape(4.dp)
+val LingnanFieldShape = RoundedCornerShape(12.dp)
+val LingnanPillShape = RoundedCornerShape(16.dp)
+val LingnanTagShape = RoundedCornerShape(10.dp)
 
 /** Flat surface card: surface colour, 16dp radius, no border and no elevation. */
 @Composable
@@ -257,4 +264,147 @@ fun RoomSeal(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+/** v4 subpage plaque header: muted eyebrow subtitle over a compact serif title (no border). */
+@Composable
+fun LingnanPageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        subtitle?.takeIf { it.isNotBlank() }?.let { text ->
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = title,
+            modifier = Modifier.semantics { heading() },
+            style = LingnanTypography.pageTitleCompact,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** v4 pill selector chip used for term/year tabs and filter chips. */
+@Composable
+fun LingnanPillChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    surfaceUnselected: Boolean = false
+) {
+    val container = when {
+        selected -> MaterialTheme.colorScheme.primary
+        surfaceUnselected -> MaterialTheme.colorScheme.surface
+        else -> Color.Transparent
+    }
+    val content = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else if (surfaceUnselected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val border = if (selected || surfaceUnselected) {
+        null
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 36.dp),
+        shape = LingnanPillShape,
+        color = container,
+        contentColor = content,
+        border = border,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 13.5.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                ),
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+enum class LingnanTagTone { PRIMARY, KAPOK, NEUTRAL }
+
+/** Compact soft-tinted status tag (e.g. evaluation status or item state). */
+@Composable
+fun LingnanStatusTag(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: LingnanTagTone = LingnanTagTone.PRIMARY
+) {
+    val (container, content) = when (tone) {
+        LingnanTagTone.PRIMARY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        LingnanTagTone.KAPOK -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.extendedColors.warmAccent
+        LingnanTagTone.NEUTRAL -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = modifier,
+        shape = LingnanTagShape,
+        color = container,
+        contentColor = content,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Shared flat surface colours for v4 form fields (surface fill, hairline outline). */
+@Composable
+fun lingnanTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+)
+
+/** Vertical book spine indicator used on v4 library list rows. */
+@Composable
+fun LingnanBookSpine(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+) {
+    Box(
+        modifier = modifier
+            .width(6.dp)
+            .height(40.dp)
+            .background(color, RoundedCornerShape(2.dp))
+    )
 }

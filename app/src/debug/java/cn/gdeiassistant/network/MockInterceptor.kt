@@ -121,6 +121,7 @@ class MockInterceptor : Interceptor {
             ("POST" to "/api/graduate-exam/query") to MockAcademicProvider::mockGraduateExam,
             ("GET" to "/api/grade") to MockAcademicProvider::mockGrade,
             ("GET" to "/api/schedule") to MockAcademicProvider::mockSchedule,
+            ("GET" to "/api/schedule/section-times") to MockAcademicProvider::mockSectionTimes,
             ("GET" to "/api/cet/checkcode") to MockAcademicProvider::mockCetCheckCode,
             ("GET" to "/api/cet/query") to MockAcademicProvider::mockCetQuery,
             ("POST" to "/api/evaluate/submit") to MockAcademicProvider::mockEvaluateSubmit,

@@ -4,6 +4,7 @@ import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
+import cn.gdeiassistant.model.SectionTimesResult
 import cn.gdeiassistant.network.api.ScheduleApi
 import cn.gdeiassistant.network.safeApiCall
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -35,12 +36,42 @@ class ScheduleRepository @Inject constructor(
     private val sessionManager: SessionManager
 ) {
 
+    private val sectionTimesLock = Any()
+    private var cachedSectionTimesToken: String? = null
+    private var cachedSectionTimes: SectionTimesResult? = null
+
     suspend fun loadSchedule(week: Int? = null): Result<ScheduleQueryResult?> = withContext(Dispatchers.IO) {
         val token = sessionManager.currentToken()
         if (token.isNullOrBlank()) {
             return@withContext Result.failure(IllegalStateException(context.getString(R.string.common_login_required)))
         }
         safeApiCall { scheduleApi.querySchedule(token = token, week = week) }
+    }
+
+    /**
+     * Loads class period wall-clock times (`GET /api/schedule/section-times`) and caches a
+     * successful response for the current session token.
+     */
+    suspend fun loadSectionTimes(): Result<SectionTimesResult?> = withContext(Dispatchers.IO) {
+        val token = sessionManager.currentToken()
+        if (token.isNullOrBlank()) {
+            return@withContext Result.failure(IllegalStateException(context.getString(R.string.common_login_required)))
+        }
+        synchronized(sectionTimesLock) {
+            if (cachedSectionTimesToken == token && cachedSectionTimes != null) {
+                return@withContext Result.success(cachedSectionTimes)
+            }
+        }
+        val result = safeApiCall { scheduleApi.querySectionTimes(token = token) }
+        result.getOrNull()?.let { times ->
+            synchronized(sectionTimesLock) {
+                if (sessionManager.currentToken() == token) {
+                    cachedSectionTimesToken = token
+                    cachedSectionTimes = times
+                }
+            }
+        }
+        result
     }
 
     /**

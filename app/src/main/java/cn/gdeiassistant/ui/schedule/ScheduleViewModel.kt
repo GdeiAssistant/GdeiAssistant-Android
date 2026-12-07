@@ -9,6 +9,7 @@ import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ class ScheduleViewModel @Inject constructor(
 
 
     private var loadJob: Job? = null
+    private var sectionTimesJob: Job? = null
     private var loadGeneration = 0
 
     /** null 表示由后端决定当前教学周 */
@@ -37,7 +39,28 @@ class ScheduleViewModel @Inject constructor(
 
     init {
         observeBackgroundSetting()
+        ensureSectionTimesLoaded()
         loadSchedule(null)
+    }
+
+    fun ensureSectionTimesLoaded() {
+        if (_state.value.sectionTimes != null || sectionTimesJob?.isActive == true) return
+        sectionTimesJob = viewModelScope.launch {
+            try {
+                val times = try {
+                    repository.loadSectionTimes().getOrNull()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+                if (times != null) {
+                    _state.update { it.copy(sectionTimes = times) }
+                }
+            } finally {
+                sectionTimesJob = null
+            }
+        }
     }
 
 
@@ -85,6 +108,7 @@ class ScheduleViewModel @Inject constructor(
     }
 
     fun refresh() {
+        ensureSectionTimesLoaded()
         loadSchedule(requestedWeek)
     }
 

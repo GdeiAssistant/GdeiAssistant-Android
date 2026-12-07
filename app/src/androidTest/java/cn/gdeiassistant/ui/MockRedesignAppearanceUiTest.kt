@@ -20,8 +20,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.gdeiassistant.data.UserPreferencesRepository
+import cn.gdeiassistant.ui.home.campusNow
 import cn.gdeiassistant.ui.navigation.Routes
-import cn.gdeiassistant.ui.schedule.presentation.campusDayIndex
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -114,19 +115,27 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
         scrollHomeToTag("home.todayCourseCard")
         composeRule.onNodeWithTag("home.scheduleErrorCard").assertDoesNotExist()
         val courseCard = composeRule.onNodeWithTag("home.todayCourseCard").assertIsDisplayed()
-        val expectedCourseName = when (campusDayIndex()) {
-            0 -> "移动应用开发"
-            2 -> "计算机网络"
-            4 -> "软件工程"
-            5 -> "大学英语"
+        val now = campusNow()
+        val expectedCourse = when (now.dayOfWeek.value - 1) {
+            0 -> Triple("移动应用开发", "08:30", LocalTime.of(10, 0))
+            2 -> Triple("计算机网络", "10:20", LocalTime.of(11, 50))
+            4 -> Triple("软件工程", "14:30", LocalTime.of(16, 0))
+            5 -> Triple("大学英语", "16:10", LocalTime.of(19, 40))
             else -> null
         }
-        if (expectedCourseName != null) {
-            courseCard.assert(hasText("今日第一节"))
-            courseCard.assert(hasText(expectedCourseName))
-        } else {
-            courseCard.assert(hasText("今日课表"))
-            courseCard.assert(hasText("今日无课"))
+        when {
+            expectedCourse == null -> {
+                courseCard.assert(hasText("今日课表"))
+                courseCard.assert(hasText("今日无课"))
+            }
+            expectedCourse.third.isAfter(now.toLocalTime()) -> {
+                courseCard.assert(hasText("下一节课 · ${expectedCourse.second}"))
+                courseCard.assert(hasText(expectedCourse.first))
+            }
+            else -> {
+                courseCard.assert(hasText("今日课表"))
+                courseCard.assert(hasText("今日课程已结束"))
+            }
         }
     }
 

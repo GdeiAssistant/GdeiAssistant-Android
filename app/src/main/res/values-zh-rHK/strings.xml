@@ -87,7 +87,7 @@
     <string name="home_today_section_title">今日</string>
     <string name="home_section_unit">節</string>
     <string name="home_room_fallback">課室</string>
-    <string name="home_today_first_class">今天第一節</string>
+    <string name="home_today_first_class">今日第一堂</string>
     <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">查看課表</string>
     <string name="home_stats_course_count">今日 %1$d 節課</string>
@@ -1568,4 +1568,25 @@
     <string name="home_entries_title">全部功能</string>
     <string name="home_entries_count">共 %1$d 項</string>
     <string name="home_entries_empty">搵唔到符合嘅功能</string>
+
+    <!-- Mobile design v4: study screens, PE guide & next class -->
+    <string name="home_next_class_kicker_with_time">下一堂 · %1$s</string>
+    <string name="home_today_classes_ended_title">今日啲堂已經上完</string>
+    <string name="home_today_classes_ended_body">今日排好嘅堂已經全部完晒，撳呢度睇完整課表</string>
+    <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
+    <string name="schedule_week_view_action">週視圖</string>
+    <string name="schedule_day_view_action">日視圖</string>
+    <string name="schedule_first_section_time">第一堂 %1$s</string>
+    <string name="spare_room_status_free">空閒</string>
+    <string name="pe_title">體測</string>
+    <string name="feature_pe_subtitle">喺微信度睇學校體測成績</string>
+    <string name="pe_subtitle">學校體測系統</string>
+    <string name="pe_page_title">體測成績</string>
+    <string name="pe_guide_lead">體測成績由學校體測系統提供，需要喺微信入面打開。</string>
+    <string name="pe_guide_body">你可以複製連結貼去微信任何傾計視窗度開，或者直接分享去微信。</string>
+    <string name="pe_copy_link_action">複製連結</string>
+    <string name="pe_copy_success">已經複製連結，貼去微信度就可以打開</string>
+    <string name="pe_share_action">分享</string>
+    <string name="pe_share_chooser_title">分享體測系統連結</string>
+    <string name="pe_third_party_notice">呢個頁面由第三方系統提供，登入嗰陣需要微信授權。</string>
 </resources>

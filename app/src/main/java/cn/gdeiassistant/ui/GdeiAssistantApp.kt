@@ -74,6 +74,7 @@ import cn.gdeiassistant.ui.notice.NoticeDetailScreen
 import cn.gdeiassistant.ui.notice.NoticeListScreen
 import cn.gdeiassistant.ui.news.NewsDetailScreen
 import cn.gdeiassistant.ui.news.NewsScreen
+import cn.gdeiassistant.ui.pe.PeGuideScreen
 import cn.gdeiassistant.ui.profile.BindEmailScreen
 import cn.gdeiassistant.ui.profile.BindPhoneScreen
 import cn.gdeiassistant.ui.profile.DeleteAccountScreen
@@ -268,6 +269,7 @@ private fun NavGraphBuilder.serviceGraph(navController: NavHostController) {
         composable(Routes.SCHEDULE) { ScheduleScreen(navController = navController) }
         composable(Routes.CET) { CetScreen(navController = navController) }
         composable(Routes.EVALUATE) { EvaluateScreen(navController = navController) }
+        composable(Routes.PE) { PeGuideScreen(navController = navController) }
         composable(Routes.SPARE) { SpareScreen(navController = navController) }
         composable(Routes.GRADUATE_EXAM) { GraduateExamScreen(navController = navController) }
         composable(Routes.LIBRARY) { LibraryScreen(navController = navController) }

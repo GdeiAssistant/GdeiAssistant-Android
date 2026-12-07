@@ -1,34 +1,34 @@
 package cn.gdeiassistant.ui.grade
 
 import androidx.annotation.StringRes
-import cn.gdeiassistant.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Grade
-import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.KeyValueRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 data class GradeDetailArgs(val grade: Grade, @StringRes val termLabelResId: Int)
 
@@ -41,128 +41,86 @@ fun GradeDetailScreen(navController: NavHostController, args: GradeDetailArgs?) 
 private fun GradeDetailContent(args: GradeDetailArgs?, onBack: () -> Unit) {
     val grade = args?.grade
     val termLabelResId = args?.termLabelResId
-    val scoreText = grade?.gradeScore?.takeIf { it.isNotBlank() } ?: "—"
-    val gpaText = grade?.gradeGpa?.takeIf { it.isNotBlank() } ?: "—"
-    val creditText = grade?.gradeCredit?.takeIf { it.isNotBlank() } ?: "—"
-    val (scoreBg, scoreFg) = gradeTone(scoreText)
+    val scoreText = grade?.gradeScore?.takeIf { it.isNotBlank() } ?: "\u2014"
+    val gpaText = grade?.gradeGpa?.takeIf { it.isNotBlank() } ?: "\u2014"
+    val creditText = grade?.gradeCredit?.takeIf { it.isNotBlank() } ?: "\u2014"
+    val numericScore = grade?.gradeScore?.toDoubleOrNull()
+    val scoreColor = when {
+        numericScore != null && numericScore < 60.0 -> MaterialTheme.extendedColors.warmAccent
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val termText = grade?.gradeTerm?.takeIf { it.isNotBlank() }
+        ?: termLabelResId?.let { stringResource(it) }
+        ?: stringResource(R.string.grade_term_first)
+    val yearText = grade?.gradeYear?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.grade_detail_year_placeholder)
 
     LazyScreen(
-        title = stringResource(R.string.grade_detail_title),
-        onBack = onBack
+        title = "",
+        onBack = onBack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            SectionCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BadgePill(
-                                text = termLabelResId?.let { stringResource(it) }
-                                    ?: stringResource(R.string.grade_term_first),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            BadgePill(
-                                text = grade?.gradeYear?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.grade_detail_year_placeholder),
-                                tint = MaterialTheme.colorScheme.tertiary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = grade?.gradeName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.grade_no_data),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = grade?.gradeType?.takeIf { it.isNotBlank() }
-                                ?: stringResource(R.string.grade_row_meta_fallback),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Surface(shape = AppShapes.pill, color = scoreBg) {
-                        Text(
-                            text = scoreText,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scoreFg
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DetailMetric(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.grade_detail_score_label),
-                        value = scoreText
-                    )
-                    DetailMetric(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.grade_credit),
-                        value = creditText
-                    )
-                    DetailMetric(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.grade_gpa),
-                        value = gpaText
-                    )
-                }
-            }
+            LingnanPageHeader(
+                subtitle = "$yearText · $termText",
+                title = grade?.gradeName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.grade_detail_title)
+            )
         }
         item {
-            DetailSection(stringResource(R.string.grade_detail_course_info)) {
-                DetailRow(stringResource(R.string.grade_course_id), grade?.gradeId ?: "—")
-                DetailRow(stringResource(R.string.grade_course_type), grade?.gradeType ?: "—")
-                DetailRow(stringResource(R.string.grade_detail_year), grade?.gradeYear ?: "—")
-                DetailRow(
-                    stringResource(R.string.grade_detail_term),
-                    grade?.gradeTerm ?: termLabelResId?.let { stringResource(it) }.orEmpty().ifBlank { "—" }
+            SurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LingnanStatusTag(text = termText, tone = LingnanTagTone.PRIMARY)
+                    LingnanStatusTag(
+                        text = grade?.gradeType?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.grade_row_meta_fallback),
+                        tone = LingnanTagTone.NEUTRAL
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.grade_detail_score_label),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = scoreText,
+                    style = LingnanTypography.keyNumber,
+                    color = scoreColor
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${stringResource(R.string.grade_credit)} $creditText · ${stringResource(R.string.grade_gpa)} $gpaText",
+                    style = MaterialTheme.typography.bodyMedium.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun DetailMetric(
-    modifier: Modifier,
-    label: String,
-    value: String
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
-}
-
-@Composable
-private fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                LingnanSectionTitle(title = stringResource(R.string.grade_detail_course_info))
+                Spacer(modifier = Modifier.height(4.dp))
+                DetailHairlineRow(stringResource(R.string.grade_course_id), grade?.gradeId ?: "\u2014")
+                DetailHairlineRow(stringResource(R.string.grade_course_type), grade?.gradeType ?: "\u2014")
+                DetailHairlineRow(stringResource(R.string.grade_credit), creditText)
+                DetailHairlineRow(stringResource(R.string.grade_gpa), gpaText)
+                DetailHairlineRow(stringResource(R.string.grade_detail_year), grade?.gradeYear ?: "\u2014")
+                DetailHairlineRow(stringResource(R.string.grade_detail_term), termText)
+            }
         }
-        Spacer(modifier = Modifier.height(14.dp))
-        content()
     }
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+private fun DetailHairlineRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        KeyValueRow(label = label, value = value)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

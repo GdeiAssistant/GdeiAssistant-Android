@@ -19,6 +19,9 @@ import cn.gdeiassistant.model.JsonResult
 import cn.gdeiassistant.model.MessageUnreadCounts
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
+import cn.gdeiassistant.model.SectionPeriodTime
+import cn.gdeiassistant.model.SectionTimesCampus
+import cn.gdeiassistant.model.SectionTimesResult
 import cn.gdeiassistant.model.UserProfileSummary
 import cn.gdeiassistant.network.api.DeliveryApi
 import cn.gdeiassistant.network.api.DeliveryDetailDto
@@ -31,6 +34,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -77,6 +81,9 @@ class HomeViewModelTest {
         deliveryRepository = mock()
         profileRepository = mock()
         sessionManager = mock()
+        runBlocking {
+            whenever(scheduleRepository.loadSectionTimes()).thenReturn(Result.success(null))
+        }
     }
 
     @After
@@ -243,10 +250,16 @@ class HomeViewModelTest {
     }
 
     private fun stubFakeScheduleApi(
+        onQuerySectionTimes: suspend (token: String) -> DataJsonResult<SectionTimesResult> = {
+            DataJsonResult(success = false, code = 500, message = "unused")
+        },
         onQuerySchedule: suspend (token: String, week: Int?) -> DataJsonResult<ScheduleQueryResult>
     ): ScheduleApi = object : ScheduleApi {
         override suspend fun querySchedule(token: String, week: Int?): DataJsonResult<ScheduleQueryResult> =
             onQuerySchedule(token, week)
+
+        override suspend fun querySectionTimes(token: String): DataJsonResult<SectionTimesResult> =
+            onQuerySectionTimes(token)
     }
 
     @Test
@@ -1105,5 +1118,196 @@ class HomeViewModelTest {
         assertFalse(mondayState.isScheduleLoadingFor(nextMonday))
         assertEquals(1, mondayState.greetingCourseCountFor(nextMonday))
         assertEquals(2, scheduleCalls.get())
+    }
+
+    @Test
+    fun sectionTimesAreCachedPerSessionAndReloadedOnNewToken() = runTest(testDispatcher) {
+        val calls = AtomicInteger(0)
+        val seedTimes = SectionTimesResult(
+            version = "2026.12.07",
+            effectiveFrom = "2026-09-01",
+            reference = true,
+            timeZone = "Asia/Shanghai",
+            defaultCampus = "haizhu",
+            campuses = listOf(
+                SectionTimesCampus(
+                    id = "haizhu",
+                    name = "海珠校区",
+                    periods = listOf(SectionPeriodTime(1, "08:30", "09:10"))
+                )
+            )
+        )
+        val fakeApi = stubFakeScheduleApi(
+            onQuerySectionTimes = {
+                calls.incrementAndGet()
+                DataJsonResult(success = true, code = 200, data = seedTimes)
+            },
+            onQuerySchedule = { _, _ ->
+                DataJsonResult(success = true, code = 200, data = ScheduleQueryResult(emptyList(), 1))
+            }
+        )
+        val context: Context = mock()
+        whenever(sessionManager.currentToken()).thenReturn("token-session-1")
+        val repository = ScheduleRepository(context, fakeApi, sessionManager)
+
+        val first = repository.loadSectionTimes()
+        val second = repository.loadSectionTimes()
+        assertEquals(seedTimes, first.getOrNull())
+        assertEquals(seedTimes, second.getOrNull())
+        assertEquals(1, calls.get())
+
+        whenever(sessionManager.currentToken()).thenReturn("token-session-2")
+        val afterRelogin = repository.loadSectionTimes()
+        assertEquals(seedTimes, afterRelogin.getOrNull())
+        assertEquals(2, calls.get())
+    }
+
+    @Test
+    fun homeViewModelLoadsSectionTimesAndFallsBackGracefullyOnFailure() = runTest(testDispatcher) {
+        val seedTimes = SectionTimesResult(
+            version = "2026.12.07",
+            defaultCampus = "haizhu",
+            campuses = listOf(
+                SectionTimesCampus(
+                    id = "haizhu",
+                    name = "海珠校区",
+                    periods = listOf(SectionPeriodTime(1, "08:30", "09:10"))
+                )
+            )
+        )
+        whenever(sessionManager.currentUsername()).thenReturn("alice")
+        whenever(scheduleRepository.loadTodayScheduleSnapshot(defaultTestDate)).thenReturn(
+            Result.success(
+                TodayScheduleSnapshot(
+                    courses = listOf(Schedule(id = "c1", row = 0, scheduleLength = 2)),
+                    week = 8,
+                    weekMonday = defaultTestDate,
+                    date = defaultTestDate
+                )
+            )
+        )
+        whenever(scheduleRepository.loadSectionTimes()).thenReturn(
+            Result.failure(IllegalStateException("offline"))
+        )
+        whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
+        whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
+        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
+        stubChecklistSources()
+
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertNull(vm.state.value.sectionTimes)
+        assertNull(vm.state.value.scheduleError)
+
+        whenever(scheduleRepository.loadSectionTimes()).thenReturn(Result.success(seedTimes))
+        vm.onHomeResumed(defaultTestDate)
+        advanceUntilIdle()
+        assertEquals(seedTimes, vm.state.value.sectionTimes)
+    }
+
+    @Test
+    fun onCourseEndTimerFiredOnSameDayDoesNotRefreshChecklistOrSchedule() = runTest(testDispatcher) {
+        val monday = LocalDate.of(2026, 10, 12)
+        val mondayCourse = Schedule(
+            id = "s1",
+            row = 0,
+            column = 0,
+            scheduleLength = 2,
+            scheduleName = "移动应用开发",
+            minScheduleWeek = 1,
+            maxScheduleWeek = 16,
+            position = 0
+        )
+
+        whenever(sessionManager.currentUsername()).thenReturn("alice")
+        whenever(scheduleRepository.loadTodayScheduleSnapshot(monday)).thenReturn(
+            Result.success(
+                TodayScheduleSnapshot(
+                    courses = listOf(mondayCourse),
+                    week = 1,
+                    weekMonday = monday,
+                    date = monday,
+                    rawSchedule = ScheduleQueryResult(listOf(mondayCourse), week = 1)
+                )
+            )
+        )
+        whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
+        whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
+        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
+        stubChecklistSources()
+
+        val vm = viewModel(todayProvider = { monday })
+        vm.onHomeResumed(monday)
+        advanceUntilIdle()
+
+        verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(monday)
+        verify(messagesRepository, times(1)).getCategoryUnreadCounts()
+        verify(announcementRepository, times(1)).getUnreadCount()
+        verify(deliveryRepository, times(1)).getMine()
+
+        vm.onCourseEndTimerFired(monday)
+        advanceUntilIdle()
+
+        verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(monday)
+        verify(messagesRepository, times(1)).getCategoryUnreadCounts()
+        verify(announcementRepository, times(1)).getUnreadCount()
+        verify(deliveryRepository, times(1)).getMine()
+    }
+
+    @Test
+    fun onCourseEndTimerFiredOnNextDaySameWeekReselectsWithoutRefreshingChecklist() = runTest(testDispatcher) {
+        val monday = LocalDate.of(2026, 10, 12)
+        val wednesday = LocalDate.of(2026, 10, 14)
+        val mondayCourse = Schedule(
+            id = "s1",
+            row = 0,
+            column = 0,
+            scheduleLength = 2,
+            scheduleName = "移动应用开发",
+            minScheduleWeek = 1,
+            maxScheduleWeek = 16,
+            position = 0
+        )
+        val wednesdayCourse = Schedule(
+            id = "s2",
+            row = 2,
+            column = 2,
+            scheduleLength = 2,
+            scheduleName = "计算机网络",
+            minScheduleWeek = 1,
+            maxScheduleWeek = 16,
+            position = 16
+        )
+        val week1Raw = ScheduleQueryResult(listOf(mondayCourse, wednesdayCourse), week = 1)
+
+        whenever(sessionManager.currentUsername()).thenReturn("alice")
+        whenever(scheduleRepository.loadTodayScheduleSnapshot(monday)).thenReturn(
+            Result.success(
+                TodayScheduleSnapshot(
+                    courses = listOf(mondayCourse),
+                    week = 1,
+                    weekMonday = monday,
+                    date = monday,
+                    rawSchedule = week1Raw
+                )
+            )
+        )
+        whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
+        whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
+        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
+        stubChecklistSources()
+
+        val vm = viewModel(todayProvider = { monday })
+        vm.onHomeResumed(monday)
+        advanceUntilIdle()
+
+        vm.onCourseEndTimerFired(wednesday)
+        advanceUntilIdle()
+
+        assertEquals(listOf("s2"), vm.state.value.todayCourses.map { it.id })
+        assertEquals(wednesday, vm.state.value.scheduleDate)
+        verify(messagesRepository, times(1)).getCategoryUnreadCounts()
+        verify(announcementRepository, times(1)).getUnreadCount()
+        verify(deliveryRepository, times(1)).getMine()
     }
 }

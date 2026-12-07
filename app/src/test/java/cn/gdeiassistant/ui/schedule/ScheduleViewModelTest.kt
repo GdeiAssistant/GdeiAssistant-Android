@@ -3,9 +3,13 @@ package cn.gdeiassistant.ui.schedule
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.ScheduleQueryResult
+import cn.gdeiassistant.model.SectionPeriodTime
+import cn.gdeiassistant.model.SectionTimesCampus
+import cn.gdeiassistant.model.SectionTimesResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -36,6 +40,9 @@ class ScheduleViewModelTest {
         repository = mock()
         settings = mock()
         whenever(settings.scheduleBackgroundUri).thenReturn(flowOf(null))
+        runBlocking {
+            whenever(repository.loadSectionTimes()).thenReturn(Result.success(null))
+        }
     }
 
     @After
@@ -78,5 +85,57 @@ class ScheduleViewModelTest {
         assertNull(viewModel.state.value.error)
         assertEquals(7, viewModel.state.value.selectedWeek)
         verify(repository, times(2)).loadSchedule(null)
+    }
+
+    @Test
+    fun loadsSectionTimesAlongsideScheduleWhenAvailable() = runTest(testDispatcher) {
+        val seedTimes = SectionTimesResult(
+            version = "2026.12.07",
+            defaultCampus = "haizhu",
+            campuses = listOf(
+                SectionTimesCampus(
+                    id = "haizhu",
+                    name = "海珠校区",
+                    periods = listOf(SectionPeriodTime(1, "08:30", "09:10"))
+                )
+            )
+        )
+        whenever(repository.loadSchedule(null)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 4)))
+        whenever(repository.loadSectionTimes()).thenReturn(Result.success(seedTimes))
+
+        val viewModel = ScheduleViewModel(repository, settings, mock())
+        advanceUntilIdle()
+        assertEquals(seedTimes, viewModel.state.value.sectionTimes)
+        assertEquals(4, viewModel.state.value.selectedWeek)
+    }
+
+    @Test
+    fun ensureSectionTimesLoadedRetriesAfterInitialFailureAndSkipsOnceLoaded() = runTest(testDispatcher) {
+        val seedTimes = SectionTimesResult(
+            version = "2026.12.07",
+            defaultCampus = "haizhu",
+            campuses = listOf(
+                SectionTimesCampus(
+                    id = "haizhu",
+                    name = "海珠校区",
+                    periods = listOf(SectionPeriodTime(1, "08:30", "09:10"))
+                )
+            )
+        )
+        whenever(repository.loadSchedule(null)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 4)))
+        whenever(repository.loadSectionTimes()).thenReturn(Result.failure(IllegalStateException("offline")))
+
+        val viewModel = ScheduleViewModel(repository, settings, mock())
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.sectionTimes)
+
+        whenever(repository.loadSectionTimes()).thenReturn(Result.success(seedTimes))
+        viewModel.ensureSectionTimesLoaded()
+        advanceUntilIdle()
+        assertEquals(seedTimes, viewModel.state.value.sectionTimes)
+
+        viewModel.ensureSectionTimesLoaded()
+        advanceUntilIdle()
+        verify(repository, times(2)).loadSectionTimes()
     }
 }

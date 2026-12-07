@@ -14,10 +14,12 @@ import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.CardInfo
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
+import cn.gdeiassistant.model.SectionTimesResult
 import cn.gdeiassistant.ui.schedule.presentation.campusToday
 import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -43,6 +45,7 @@ data class HomeUiState(
     val weekMonday: LocalDate? = null,
     val maxWeeks: Int = HomeWeekRulerSlots,
     val scheduleError: String? = null,
+    val sectionTimes: SectionTimesResult? = null,
     val cardInfo: CardInfo? = null,
     val cardError: String? = null,
     val notices: List<AnnouncementItem> = emptyList(),
@@ -121,6 +124,7 @@ class HomeViewModel internal constructor(
     private var fullRefreshJob: Job? = null
     private var checklistRefreshJob: Job? = null
     private var scheduleRefreshJob: Job? = null
+    private var sectionTimesJob: Job? = null
     private var fullRefreshGeneration: Long = 0L
     private var checklistGeneration: Long = 0L
     private var scheduleGeneration: Long = 0L
@@ -166,12 +170,14 @@ class HomeViewModel internal constructor(
         fullRefreshJob = viewModelScope.launch {
             try {
                 val todayScheduleDeferred = async { scheduleRepository.loadTodayScheduleSnapshot(requestDate) }
+                val sectionTimesDeferred = async { loadSectionTimesOrNull() }
                 val cardDeferred = async { loadCardInfo() }
                 val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
                 val profileDeferred = async { profileRepository.getProfile() }
                 val checklistDeferred = async { loadChecklistSnapshot() }
 
                 val todayResult = todayScheduleDeferred.await()
+                val sectionTimes = sectionTimesDeferred.await()
                 val cardResult = cardDeferred.await()
                 val noticeResult = noticeDeferred.await()
                 val profileResult = profileDeferred.await()
@@ -210,6 +216,7 @@ class HomeViewModel internal constructor(
                         currentWeek = todaySnapshot?.week,
                         weekMonday = weekMonday,
                         scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
+                        sectionTimes = sectionTimes ?: current.sectionTimes,
                         cardInfo = cardResult.getOrNull(),
                         cardError = cardResult.exceptionOrNull()?.message,
                         notices = noticeResult.getOrNull().orEmpty(),
@@ -248,6 +255,9 @@ class HomeViewModel internal constructor(
         initialResumeConsumed = true
 
         val currentScheduleDate = loadingScheduleDate ?: _state.value.scheduleDate
+        if (_state.value.sectionTimes == null && fullRefreshJob?.isActive != true) {
+            ensureSectionTimesLoaded()
+        }
         if (today == currentScheduleDate) {
             if (!isInitialResume) {
                 refreshChecklist()
@@ -260,6 +270,31 @@ class HomeViewModel internal constructor(
             return
         }
 
+        syncScheduleForDate(today)
+        if (!isInitialResume) {
+            refreshChecklist()
+        }
+    }
+
+    /**
+     * Called when the foreground course-end timer fires. On the same campus day no network
+     * requests are needed because the UI re-evaluates next class from the updated clock; if
+     * the campus date rolled over while waiting, synchronizes today's schedule without
+     * triggering unrelated checklist refreshes.
+     */
+    fun onCourseEndTimerFired(today: LocalDate = todayProvider()) {
+        val currentScheduleDate = loadingScheduleDate ?: _state.value.scheduleDate
+        if (today == currentScheduleDate) return
+
+        if (fullRefreshJob?.isActive == true) {
+            startFullRefresh(requestDate = today)
+            return
+        }
+
+        syncScheduleForDate(today)
+    }
+
+    private fun syncScheduleForDate(today: LocalDate) {
         val cached = cachedScheduleResult
         val cachedMonday = cachedWeekMonday
         val week = cachedWeek
@@ -279,17 +314,11 @@ class HomeViewModel internal constructor(
                         scheduleError = null
                     )
                 }
-                if (!isInitialResume) {
-                    refreshChecklist()
-                }
                 return
             }
         }
 
         refreshTodaySchedule(today)
-        if (!isInitialResume) {
-            refreshChecklist()
-        }
     }
 
     private fun refreshTodaySchedule(requestDate: LocalDate) {
@@ -394,6 +423,30 @@ class HomeViewModel internal constructor(
             serviceUnread = serviceUnread,
             announcementUnread = announcementUnread
         )
+    }
+
+    private fun ensureSectionTimesLoaded() {
+        if (sectionTimesJob?.isActive == true) return
+        sectionTimesJob = viewModelScope.launch {
+            try {
+                val loaded = loadSectionTimesOrNull()
+                if (loaded != null && isActive) {
+                    _state.update { it.copy(sectionTimes = loaded) }
+                }
+            } finally {
+                sectionTimesJob = null
+            }
+        }
+    }
+
+    private suspend fun loadSectionTimesOrNull(): SectionTimesResult? {
+        return try {
+            scheduleRepository.loadSectionTimes().getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     private suspend fun loadCardInfo(): Result<CardInfo?> {

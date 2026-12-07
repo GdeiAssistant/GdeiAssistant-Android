@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,12 +80,15 @@ import cn.gdeiassistant.ui.home.HomeFeatureIcons
 import cn.gdeiassistant.ui.home.HomeGreetingCopy
 import cn.gdeiassistant.ui.home.HomeUiState
 import cn.gdeiassistant.ui.home.HomeViewModel
+import cn.gdeiassistant.ui.home.NextTodayClassSelection
+import cn.gdeiassistant.ui.home.awaitCourseEnd
 import cn.gdeiassistant.ui.home.campusNow
+import cn.gdeiassistant.ui.home.formatSectionClockTime
 import cn.gdeiassistant.ui.home.greetingPeriodForHour
 import cn.gdeiassistant.ui.home.homeCourseMeta
 import cn.gdeiassistant.ui.home.homeGreetingText
 import cn.gdeiassistant.ui.home.selectChecklistItems
-import cn.gdeiassistant.ui.home.selectTodayClasses
+import cn.gdeiassistant.ui.home.selectNextTodayClass
 import cn.gdeiassistant.ui.navigation.AppFeatureCatalog
 import cn.gdeiassistant.ui.navigation.AppFeatureGroup
 import cn.gdeiassistant.ui.navigation.Routes
@@ -100,17 +104,26 @@ import java.util.Locale
 private val CommonServiceTileShape = RoundedCornerShape(14.dp)
 
 @Composable
-private fun ObserveHomeResume(onResume: () -> Unit) {
+private fun ObserveHomeVisibility(
+    onResume: () -> Unit,
+    onPause: () -> Unit
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnResume by rememberUpdatedState(onResume)
+    val latestOnPause by rememberUpdatedState(onPause)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                latestOnResume()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> latestOnResume()
+                Lifecycle.Event.ON_PAUSE -> latestOnPause()
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            latestOnPause()
+        }
     }
 }
 
@@ -123,17 +136,44 @@ fun HomeScreen(navController: NavController) {
     val locale = remember(configuration) {
         if (!configuration.locales.isEmpty) configuration.locales[0] else Locale.getDefault()
     }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var now by remember { mutableStateOf(campusNow()) }
-    ObserveHomeResume {
-        val resumedNow = campusNow()
-        now = resumedNow
-        viewModel.onHomeResumed(resumedNow.toLocalDate())
+    var isHomeVisible by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
+    ObserveHomeVisibility(
+        onResume = {
+            val resumedNow = campusNow()
+            now = resumedNow
+            isHomeVisible = true
+            viewModel.onHomeResumed(resumedNow.toLocalDate())
+        },
+        onPause = {
+            isHomeVisible = false
+        }
+    )
     val today = now.toLocalDate()
     val currentHour = now.hour
     // The cached current week is only trustworthy while today is still in the week it was fetched in.
     val weekIsCurrent = isDateInWeek(today, state.weekMonday)
     val scheduleLoading = state.isScheduleLoadingFor(today)
+    val classSelection = remember(state.todayCourses, state.sectionTimes, now) {
+        selectNextTodayClass(
+            courses = state.todayCourses,
+            sectionTimes = state.sectionTimes,
+            now = now.toLocalTime()
+        )
+    }
+    val nextReevaluationTime = (classSelection as? NextTodayClassSelection.NextClass)
+        ?.takeIf { !scheduleLoading && state.scheduleError == null }
+        ?.nextReevaluationTime
+    LaunchedEffect(isHomeVisible, today, nextReevaluationTime) {
+        val targetEndTime = nextReevaluationTime ?: return@LaunchedEffect
+        if (!isHomeVisible) return@LaunchedEffect
+        val wokeAt = awaitCourseEnd(courseDate = today, courseEndTime = targetEndTime)
+        now = wokeAt
+        viewModel.onCourseEndTimerFired(wokeAt.toLocalDate())
+    }
 
     var query by rememberSaveable { mutableStateOf("") }
     var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -229,6 +269,7 @@ fun HomeScreen(navController: NavController) {
                     item {
                         HomeTodayCourseCard(
                             state = state,
+                            classSelection = classSelection,
                             isLoading = scheduleLoading,
                             onRetry = viewModel::refresh,
                             onOpenSchedule = { navController.navigate(Routes.SCHEDULE) }
@@ -375,6 +416,7 @@ private fun HomeDateMasthead(
 @Composable
 private fun HomeTodayCourseCard(
     state: HomeUiState,
+    classSelection: NextTodayClassSelection,
     isLoading: Boolean,
     onRetry: () -> Unit,
     onOpenSchedule: () -> Unit,
@@ -382,10 +424,6 @@ private fun HomeTodayCourseCard(
 ) {
     val sectionUnit = stringResource(R.string.home_section_unit)
     val roomFallback = stringResource(R.string.home_room_fallback)
-    val classSelection = remember(state.todayCourses) {
-        selectTodayClasses(state.todayCourses)
-    }
-    val firstClass = classSelection.firstClass
 
     when {
         isLoading -> {
@@ -410,35 +448,45 @@ private fun HomeTodayCourseCard(
                 }
             }
         }
-        firstClass == null -> {
-            SurfaceCard(
-                modifier = modifier.testTag("home.todayCourseCard"),
-                onClick = onOpenSchedule
-            ) {
-                Text(
-                    text = stringResource(R.string.home_today_schedule_title),
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.home_today_schedule_empty_title),
-                    style = LingnanTypography.cardTitle,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.home_today_schedule_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        classSelection is NextTodayClassSelection.NoCourses -> {
+            HomeEmptyScheduleCard(
+                title = stringResource(R.string.home_today_schedule_empty_title),
+                body = stringResource(R.string.home_today_schedule_empty_body),
+                onOpenSchedule = onOpenSchedule,
+                modifier = modifier
+            )
+        }
+        classSelection is NextTodayClassSelection.AllEnded -> {
+            HomeEmptyScheduleCard(
+                title = stringResource(R.string.home_today_classes_ended_title),
+                body = stringResource(R.string.home_today_classes_ended_body),
+                onOpenSchedule = onOpenSchedule,
+                modifier = modifier
+            )
         }
         else -> {
-            val remaining = classSelection.remainingCourses
-            val firstPlate = splitRoomPlate(firstClass.scheduleLocation, roomFallback, homeSeal = true)
-            val firstSectionText = formatCourseSection(firstClass, sectionUnit)
-            val firstMeta = homeCourseMeta(firstClass, firstSectionText)
+            val kicker: String
+            val featuredCourse: Schedule
+            val remaining: List<Schedule>
+            when (classSelection) {
+                is NextTodayClassSelection.NextClass -> {
+                    kicker = stringResource(
+                        R.string.home_next_class_kicker_with_time,
+                        formatSectionClockTime(classSelection.startTime)
+                    )
+                    featuredCourse = classSelection.course
+                    remaining = classSelection.remainingCourses
+                }
+                is NextTodayClassSelection.FallbackFirstClass -> {
+                    kicker = stringResource(R.string.home_first_class_kicker)
+                    featuredCourse = classSelection.firstClass
+                    remaining = classSelection.remainingCourses
+                }
+                else -> return
+            }
+            val firstPlate = splitRoomPlate(featuredCourse.scheduleLocation, roomFallback, homeSeal = true)
+            val firstSectionText = formatCourseSection(featuredCourse, sectionUnit)
+            val firstMeta = homeCourseMeta(featuredCourse, firstSectionText)
 
             SurfaceCard(
                 modifier = modifier.testTag("home.todayCourseCard"),
@@ -454,14 +502,14 @@ private fun HomeTodayCourseCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.home_first_class_kicker),
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            text = kicker,
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp).withTabularNumbers(),
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = firstClass.scheduleName?.takeIf { it.isNotBlank() }
+                            text = featuredCourse.scheduleName?.takeIf { it.isNotBlank() }
                                 ?: stringResource(R.string.schedule_course_unnamed),
                             style = LingnanTypography.cardTitle,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -505,6 +553,37 @@ private fun HomeTodayCourseCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeEmptyScheduleCard(
+    title: String,
+    body: String,
+    onOpenSchedule: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SurfaceCard(
+        modifier = modifier.testTag("home.todayCourseCard"),
+        onClick = onOpenSchedule
+    ) {
+        Text(
+            text = stringResource(R.string.home_today_schedule_title),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = title,
+            style = LingnanTypography.cardTitle,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

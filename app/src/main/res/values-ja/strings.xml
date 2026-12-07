@@ -1569,4 +1569,25 @@
     <string name="home_entries_title">すべての機能</string>
     <string name="home_entries_count">全 %1$d 件</string>
     <string name="home_entries_empty">一致する機能がありません</string>
+
+    <!-- Mobile design v4: study screens, PE guide & next class -->
+    <string name="home_next_class_kicker_with_time">次の授業 · %1$s</string>
+    <string name="home_today_classes_ended_title">本日の授業は終了しました</string>
+    <string name="home_today_classes_ended_body">本日予定されていた授業はすべて終了しました。タップして時間割を確認できます。</string>
+    <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
+    <string name="schedule_week_view_action">週間表示</string>
+    <string name="schedule_day_view_action">日別表示</string>
+    <string name="schedule_first_section_time">最初の授業 %1$s</string>
+    <string name="spare_room_status_free">空き</string>
+    <string name="pe_title">体力測定</string>
+    <string name="feature_pe_subtitle">WeChatで体力測定の成績を確認</string>
+    <string name="pe_subtitle">学内体力測定システム</string>
+    <string name="pe_page_title">体力測定の成績</string>
+    <string name="pe_guide_lead">体力測定の成績は学内の体力測定システムから提供されており、WeChatで開く必要があります。</string>
+    <string name="pe_guide_body">リンクをコピーしてWeChatのトーク画面に貼り付けて開くか、共有機能からWeChatへ送信してください。</string>
+    <string name="pe_copy_link_action">リンクをコピー</string>
+    <string name="pe_copy_success">リンクをコピーしました。WeChatに貼り付けて開いてください。</string>
+    <string name="pe_share_action">共有</string>
+    <string name="pe_share_chooser_title">体力測定システムのリンクを共有</string>
+    <string name="pe_third_party_notice">このページは外部システムによって提供されており、ログインにはWeChat認証が必要です。</string>
 </resources>

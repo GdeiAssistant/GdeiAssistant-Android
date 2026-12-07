@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,19 +14,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,31 +36,41 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.theme.AppSpacing
 import cn.gdeiassistant.model.CollectionBorrowItem
 import cn.gdeiassistant.model.CollectionSearchItem
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanBookSpine
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.resolve
 import kotlinx.coroutines.flow.collectLatest
 
@@ -71,7 +84,7 @@ fun LibraryScreen(navController: NavHostController) {
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val refreshState = savedStateHandle?.getStateFlow(Routes.LIBRARY_REFRESH_FLAG, false)
     val needsRefresh by (refreshState?.collectAsStateWithLifecycle()
-        ?: androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) })
+        ?: remember { mutableStateOf(false) })
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
@@ -112,26 +125,31 @@ fun LibraryScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.library_title),
+        title = "",
         onBack = navController::popBackStack,
         actions = {
             IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.schedule_refresh)
+                    contentDescription = stringResource(R.string.schedule_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-        }
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            LibraryOverviewCard(
-                borrowedCount = state.borrowedCount,
-                searchCount = state.searchResults.size
+            LingnanPageHeader(
+                subtitle = "${stringResource(R.string.library_collection_search_title)} · ${stringResource(R.string.library_borrow_title)}",
+                title = stringResource(R.string.library_title)
             )
         }
         item {
             SearchSection(
                 keyword = state.searchKeyword,
+                borrowedCount = state.borrowedCount,
+                searchCount = state.searchResults.size,
                 currentPage = state.currentPage,
                 totalPages = state.totalPages,
                 isSearching = state.isSearching,
@@ -161,13 +179,17 @@ fun LibraryScreen(navController: NavHostController) {
                         icon = Icons.Rounded.Search,
                         message = stringResource(R.string.library_collection_loading)
                     )
-                    hasResults -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        SearchResultHeader(
+                    hasResults -> Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        LingnanSectionTitle(
                             title = stringResource(R.string.library_collection_result_title),
-                            subtitle = stringResource(R.string.library_collection_result_subtitle, state.searchResults.size)
+                            meta = stringResource(R.string.library_collection_result_subtitle, state.searchResults.size)
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         state.searchResults.forEach { item ->
-                            SearchResultCard(
+                            SearchResultRow(
                                 item = item,
                                 onClick = { navController.navigate(Routes.libraryCollectionDetail(item.detailUrl)) }
                             )
@@ -207,29 +229,10 @@ fun LibraryScreen(navController: NavHostController) {
 }
 
 @Composable
-private fun LibraryOverviewCard(
-    borrowedCount: Int,
-    searchCount: Int
-) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LibraryMetricCard(
-                label = stringResource(R.string.library_collection_metric_borrowed),
-                value = borrowedCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            LibraryMetricCard(
-                label = stringResource(R.string.library_collection_metric_search),
-                value = searchCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
 private fun SearchSection(
     keyword: String,
+    borrowedCount: Int,
+    searchCount: Int,
     currentPage: Int,
     totalPages: Int,
     isSearching: Boolean,
@@ -239,28 +242,42 @@ private fun SearchSection(
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.library_collection_search_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.library_collection_search_label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+    val fieldColors = lingnanTextFieldColors()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         OutlinedTextField(
             value = keyword,
             onValueChange = onKeywordChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = stringResource(R.string.library_collection_search_label)) },
-            singleLine = true
+            placeholder = { Text(text = stringResource(R.string.library_collection_search_label)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            },
+            trailingIcon = {
+                if (keyword.isNotEmpty()) {
+                    IconButton(onClick = onClear) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.library_collection_clear_action),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            shape = LingnanFieldShape,
+            colors = fieldColors,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { if (!isSearching) onSearch() })
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TintButton(
                 text = stringResource(R.string.library_collection_search_action),
                 onClick = onSearch,
@@ -272,38 +289,45 @@ private fun SearchSection(
                 text = stringResource(R.string.library_collection_clear_action),
                 onClick = onClear,
                 enabled = keyword.isNotBlank(),
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
         }
+        Text(
+            text = "${stringResource(R.string.library_collection_metric_borrowed)} $borrowedCount · ${stringResource(R.string.library_collection_metric_search)} $searchCount",
+            style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (totalPages > 0) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.library_collection_result_pages, totalPages),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = onPreviousPage,
-                    enabled = currentPage > 1 && !isSearching
-                ) {
-                    Text(text = stringResource(R.string.library_page_previous))
-                }
                 Text(
-                    text = stringResource(R.string.library_page_indicator, currentPage, totalPages),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 12.dp)
+                    text = stringResource(R.string.library_collection_result_pages, totalPages),
+                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(
-                    onClick = onNextPage,
-                    enabled = currentPage < totalPages && !isSearching
-                ) {
-                    Text(text = stringResource(R.string.library_page_next))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onPreviousPage,
+                        enabled = currentPage > 1 && !isSearching
+                    ) {
+                        Text(text = stringResource(R.string.library_page_previous))
+                    }
+                    Text(
+                        text = stringResource(R.string.library_page_indicator, currentPage, totalPages),
+                        style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                        modifier = Modifier.padding(horizontal = 6.dp)
+                    )
+                    TextButton(
+                        onClick = onNextPage,
+                        enabled = currentPage < totalPages && !isSearching
+                    ) {
+                        Text(text = stringResource(R.string.library_page_next))
+                    }
                 }
             }
         }
@@ -323,48 +347,56 @@ private fun BorrowSection(
     onRenew: (CollectionBorrowItem) -> Unit,
     onOpenDetail: (CollectionBorrowItem) -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.library_borrow_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+    val fieldColors = lingnanTextFieldColors()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        LingnanSectionTitle(
+            title = stringResource(R.string.library_borrow_title),
+            meta = if (hasLoadedBorrowedBooks) items.size.toString() else null
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.library_borrow_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            label = { Text(text = stringResource(R.string.library_borrow_password_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        TintButton(
-            text = if (hasLoadedBorrowedBooks) {
-                stringResource(R.string.library_borrow_refresh_action)
-            } else {
-                stringResource(R.string.library_borrow_query_action)
-            },
-            onClick = onRefresh,
-            enabled = !isLoading,
-            icon = Icons.Rounded.Sync,
-            modifier = Modifier.fillMaxWidth()
-        )
+        SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.library_borrow_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = onPasswordChange,
+                label = { Text(text = stringResource(R.string.library_borrow_password_label)) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { if (!isLoading) onRefresh() }),
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            TintButton(
+                text = if (hasLoadedBorrowedBooks) {
+                    stringResource(R.string.library_borrow_refresh_action)
+                } else {
+                    stringResource(R.string.library_borrow_query_action)
+                },
+                onClick = onRefresh,
+                enabled = !isLoading,
+                icon = Icons.Rounded.Sync,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         if (!error.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(12.dp))
             StatusBanner(
                 title = stringResource(R.string.load_failed),
                 body = error,
                 icon = Icons.Rounded.LocalLibrary
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
         AnimatedContent(
             targetState = Triple(hasLoadedBorrowedBooks, isLoading, items.isEmpty()),
             label = "library-borrowed"
@@ -383,9 +415,9 @@ private fun BorrowSection(
                     message = stringResource(R.string.library_empty),
                     category = EmptyCategory.Life
                 )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                else -> Column(modifier = Modifier.fillMaxWidth()) {
                     items.forEach { item ->
-                        BorrowCard(
+                        BorrowBookRow(
                             item = item,
                             isRenewing = renewingId == item.id,
                             onRenew = { onRenew(item) },
@@ -424,6 +456,7 @@ private fun LibraryRenewPasswordDialog(
                     label = { Text(text = stringResource(R.string.library_borrow_password_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
+                    shape = LingnanFieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!errorMessage.isNullOrBlank()) {
@@ -449,133 +482,104 @@ private fun LibraryRenewPasswordDialog(
 }
 
 @Composable
-private fun SearchResultHeader(
-    title: String,
-    subtitle: String
-) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun SearchResultCard(
+private fun SearchResultRow(
     item: CollectionSearchItem,
     onClick: () -> Unit
 ) {
-    SectionCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoStories,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier
-                        .padding(AppSpacing.md)
-                        .size(24.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = item.author,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = item.publisher,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
+    val subtitle = listOf(item.author, item.publisher)
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .joinToString(" · ")
+    HairlineListRow(
+        title = item.title,
+        subtitle = subtitle.ifEmpty { null },
+        leading = { LingnanBookSpine() },
+        showChevron = true,
+        showBottomDivider = true,
+        onClick = onClick
+    )
 }
 
 @Composable
-private fun BorrowCard(
+private fun BorrowBookRow(
     item: CollectionBorrowItem,
     isRenewing: Boolean,
     onRenew: () -> Unit,
     onClick: () -> Unit
 ) {
-    SectionCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = item.author,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.library_collection_borrow_line, item.borrowDate, item.returnDate, item.renewCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GhostButton(
-                text = stringResource(R.string.library_detail_title),
-                icon = Icons.Rounded.AutoStories,
-                onClick = onClick,
-                modifier = Modifier.weight(1f)
-            )
-            TintButton(
-                text = if (isRenewing) {
-                    stringResource(R.string.library_renew_loading)
-                } else {
-                    stringResource(R.string.library_renew)
-                },
-                icon = Icons.Rounded.Sync,
-                onClick = onRenew,
-                enabled = !isRenewing,
-                modifier = Modifier.weight(1f)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            LingnanBookSpine(modifier = Modifier.padding(top = 2.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (item.author.isNotBlank()) {
+                    Text(
+                        text = item.author,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.library_collection_borrow_line, item.borrowDate, item.returnDate, item.renewCount),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp).withTabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GhostButton(
+                        text = stringResource(R.string.library_detail_title),
+                        icon = Icons.Rounded.AutoStories,
+                        onClick = onClick,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TintButton(
+                        text = if (isRenewing) {
+                            stringResource(R.string.library_renew_loading)
+                        } else {
+                            stringResource(R.string.library_renew)
+                        },
+                        icon = Icons.Rounded.Sync,
+                        onClick = onRenew,
+                        enabled = !isRenewing,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Text(
+                text = item.returnDate,
+                style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
+                color = MaterialTheme.extendedColors.warmAccent,
+                maxLines = 1
             )
         }
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
-}
-
-@Composable
-private fun LibraryMetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
 }
 
 @Composable
@@ -584,18 +588,16 @@ private fun EmptySection(
     message: String,
     category: EmptyCategory? = null
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-        ) {
-            EmptyState(
-                icon = icon,
-                category = category,
-                message = message,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+    ) {
+        EmptyState(
+            icon = icon,
+            category = category,
+            message = message,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
