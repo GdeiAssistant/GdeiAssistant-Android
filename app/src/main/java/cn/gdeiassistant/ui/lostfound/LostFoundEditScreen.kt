@@ -7,12 +7,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Refresh
@@ -24,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,26 +36,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.model.LostFoundItemTypeOption
 import cn.gdeiassistant.model.LostFoundType
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.NativeImageGallery
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SelectionPill
-import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeLoadingPane
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.runtime.mutableIntStateOf
 
 @Composable
 fun LostFoundEditScreen(navController: NavHostController) {
@@ -102,34 +110,52 @@ fun LostFoundEditScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.lost_found_edit_title),
+        title = "",
         onBack = navController::popBackStack,
         actions = {
             IconButton(onClick = viewModel::refresh, enabled = !state.isSubmitting) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.lost_found_refresh))
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.lost_found_refresh),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
-        }
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.lost_found_title),
+                title = stringResource(R.string.lost_found_edit_title)
+            )
+        }
+        item {
             AnimatedContent(
-                targetState = Triple(state.isLoading, state.item != null, state.error),
+                targetState = Triple(state.isLoading, state.item != null, state.isErrorState),
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "lost_found_edit_content"
-            ) { (isLoading, hasItem, error) ->
+            ) { (isLoading, hasItem, isError) ->
                 when {
-                    isLoading -> LostFoundEditLoadingPane()
-                    !error.isNullOrBlank() -> StatusBanner(
-                        title = stringResource(R.string.load_failed),
-                        body = error,
-                        icon = Icons.Rounded.EditNote,
-                        tint = MaterialTheme.colorScheme.error
+                    isLoading -> TradeLoadingPane()
+                    isError -> TradeErrorState(
+                        message = state.error,
+                        retryLabel = stringResource(R.string.lost_found_retry),
+                        onRetry = viewModel::refresh,
+                        icon = Icons.Rounded.EditNote
                     )
-                    !hasItem -> EmptyState(
-                        icon = Icons.Rounded.EditNote,
-                        category = EmptyCategory.LoadError,
-                        message = stringResource(R.string.lost_found_edit_missing),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    !hasItem -> Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                    ) {
+                        EmptyState(
+                            icon = Icons.Rounded.EditNote,
+                            category = EmptyCategory.LoadError,
+                            message = stringResource(R.string.lost_found_edit_missing),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     else -> LostFoundEditContent(
                         title = title,
                         description = description,
@@ -142,6 +168,7 @@ fun LostFoundEditScreen(navController: NavHostController) {
                         itemTypeOptions = state.itemTypeOptions,
                         imageUrls = state.item?.imageUrls.orEmpty(),
                         isSubmitting = state.isSubmitting,
+                        submitError = state.submitError,
                         onTitleChange = { title = it },
                         onDescriptionChange = { description = it },
                         onLocationChange = { location = it },
@@ -179,9 +206,10 @@ private fun LostFoundEditContent(
     phone: String,
     selectedType: LostFoundType,
     selectedItemTypeId: Int,
-    itemTypeOptions: List<cn.gdeiassistant.model.LostFoundItemTypeOption>,
+    itemTypeOptions: List<LostFoundItemTypeOption>,
     imageUrls: List<String>,
     isSubmitting: Boolean,
+    submitError: String?,
     onTitleChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onLocationChange: (String) -> Unit,
@@ -192,46 +220,40 @@ private fun LostFoundEditContent(
     onItemTypeSelected: (Int) -> Unit,
     onSubmit: () -> Unit
 ) {
-    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionCard(
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        ) {
-            BadgePill(text = stringResource(R.string.lost_found_edit_title))
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.lost_found_edit_subtitle),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
+    val fieldColors = lingnanTextFieldColors()
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            text = stringResource(R.string.lost_found_edit_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (imageUrls.isNotEmpty()) {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.lost_found_edit_images_readonly),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(12.dp))
                 NativeImageGallery(
                     imageUrls = imageUrls,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         }
-        SectionCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.lost_found_publish_mode_label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(10.dp))
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LostFoundType.entries.forEach { type ->
-                    SelectionPill(
+                    LingnanPillChip(
                         text = when (type) {
                             LostFoundType.LOST -> stringResource(R.string.lost_found_filter_lost)
                             LostFoundType.FOUND -> stringResource(R.string.lost_found_filter_found)
@@ -241,106 +263,117 @@ private fun LostFoundEditContent(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.lost_found_publish_item_type_label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemTypeOptions.forEach { option ->
+                    LingnanPillChip(
+                        text = option.displayTitle(),
+                        selected = selectedItemTypeId == option.id,
+                        onClick = { onItemTypeSelected(option.id) },
+                        surfaceUnselected = true
+                    )
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = title,
                 onValueChange = onTitleChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.lost_found_publish_title_label)) },
-                singleLine = true
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = description,
-                onValueChange = onDescriptionChange,
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                label = { Text(text = stringResource(R.string.lost_found_publish_description_label)) }
-            )
-            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = location,
                 onValueChange = onLocationChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.lost_found_publish_location_label)) },
-                singleLine = true
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.lost_found_publish_item_type_label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+            OutlinedTextField(
+                value = description,
+                onValueChange = onDescriptionChange,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 4,
+                label = { Text(text = stringResource(R.string.lost_found_publish_description_label)) },
+                shape = LingnanFieldShape,
+                colors = fieldColors
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                itemTypeOptions.forEach { option ->
-                    SelectionPill(
-                        text = option.displayTitle(),
-                        selected = selectedItemTypeId == option.id,
-                        onClick = { onItemTypeSelected(option.id) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(
                 value = qq,
                 onValueChange = onQqChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.lost_found_publish_qq_label)) },
-                singleLine = true
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
             )
-            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = wechat,
                 onValueChange = onWechatChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.lost_found_publish_wechat_label)) },
-                singleLine = true
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
             )
-            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = phone,
                 onValueChange = onPhoneChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(text = stringResource(R.string.lost_found_publish_phone_label)) },
-                singleLine = true
+                singleLine = true,
+                shape = LingnanFieldShape,
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Phone,
+                    imeAction = ImeAction.Done
+                )
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            GhostButton(
-                text = stringResource(R.string.lost_found_edit_images_locked),
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TintButton(
-                text = if (isSubmitting) {
-                    stringResource(R.string.lost_found_edit_submitting)
-                } else {
-                    stringResource(R.string.lost_found_edit_submit)
-                },
-                onClick = onSubmit,
-                enabled = !isSubmitting,
-                tint = MaterialTheme.colorScheme.tertiary,
+        }
+        GhostButton(
+            text = stringResource(R.string.lost_found_edit_images_locked),
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        if (!submitError.isNullOrBlank()) {
+            Text(
+                text = submitError,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.fillMaxWidth()
             )
         }
-    }
-}
-
-@Composable
-private fun LostFoundEditLoadingPane() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp),
-            contentAlignment = androidx.compose.ui.Alignment.Center
-        ) {
-            androidx.compose.material3.CircularProgressIndicator()
-        }
+        TintButton(
+            text = if (isSubmitting) {
+                stringResource(R.string.lost_found_edit_submitting)
+            } else {
+                stringResource(R.string.lost_found_edit_submit)
+            },
+            onClick = onSubmit,
+            enabled = !isSubmitting,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
