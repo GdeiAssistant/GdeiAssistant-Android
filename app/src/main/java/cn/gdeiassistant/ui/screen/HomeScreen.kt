@@ -63,6 +63,7 @@ import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.KnockoutDate
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.RoomSeal
+import cn.gdeiassistant.ui.components.ShimmerBox
 import cn.gdeiassistant.ui.components.ShimmerScreen
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
@@ -122,16 +123,17 @@ fun HomeScreen(navController: NavController) {
     val locale = remember(configuration) {
         if (!configuration.locales.isEmpty) configuration.locales[0] else Locale.getDefault()
     }
-    var resumeTick by remember { mutableIntStateOf(0) }
+    var now by remember { mutableStateOf(campusNow()) }
     ObserveHomeResume {
-        resumeTick++
-        viewModel.onHomeResumed(campusNow().toLocalDate())
+        val resumedNow = campusNow()
+        now = resumedNow
+        viewModel.onHomeResumed(resumedNow.toLocalDate())
     }
-    val now = remember(resumeTick) { campusNow() }
     val today = now.toLocalDate()
     val currentHour = now.hour
     // The cached current week is only trustworthy while today is still in the week it was fetched in.
     val weekIsCurrent = isDateInWeek(today, state.weekMonday)
+    val scheduleLoading = state.isScheduleLoadingFor(today)
 
     var query by rememberSaveable { mutableStateOf("") }
     var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -178,7 +180,7 @@ fun HomeScreen(navController: NavController) {
     val greetingLine = homeGreetingText(
         greeting = greetingWord,
         displayName = state.displayName,
-        courseCount = if (state.scheduleError == null) state.todayCourses.size else null,
+        courseCount = state.greetingCourseCountFor(today),
         copy = greetingCopy,
         locale = locale
     )
@@ -218,7 +220,7 @@ fun HomeScreen(navController: NavController) {
                         HomeDateMasthead(
                             today = today,
                             locale = locale,
-                            currentWeek = state.currentWeek.takeIf { weekIsCurrent && state.scheduleError == null },
+                            currentWeek = state.currentWeek.takeIf { weekIsCurrent && !scheduleLoading && state.scheduleError == null },
                             maxWeeks = state.maxWeeks,
                             greetingLine = greetingLine,
                             knockoutFontSize = knockoutFontSize
@@ -227,6 +229,7 @@ fun HomeScreen(navController: NavController) {
                     item {
                         HomeTodayCourseCard(
                             state = state,
+                            isLoading = scheduleLoading,
                             onRetry = viewModel::refresh,
                             onOpenSchedule = { navController.navigate(Routes.SCHEDULE) }
                         )
@@ -372,6 +375,7 @@ private fun HomeDateMasthead(
 @Composable
 private fun HomeTodayCourseCard(
     state: HomeUiState,
+    isLoading: Boolean,
     onRetry: () -> Unit,
     onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier
@@ -384,6 +388,15 @@ private fun HomeTodayCourseCard(
     val firstClass = classSelection.firstClass
 
     when {
+        isLoading -> {
+            SurfaceCard(modifier = modifier.testTag("home.todayCourseLoadingCard")) {
+                ShimmerBox(modifier = Modifier.fillMaxWidth(0.32f), height = 14.dp)
+                Spacer(modifier = Modifier.height(8.dp))
+                ShimmerBox(modifier = Modifier.fillMaxWidth(0.68f), height = 22.dp)
+                Spacer(modifier = Modifier.height(6.dp))
+                ShimmerBox(modifier = Modifier.fillMaxWidth(0.84f), height = 16.dp)
+            }
+        }
         state.scheduleError != null -> {
             SurfaceCard(modifier = modifier.testTag("home.scheduleErrorCard")) {
                 StatusBanner(

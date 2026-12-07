@@ -9,13 +9,13 @@ import cn.gdeiassistant.data.MessagesRepository
 import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
-import cn.gdeiassistant.data.TodayScheduleSnapshot
 import cn.gdeiassistant.data.selectScheduleForDate
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.CardInfo
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
 import cn.gdeiassistant.ui.schedule.presentation.campusToday
+import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -32,7 +33,10 @@ import javax.inject.Inject
 data class HomeUiState(
     val displayName: String? = null,
     val isLoading: Boolean = false,
+    val isScheduleLoading: Boolean = false,
     val todayCourses: List<Schedule> = emptyList(),
+    /** Beijing calendar date for which [todayCourses] were selected; null while loading or unavailable. */
+    val scheduleDate: LocalDate? = null,
     /** Server-confirmed current teaching week; null hides the ruler and all week dates. */
     val currentWeek: Int? = null,
     /** Beijing Monday recorded when [currentWeek] was fetched; gates stale week display. */
@@ -49,18 +53,55 @@ data class HomeUiState(
     val interactionUnread: Int? = null,
     val serviceUnread: Int? = null,
     val announcementUnread: Int? = null
-)
+) {
+    /** True only when [todayCourses] and [currentWeek] match [today]'s Beijing date and week. */
+    fun isScheduleCurrentFor(today: LocalDate): Boolean =
+        !isLoading &&
+            !isScheduleLoading &&
+            scheduleError == null &&
+            isDateInWeek(today, weekMonday) &&
+            scheduleDate == today
+
+    /** True while today's schedule is refreshing or has not yet caught up to [today]. */
+    fun isScheduleLoadingFor(today: LocalDate): Boolean =
+        isLoading || isScheduleLoading || (scheduleError == null && !isScheduleCurrentFor(today))
+
+    /** Course count for the greeting line, or null while loading, stale, or unavailable. */
+    fun greetingCourseCountFor(today: LocalDate): Int? =
+        if (isScheduleCurrentFor(today)) todayCourses.size else null
+}
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel internal constructor(
     private val scheduleRepository: ScheduleRepository,
     private val cardRepository: CardRepository,
     private val announcementRepository: AnnouncementRepository,
     private val messagesRepository: MessagesRepository,
     private val deliveryRepository: DeliveryRepository,
     private val profileRepository: ProfileRepository,
-    sessionManager: SessionManager
+    sessionManager: SessionManager,
+    private val todayProvider: () -> LocalDate
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        scheduleRepository: ScheduleRepository,
+        cardRepository: CardRepository,
+        announcementRepository: AnnouncementRepository,
+        messagesRepository: MessagesRepository,
+        deliveryRepository: DeliveryRepository,
+        profileRepository: ProfileRepository,
+        sessionManager: SessionManager
+    ) : this(
+        scheduleRepository = scheduleRepository,
+        cardRepository = cardRepository,
+        announcementRepository = announcementRepository,
+        messagesRepository = messagesRepository,
+        deliveryRepository = deliveryRepository,
+        profileRepository = profileRepository,
+        sessionManager = sessionManager,
+        todayProvider = ::campusToday
+    )
 
     private val _state = MutableStateFlow(
         HomeUiState(
@@ -80,12 +121,15 @@ class HomeViewModel @Inject constructor(
     private var fullRefreshJob: Job? = null
     private var checklistRefreshJob: Job? = null
     private var scheduleRefreshJob: Job? = null
+    private var fullRefreshGeneration: Long = 0L
     private var checklistGeneration: Long = 0L
+    private var scheduleGeneration: Long = 0L
     private var pendingChecklistRefresh: Boolean = false
     private var initialResumeConsumed: Boolean = false
-    private var scheduleSnapshotDate: LocalDate? = null
-    private var lastScheduleLoadDate: LocalDate? = null
+    private var loadingScheduleDate: LocalDate? = null
     private var cachedScheduleResult: ScheduleQueryResult? = null
+    private var cachedWeek: Int? = null
+    private var cachedWeekMonday: LocalDate? = null
 
     init {
         refresh()
@@ -93,134 +137,210 @@ class HomeViewModel @Inject constructor(
 
     fun refresh() {
         if (fullRefreshJob?.isActive == true) return
+        startFullRefresh(requestDate = todayProvider())
+    }
+
+    private fun startFullRefresh(requestDate: LocalDate) {
+        val refreshGen = ++fullRefreshGeneration
+        val scheduleGen = ++scheduleGeneration
+        val checklistGen = ++checklistGeneration
+        fullRefreshJob?.cancel()
         checklistRefreshJob?.cancel()
         scheduleRefreshJob?.cancel()
         pendingChecklistRefresh = false
-        val checklistGen = ++checklistGeneration
+        loadingScheduleDate = requestDate
+        cachedScheduleResult = null
+        cachedWeek = null
+        cachedWeekMonday = null
+        _state.update {
+            it.copy(
+                isLoading = true,
+                isScheduleLoading = false,
+                todayCourses = emptyList(),
+                scheduleDate = null,
+                currentWeek = null,
+                weekMonday = null,
+                scheduleError = null
+            )
+        }
         fullRefreshJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+            try {
+                val todayScheduleDeferred = async { scheduleRepository.loadTodayScheduleSnapshot(requestDate) }
+                val cardDeferred = async { loadCardInfo() }
+                val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
+                val profileDeferred = async { profileRepository.getProfile() }
+                val checklistDeferred = async { loadChecklistSnapshot() }
 
-            val todayScheduleDeferred = async { scheduleRepository.loadTodayScheduleSnapshot() }
-            val cardDeferred = async { loadCardInfo() }
-            val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
-            val profileDeferred = async { profileRepository.getProfile() }
-            val checklistDeferred = async { loadChecklistSnapshot() }
+                val todayResult = todayScheduleDeferred.await()
+                val cardResult = cardDeferred.await()
+                val noticeResult = noticeDeferred.await()
+                val profileResult = profileDeferred.await()
+                val checklist = checklistDeferred.await()
 
-            val todayResult = todayScheduleDeferred.await()
-            val cardResult = cardDeferred.await()
-            val noticeResult = noticeDeferred.await()
-            val profileResult = profileDeferred.await()
-            val checklist = checklistDeferred.await()
+                if (refreshGen != fullRefreshGeneration || scheduleGen != scheduleGeneration || !isActive) {
+                    return@launch
+                }
 
-            val todaySnapshot = todayResult.getOrNull()
-            val todayList = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE }
-            recordScheduleSnapshot(todaySnapshot)
+                val todaySnapshot = todayResult.getOrNull()
+                val weekMonday = todaySnapshot?.let { campusWeekMonday(requestDate) }
+                if (todaySnapshot != null) {
+                    cachedScheduleResult = todaySnapshot.rawSchedule
+                    cachedWeek = todaySnapshot.week
+                    cachedWeekMonday = weekMonday
+                } else {
+                    cachedScheduleResult = null
+                    cachedWeek = null
+                    cachedWeekMonday = null
+                }
 
-            val nickname = profileResult.getOrNull()?.nickname?.takeIf { it.isNotBlank() }
-                ?: _state.value.displayName
+                val nickname = profileResult.getOrNull()?.nickname?.takeIf { it.isNotBlank() }
+                    ?: _state.value.displayName
 
-            val shouldRefreshChecklistAfter = pendingChecklistRefresh
-            _state.update { current ->
-                val applyChecklist = checklistGen == checklistGeneration && !shouldRefreshChecklistAfter
-                current.copy(
-                    isLoading = false,
-                    displayName = nickname,
-                    todayCourses = todayList,
-                    currentWeek = todaySnapshot?.week,
-                    weekMonday = todaySnapshot?.weekMonday,
-                    scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
-                    cardInfo = cardResult.getOrNull(),
-                    cardError = cardResult.exceptionOrNull()?.message,
-                    notices = noticeResult.getOrNull().orEmpty(),
-                    noticeError = noticeResult.exceptionOrNull()?.message,
-                    deliverySummary = if (applyChecklist) checklist.deliverySummary else current.deliverySummary,
-                    deliveryPending = if (applyChecklist) checklist.deliverySummary?.total else current.deliveryPending,
-                    interactionUnread = if (applyChecklist) checklist.interactionUnread else current.interactionUnread,
-                    serviceUnread = if (applyChecklist) checklist.serviceUnread else current.serviceUnread,
-                    announcementUnread = if (applyChecklist) checklist.announcementUnread else current.announcementUnread
-                )
-            }
-            if (shouldRefreshChecklistAfter) {
+                val shouldRefreshChecklistAfter = pendingChecklistRefresh
                 pendingChecklistRefresh = false
-                startChecklistRefresh()
+                loadingScheduleDate = null
+                _state.update { current ->
+                    val applyChecklist = checklistGen == checklistGeneration && !shouldRefreshChecklistAfter
+                    current.copy(
+                        isLoading = false,
+                        isScheduleLoading = false,
+                        displayName = nickname,
+                        todayCourses = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE },
+                        scheduleDate = if (todaySnapshot != null) requestDate else null,
+                        currentWeek = todaySnapshot?.week,
+                        weekMonday = weekMonday,
+                        scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
+                        cardInfo = cardResult.getOrNull(),
+                        cardError = cardResult.exceptionOrNull()?.message,
+                        notices = noticeResult.getOrNull().orEmpty(),
+                        noticeError = noticeResult.exceptionOrNull()?.message,
+                        deliverySummary = if (applyChecklist) checklist.deliverySummary else current.deliverySummary,
+                        deliveryPending = if (applyChecklist) checklist.deliverySummary?.total else current.deliveryPending,
+                        interactionUnread = if (applyChecklist) checklist.interactionUnread else current.interactionUnread,
+                        serviceUnread = if (applyChecklist) checklist.serviceUnread else current.serviceUnread,
+                        announcementUnread = if (applyChecklist) checklist.announcementUnread else current.announcementUnread
+                    )
+                }
+                if (refreshGen == fullRefreshGeneration) {
+                    fullRefreshJob = null
+                }
+                if (shouldRefreshChecklistAfter) {
+                    startChecklistRefresh()
+                }
+            } finally {
+                if (refreshGen == fullRefreshGeneration) {
+                    fullRefreshJob = null
+                }
+                if (scheduleGen == scheduleGeneration) {
+                    loadingScheduleDate = null
+                }
             }
         }
     }
 
     /**
-     * Called when the home screen resumes: re-selects or reloads today's schedule if the Beijing
-     * date changed while the process stayed alive, and refreshes the checklist sources.
+     * Called when the home screen resumes: if [today] matches the currently loaded or loading
+     * schedule date, only refreshes the checklist. Otherwise cancels any in-flight refresh and
+     * either re-selects from the cached same-week timetable or reloads for [today].
      */
-    fun onHomeResumed(today: LocalDate = campusToday()) {
-        if (!initialResumeConsumed) {
-            initialResumeConsumed = true
-            syncScheduleForDate(today)
+    fun onHomeResumed(today: LocalDate = todayProvider()) {
+        val isInitialResume = !initialResumeConsumed
+        initialResumeConsumed = true
+
+        val currentScheduleDate = loadingScheduleDate ?: _state.value.scheduleDate
+        if (today == currentScheduleDate) {
+            if (!isInitialResume) {
+                refreshChecklist()
+            }
             return
         }
-        syncScheduleForDate(today)
-        refreshChecklist()
-    }
 
-    /**
-     * Keeps today's courses aligned with [today] (Beijing date) across midnight. Within the same
-     * teaching week, re-selects locally from the cached timetable; when the week changed (or no
-     * cached weekly timetable is available), fetches a fresh snapshot from the server.
-     */
-    fun syncScheduleForDate(today: LocalDate = campusToday()) {
-        if (fullRefreshJob?.isActive == true) return
-        if (scheduleSnapshotDate == today) return
-        if (scheduleSnapshotDate == null && lastScheduleLoadDate == today) return
+        if (fullRefreshJob?.isActive == true) {
+            startFullRefresh(requestDate = today)
+            return
+        }
 
         val cached = cachedScheduleResult
-        if (isDateInWeek(today, _state.value.weekMonday) && cached != null) {
+        val cachedMonday = cachedWeekMonday
+        val week = cachedWeek
+        if (cached != null && week != null && isDateInWeek(today, cachedMonday)) {
             val reselected = selectScheduleForDate(cached, today)
             if (reselected != null) {
+                scheduleGeneration++
                 scheduleRefreshJob?.cancel()
-                scheduleSnapshotDate = today
-                lastScheduleLoadDate = today
+                loadingScheduleDate = null
                 _state.update {
                     it.copy(
+                        isScheduleLoading = false,
                         todayCourses = reselected.sortedBy { course -> course.position ?: Int.MAX_VALUE },
+                        scheduleDate = today,
+                        currentWeek = week,
+                        weekMonday = cachedMonday,
                         scheduleError = null
                     )
+                }
+                if (!isInitialResume) {
+                    refreshChecklist()
                 }
                 return
             }
         }
-        refreshTodaySchedule(today)
-    }
 
-    private fun refreshTodaySchedule(today: LocalDate) {
-        scheduleRefreshJob?.cancel()
-        scheduleRefreshJob = viewModelScope.launch {
-            val todayResult = scheduleRepository.loadTodayScheduleSnapshot()
-            val todaySnapshot = todayResult.getOrNull()
-            val todayList = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE }
-            recordScheduleSnapshot(todaySnapshot, fallbackDate = today)
-            _state.update {
-                it.copy(
-                    todayCourses = todayList,
-                    currentWeek = todaySnapshot?.week,
-                    weekMonday = todaySnapshot?.weekMonday,
-                    scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() }
-                )
-            }
+        refreshTodaySchedule(today)
+        if (!isInitialResume) {
+            refreshChecklist()
         }
     }
 
-    private fun recordScheduleSnapshot(
-        snapshot: TodayScheduleSnapshot?,
-        fallbackDate: LocalDate = campusToday()
-    ) {
-        if (snapshot != null) {
-            val recordedDate = snapshot.date ?: fallbackDate
-            scheduleSnapshotDate = recordedDate
-            lastScheduleLoadDate = recordedDate
-            cachedScheduleResult = snapshot.rawSchedule
-        } else {
-            scheduleSnapshotDate = null
-            lastScheduleLoadDate = fallbackDate
-            cachedScheduleResult = null
+    private fun refreshTodaySchedule(requestDate: LocalDate) {
+        val gen = ++scheduleGeneration
+        scheduleRefreshJob?.cancel()
+        loadingScheduleDate = requestDate
+        cachedScheduleResult = null
+        cachedWeek = null
+        cachedWeekMonday = null
+        _state.update {
+            it.copy(
+                isScheduleLoading = true,
+                todayCourses = emptyList(),
+                scheduleDate = null,
+                currentWeek = null,
+                weekMonday = null,
+                scheduleError = null
+            )
+        }
+        scheduleRefreshJob = viewModelScope.launch {
+            try {
+                val todayResult = scheduleRepository.loadTodayScheduleSnapshot(requestDate)
+                if (gen != scheduleGeneration || !isActive) return@launch
+                val todaySnapshot = todayResult.getOrNull()
+                val weekMonday = todaySnapshot?.let { campusWeekMonday(requestDate) }
+                if (todaySnapshot != null) {
+                    cachedScheduleResult = todaySnapshot.rawSchedule
+                    cachedWeek = todaySnapshot.week
+                    cachedWeekMonday = weekMonday
+                } else {
+                    cachedScheduleResult = null
+                    cachedWeek = null
+                    cachedWeekMonday = null
+                }
+                loadingScheduleDate = null
+                _state.update {
+                    it.copy(
+                        isScheduleLoading = false,
+                        todayCourses = todaySnapshot?.courses.orEmpty().sortedBy { course -> course.position ?: Int.MAX_VALUE },
+                        scheduleDate = if (todaySnapshot != null) requestDate else null,
+                        currentWeek = todaySnapshot?.week,
+                        weekMonday = weekMonday,
+                        scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() }
+                    )
+                }
+            } finally {
+                if (gen == scheduleGeneration) {
+                    loadingScheduleDate = null
+                    scheduleRefreshJob = null
+                }
+            }
         }
     }
 
@@ -238,11 +358,11 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun startChecklistRefresh() {
-        checklistRefreshJob?.cancel()
         val gen = ++checklistGeneration
+        checklistRefreshJob?.cancel()
         checklistRefreshJob = viewModelScope.launch {
             val checklist = loadChecklistSnapshot()
-            if (gen != checklistGeneration) return@launch
+            if (gen != checklistGeneration || !isActive) return@launch
             _state.update {
                 it.copy(
                     deliverySummary = checklist.deliverySummary,

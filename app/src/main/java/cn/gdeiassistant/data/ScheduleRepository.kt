@@ -44,28 +44,29 @@ class ScheduleRepository @Inject constructor(
     }
 
     /**
-     * Today's courses and the week the server says is current. The week is needed by the home
-     * teaching-week ruler and by the timetable's seven-day strip; an unknown week is a failure so
-     * the UI never invents dates or a "today" highlight.
+     * Courses for [requestDate] (captured before the network call starts) and the week the server
+     * says is current. The week is needed by the home teaching-week ruler and by the timetable's
+     * seven-day strip; an unknown week is a failure so the UI never invents dates or a "today"
+     * highlight.
      */
-    suspend fun loadTodayScheduleSnapshot(): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
+    suspend fun loadTodayScheduleSnapshot(
+        requestDate: LocalDate = LocalDate.now(Clock.system(CampusZone))
+    ): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
-                val clock = Clock.system(CampusZone)
-                val todayDate = LocalDate.now(clock)
                 val week = result?.week?.takeIf { it > 0 }
-                val today = selectScheduleForDate(result, todayDate)
+                val today = selectScheduleForDate(result, requestDate)
                 if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    val weekMonday = todayDate
+                    val weekMonday = requestDate
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                     Result.success(
                         TodayScheduleSnapshot(
                             courses = today,
                             week = week,
                             weekMonday = weekMonday,
-                            date = todayDate,
+                            date = requestDate,
                             rawSchedule = result
                         )
                     )
