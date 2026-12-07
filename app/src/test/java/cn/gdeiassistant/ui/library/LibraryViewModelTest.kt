@@ -26,6 +26,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -286,6 +287,8 @@ class LibraryViewModelTest {
             withTimeout(5_000) { viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() } }
         }
 
+        // The refresh for "A" must still be waiting, so its response really arrives late.
+        assertTrue(viewModel.state.value.isRefreshing)
         refreshAGate.complete(searchResponse("Book A", sumPage = 5))
         val state = withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isRefreshing } }
