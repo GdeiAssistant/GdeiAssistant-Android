@@ -41,6 +41,11 @@ class AnnouncementRepository @Inject constructor(
         }
     }
 
+    suspend fun getUnreadCount(): Result<Int> = withContext(Dispatchers.IO) {
+        safeApiCall { announcementApi.getUnreadCount() }
+            .map { (it ?: 0).coerceAtLeast(0) }
+    }
+
     suspend fun getFestival(): Result<Festival?> = withContext(Dispatchers.IO) {
         safeApiCall {
             announcementApi.getInformation()

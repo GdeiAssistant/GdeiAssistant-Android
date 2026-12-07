@@ -30,6 +30,21 @@ fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = Tabul
 /** Pre-configured tabular numeral modifier for standalone numeric labels (balances, prices, GPAs). */
 val TabularNumberTextStyle = TextStyle(fontFeatureSettings = TabularNumbers)
 
+/**
+ * Shared Lingnan v4 serif display roles for page titles, key numbers, section headings and seals.
+ *
+ * Android resolves [FontFamily.Serif] to the system CJK serif family (Noto Serif CJK).
+ */
+object LingnanTypography {
+    val pageTitle = style(30, 38, FontWeight.SemiBold, FontFamily.Serif, -0.2f)
+    val pageTitleCompact = style(26, 34, FontWeight.SemiBold, FontFamily.Serif, -0.15f)
+    val cardTitle = style(24, 31, FontWeight.SemiBold, FontFamily.Serif, -0.1f)
+    val keyNumber = style(44, 50, FontWeight.SemiBold, FontFamily.Serif, -0.4f)
+    val sectionTitle = style(17, 24, FontWeight.SemiBold, FontFamily.Serif)
+    val weekday = style(24, 30, FontWeight.SemiBold, FontFamily.Serif)
+    val roomSeal = style(17, 22, FontWeight.SemiBold, FontFamily.Serif)
+}
+
 /** Lingnan editorial type scale: Serif display & headlines paired with clean Sans UI copy and tabular numerals. */
 val AppTypography = Typography(
     displayLarge = style(44, 52, FontWeight.SemiBold, FontFamily.Serif, -0.4f),

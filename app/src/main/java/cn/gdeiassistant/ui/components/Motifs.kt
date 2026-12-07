@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +74,7 @@ enum class EmptyCategory(val motif: Motif, val widthDp: Float, val heightDp: Flo
     Done(Motif.Lion, 104f, 104f * 650f / 562f)
 }
 
-/** The kapok sprig shows on the home next-class card from 1 Feb to 31 Mar, inclusive. */
+/** Kapok season runs from 1 Feb to 31 Mar, inclusive (used by the home knockout date). */
 fun isKapokSeason(date: LocalDate): Boolean = date.monthValue == 2 || date.monthValue == 3
 
 private const val ARCH_WIDTH = 200f
@@ -193,25 +192,5 @@ fun LoginSkyline(modifier: Modifier = Modifier) {
                 colorFilter = ColorFilter.tint(kapok)
             )
         }
-    }
-}
-
-/**
- * Seasonal kapok sprig for the top-right corner of the home next-class card. Place it as the first
- * child of the card's [Box] so it sits behind the content; the card clips it at its edge.
- */
-@Composable
-fun SeasonalKapok(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.extendedColors
-    Box(modifier = modifier.clipToBounds().clearAndSetSemantics { }) {
-        MotifImage(
-            motif = Motif.Kapok,
-            tint = colors.warmAccent,
-            alpha = if (colors.isDark) 0.20f else 0.16f,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 32.dp, y = (-32).dp)
-                .requiredSize(184.dp)
-        )
     }
 }

@@ -6,6 +6,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
@@ -13,12 +14,14 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.schedule.presentation.campusDayIndex
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -28,7 +31,6 @@ import java.util.zip.ZipOutputStream
 /** Render the redesigned primary screens with real Compose and demo data. */
 @OptIn(ExperimentalTestApi::class)
 class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, initialRoute = Routes.HOME) {
-    private val weekRulerLabels = listOf(1, 5, 10, 15, 20)
 
     @Test
     fun primaryScreensRemainUsableInBothThemesAtMaximumAppFontSize() {
@@ -50,13 +52,10 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
                     assertPrimaryTabsVisible()
                     composeRule.onNodeWithTag("tab.${Routes.HOME}").performClick()
 
-                    // Defect 1: two-digit ruler labels must keep their full text at the largest scale.
-                    composeRule.waitUntilAtLeastOneExists(hasTestTag("home.weekRuler.20"), 20_000)
-                    weekRulerLabels.forEach { week ->
-                        composeRule.onNodeWithTag("home.weekRuler.$week")
-                            .assertIsDisplayed()
-                            .assertTextEquals(week.toString())
-                    }
+                    // Verify v4 home masthead (knockout date) and today's course card content at the largest scale.
+                    scrollHomeToTag("home.knockoutDate")
+                    composeRule.onNodeWithTag("home.knockoutDate").assertIsDisplayed()
+                    assertHomeCourseCardContent()
                     capture(output, "redesign-$theme-large-home.png")
 
                     listOf(Routes.MESSAGES, Routes.PROFILE).forEach { route ->
@@ -83,6 +82,8 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
 
                     composeRule.onNodeWithContentDescription("返回").assertIsDisplayed().performClick()
                     assertPrimaryTabsVisible()
+                    scrollHomeToTag("home.knockoutDate")
+                    composeRule.onNodeWithTag("home.knockoutDate").assertIsDisplayed()
                     capture(output, "redesign-$theme-normal-home.png")
                 }
             }
@@ -103,9 +104,39 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
         composeRule.waitForIdle()
     }
 
+    private fun scrollHomeToTag(tag: String) {
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("home.list"), 20_000)
+        composeRule.onNodeWithTag("home.list").performScrollToNode(hasTestTag(tag))
+        composeRule.onNodeWithTag(tag).performScrollTo()
+    }
+
+    private fun assertHomeCourseCardContent() {
+        scrollHomeToTag("home.todayCourseCard")
+        composeRule.onNodeWithTag("home.scheduleErrorCard").assertDoesNotExist()
+        val courseCard = composeRule.onNodeWithTag("home.todayCourseCard").assertIsDisplayed()
+        val expectedCourseName = when (campusDayIndex()) {
+            0 -> "移动应用开发"
+            2 -> "计算机网络"
+            4 -> "软件工程"
+            5 -> "大学英语"
+            else -> null
+        }
+        if (expectedCourseName != null) {
+            courseCard.assert(hasText("今日第一节"))
+            courseCard.assert(hasText(expectedCourseName))
+        } else {
+            courseCard.assert(hasText("今日课表"))
+            courseCard.assert(hasText("今日无课"))
+        }
+    }
+
     private fun openSchedule() {
-        composeRule.waitUntilAtLeastOneExists(hasText("查看课表"), 20_000)
-        composeRule.onNodeWithText("查看课表").assertIsDisplayed().performClick()
+        val scheduleTileTag = "home.common.${Routes.SCHEDULE}"
+        scrollHomeToTag(scheduleTileTag)
+        composeRule.onNodeWithTag(scheduleTileTag)
+            .assertIsDisplayed()
+            .assertTextEquals("课表")
+            .performClick()
         composeRule.waitForIdle()
         // The day strip is part of the loaded timetable, not of the loading placeholder.
         composeRule.waitUntilAtLeastOneExists(hasText("周一"), 20_000)

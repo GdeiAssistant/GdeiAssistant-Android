@@ -21,7 +21,11 @@ data class TodayScheduleSnapshot(
     val courses: List<Schedule>,
     val week: Int,
     /** Beijing Monday of the week that was current when this snapshot was fetched. */
-    val weekMonday: LocalDate? = null
+    val weekMonday: LocalDate? = null,
+    /** Beijing calendar date for which [courses] were selected. */
+    val date: LocalDate? = null,
+    /** Full timetable response from the server, used to re-select courses on a same-week date change. */
+    val rawSchedule: ScheduleQueryResult? = null
 )
 
 @Singleton
@@ -40,23 +44,31 @@ class ScheduleRepository @Inject constructor(
     }
 
     /**
-     * Today's courses and the week the server says is current. The week is needed by the home
-     * teaching-week ruler and by the timetable's seven-day strip; an unknown week is a failure so
-     * the UI never invents dates or a "today" highlight.
+     * Courses for [requestDate] (captured before the network call starts) and the week the server
+     * says is current. The week is needed by the home teaching-week ruler and by the timetable's
+     * seven-day strip; an unknown week is a failure so the UI never invents dates or a "today"
+     * highlight.
      */
-    suspend fun loadTodayScheduleSnapshot(): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
+    suspend fun loadTodayScheduleSnapshot(
+        requestDate: LocalDate = LocalDate.now(Clock.system(CampusZone))
+    ): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
-                val clock = Clock.system(CampusZone)
                 val week = result?.week?.takeIf { it > 0 }
-                val today = selectTodaySchedule(result, clock)
+                val today = selectScheduleForDate(result, requestDate)
                 if (week == null || today == null) {
                     Result.failure(IllegalStateException(context.getString(R.string.service_unavailable)))
                 } else {
-                    val weekMonday = LocalDate.now(clock)
+                    val weekMonday = requestDate
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                     Result.success(
-                        TodayScheduleSnapshot(courses = today, week = week, weekMonday = weekMonday)
+                        TodayScheduleSnapshot(
+                            courses = today,
+                            week = week,
+                            weekMonday = weekMonday,
+                            date = requestDate,
+                            rawSchedule = result
+                        )
                     )
                 }
             },

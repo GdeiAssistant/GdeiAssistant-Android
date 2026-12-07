@@ -20,7 +20,7 @@
     <string name="login_button">Log In</string>
     <string name="login_loading">Logging in…</string>
     <string name="login_error_empty">Please enter your student ID and password</string>
-    <string name="login_subtitle">Log in with your campus account</string>
+    <string name="login_subtitle">Campus · Schedule · Grades · Life</string>
     <string name="login_mock_title">Local Demo Data</string>
     <string name="login_mock_enabled_subtitle">This login will use local demo data</string>
     <string name="login_mock_disabled_subtitle">Turning off will use the current service environment</string>
@@ -1525,4 +1525,48 @@
     <string name="graduate_exam_unavailable">Unavailable</string>
     <string name="profile_options_empty">Profile options are unavailable</string>
     <string name="two_pane_empty_hint">Select an item to view details</string>
+
+    <!-- Mobile design v4: login & home -->
+    <string name="login_account_label">Account</string>
+    <string name="login_username_placeholder">Enter your campus account</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="home_month_format">MMMM</string>
+    <string name="home_weekday_format">EEEE</string>
+    <string name="home_week_summary">Week %1$d · %2$d weeks</string>
+    <string name="home_greeting_clause_with_name">%1$s, %2$s.</string>
+    <string name="home_greeting_clause_without_name">%1$s.</string>
+    <string name="home_greeting_courses_none">No classes today.</string>
+    <string name="home_greeting_courses_one">You have %1$d class today.</string>
+    <string name="home_greeting_courses_many">You have %1$d classes today.</string>
+    <string name="home_greeting_sentence">%1$s %2$s</string>
+    <string name="home_first_class_kicker">First class today</string>
+    <string name="home_remaining_courses">Other classes</string>
+    <string name="home_section_numbered">Period %1$s</string>
+    <string name="home_todo_title">To-do</string>
+    <string name="home_todo_count">%1$d items</string>
+    <string name="home_todo_delivery">Pending parcel errands</string>
+    <string name="home_todo_delivery_meta">%1$d orders</string>
+    <string name="home_todo_tag_delivery">Errands</string>
+    <string name="home_todo_interaction">Unread interaction messages</string>
+    <string name="home_todo_unread">%1$d unread</string>
+    <string name="home_todo_tag_message">Messages</string>
+    <string name="home_todo_service">Unread service notifications</string>
+    <string name="home_todo_announcements">Unread announcements</string>
+    <string name="home_todo_tag_notice">Notices</string>
+    <string name="home_common_services_title">Common services</string>
+    <string name="home_service_schedule">Schedule</string>
+    <string name="home_service_grade">Grades</string>
+    <string name="home_service_library">Library</string>
+    <string name="home_service_card">Card</string>
+    <string name="home_service_spare">Rooms</string>
+    <string name="home_service_cet">CET</string>
+    <string name="home_search_label">Search campus services</string>
+    <string name="home_search_placeholder">Search services or campus entries</string>
+    <string name="home_search_clear">Clear search</string>
+    <string name="home_category_all">All</string>
+    <string name="home_entries_title">All services</string>
+    <string name="home_entries_count">%1$d items</string>
+    <string name="home_entries_empty">No matching services</string>
 </resources>

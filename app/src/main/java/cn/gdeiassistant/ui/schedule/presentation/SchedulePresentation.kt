@@ -20,14 +20,31 @@ data class RoomPlate(
     val code: String
 )
 
+private val PureRoomCode = Regex("""^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$""")
+private val TrailingRoomCode = Regex("""^(.*[^\sA-Za-z0-9-])[-·]?([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)$""")
+
 /**
- * Splits [location] at its last space. "教学楼 D202" becomes ("教学楼", "D202") and
- * "海珠校区 教学楼 A101" becomes ("海珠校区 教学楼", "A101"). A location without a space is all
- * room code and uses [roomFallback] as the small label. Blank locations have no plate at all.
+ * Splits [location] at its last space for the timetable's two-line room plate. "教学楼 D202"
+ * becomes ("教学楼", "D202") and "海珠校区 教学楼 A101" becomes ("海珠校区 教学楼", "A101").
+ * A location without a space is all room code and uses [roomFallback] as the small label.
+ * Blank locations have no plate at all.
+ *
+ * When [homeSeal] is true (used only by the home card's single-line room seal), splits only when
+ * a trailing room code containing at least one digit is present—including unspaced locations such
+ * as "实验楼A301" → ("实验楼", "A301") and "海珠校区 实验楼A301" → ("海珠校区 实验楼", "A301")—
+ * while locations without a trailing room code (including spaced locations such as "海珠校区 体育馆")
+ * keep the whole string as `code`.
  */
-fun splitRoomPlate(location: String?, roomFallback: String): RoomPlate? {
+fun splitRoomPlate(
+    location: String?,
+    roomFallback: String,
+    homeSeal: Boolean = false
+): RoomPlate? {
     val trimmed = location?.trim().orEmpty()
     if (trimmed.isEmpty()) return null
+    if (homeSeal) {
+        return splitHomeSealRoomPlate(trimmed, roomFallback)
+    }
     val lastSpace = trimmed.lastIndexOf(' ')
     if (lastSpace <= 0) return RoomPlate(label = roomFallback, code = trimmed)
     val label = trimmed.substring(0, lastSpace).trim()
@@ -37,6 +54,33 @@ fun splitRoomPlate(location: String?, roomFallback: String): RoomPlate? {
     } else {
         RoomPlate(label = label, code = code)
     }
+}
+
+private fun splitHomeSealRoomPlate(trimmed: String, roomFallback: String): RoomPlate {
+    val lastSpace = trimmed.lastIndexOf(' ')
+    if (lastSpace > 0) {
+        val label = trimmed.substring(0, lastSpace).trim()
+        val tail = trimmed.substring(lastSpace + 1).trim()
+        if (label.isNotEmpty() && tail.isNotEmpty()) {
+            if (PureRoomCode.matches(tail) && tail.any(Char::isDigit)) {
+                return RoomPlate(label = label, code = tail)
+            }
+            val tailSplit = splitUnspacedRoomPlate(tail)
+            if (tailSplit != null) {
+                return RoomPlate(label = "$label ${tailSplit.label}", code = tailSplit.code)
+            }
+        }
+        return RoomPlate(label = roomFallback, code = trimmed)
+    }
+    return splitUnspacedRoomPlate(trimmed) ?: RoomPlate(label = roomFallback, code = trimmed)
+}
+
+private fun splitUnspacedRoomPlate(segment: String): RoomPlate? {
+    val match = TrailingRoomCode.matchEntire(segment) ?: return null
+    val label = match.groupValues[1].trim().trimEnd('-', '·')
+    val code = match.groupValues[2].trim()
+    if (label.isEmpty() || code.isEmpty() || !code.any(Char::isDigit)) return null
+    return RoomPlate(label = label, code = code)
 }
 
 /**
@@ -76,6 +120,28 @@ data class SectionDisplay(val numbers: String, val unit: String?)
 
 private val LessonRange = Regex("""^第?\s*(\d+)\s*[-–—~～至]\s*(\d+)\s*[节節]?$""")
 private val LessonSingle = Regex("""^第?\s*(\d+)\s*[节節]?$""")
+
+/**
+ * Extracts a 1-based section range from a server-provided lesson label such as "第 3-4 节" or
+ * "1–2". Returns null when the label is not a valid section range.
+ */
+fun lessonSectionRange(label: String?): IntRange? {
+    val trimmed = label?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    LessonRange.matchEntire(trimmed)?.let { match ->
+        val start = match.groupValues[1].toIntOrNull() ?: return null
+        val end = match.groupValues[2].toIntOrNull() ?: return null
+        if (start >= 1 && end >= start) return start..end
+    }
+    LessonSingle.matchEntire(trimmed)?.let { match ->
+        val section = match.groupValues[1].toIntOrNull() ?: return null
+        if (section >= 1) return section..section
+    }
+    return null
+}
+
+/** Resolves a course's 1-based section range from row/length metadata or its lesson label. */
+fun courseSectionRange(course: Schedule): IntRange? =
+    sectionRange(course.row, course.scheduleLength) ?: lessonSectionRange(course.scheduleLesson)
 
 /**
  * Extracts a section number range from a server-provided lesson label such as "第 3-4 节" or

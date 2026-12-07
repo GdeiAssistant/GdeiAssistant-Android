@@ -20,7 +20,7 @@
     <string name="login_button">로그인</string>
     <string name="login_loading">로그인 중…</string>
     <string name="login_error_empty">학번과 비밀번호를 입력하세요</string>
-    <string name="login_subtitle">캠퍼스 계정으로 로그인</string>
+    <string name="login_subtitle">캠퍼스 · 시간표 · 성적 · 생활</string>
     <string name="login_mock_title">로컬 데모 데이터</string>
     <string name="login_mock_enabled_subtitle">현재 로그인은 로컬 데모 데이터를 사용합니다</string>
     <string name="login_mock_disabled_subtitle">비활성화하면 현재 서비스 환경을 사용합니다</string>
@@ -76,7 +76,7 @@
     <string name="home_today_schedule_title">오늘의 시간표</string>
     <string name="home_today_schedule_empty_summary">오늘은 수업이 없어요. 푹 쉬세요</string>
     <string name="home_today_schedule_count">총 %1$d 교시</string>
-    <string name="home_today_schedule_empty_title">오늘은 수업이 없어요</string>
+    <string name="home_today_schedule_empty_title">오늘 수업이 없습니다</string>
     <string name="home_today_schedule_empty_body">여유롭게 쉬어도 돼요</string>
     <string name="home_week_label">%1$d주</string>
     <string name="home_week_ruler_description">%1$d주 / 총 %2$d주</string>
@@ -1525,4 +1525,48 @@
     <string name="graduate_exam_unavailable">없음</string>
     <string name="profile_options_empty">프로필 선택 항목을 사용할 수 없습니다</string>
     <string name="two_pane_empty_hint">왼쪽 항목을 선택하면 자세히 볼 수 있어요</string>
+
+    <!-- Mobile design v4: login & home -->
+    <string name="login_account_label">계정</string>
+    <string name="login_username_placeholder">캠퍼스 계정을 입력하세요</string>
+    <string name="login_password_placeholder">비밀번호를 입력하세요</string>
+    <string name="login_show_password">비밀번호 표시</string>
+    <string name="login_hide_password">비밀번호 숨기기</string>
+    <string name="home_month_format">MMMM</string>
+    <string name="home_weekday_format">EEEE</string>
+    <string name="home_week_summary">%1$d주차 · 총 %2$d주</string>
+    <string name="home_greeting_clause_with_name">%1$s, %2$s님.</string>
+    <string name="home_greeting_clause_without_name">%1$s.</string>
+    <string name="home_greeting_courses_none">오늘 수업이 없습니다.</string>
+    <string name="home_greeting_courses_one">오늘 수업이 %1$d개 있습니다.</string>
+    <string name="home_greeting_courses_many">오늘 수업이 %1$d개 있습니다.</string>
+    <string name="home_greeting_sentence">%1$s %2$s</string>
+    <string name="home_first_class_kicker">오늘 첫 수업</string>
+    <string name="home_remaining_courses">나머지 수업</string>
+    <string name="home_section_numbered">%1$s교시</string>
+    <string name="home_todo_title">할 일</string>
+    <string name="home_todo_count">%1$d건</string>
+    <string name="home_todo_delivery">미완료 택배 대행</string>
+    <string name="home_todo_delivery_meta">총 %1$d건</string>
+    <string name="home_todo_tag_delivery">대행</string>
+    <string name="home_todo_interaction">읽지 않은 소통 메시지</string>
+    <string name="home_todo_unread">%1$d건 읽지 않음</string>
+    <string name="home_todo_tag_message">메시지</string>
+    <string name="home_todo_service">읽지 않은 서비스 알림</string>
+    <string name="home_todo_announcements">읽지 않은 공지사항</string>
+    <string name="home_todo_tag_notice">공지</string>
+    <string name="home_common_services_title">자주 쓰는 서비스</string>
+    <string name="home_service_schedule">시간표</string>
+    <string name="home_service_grade">성적</string>
+    <string name="home_service_library">도서관</string>
+    <string name="home_service_card">학생증</string>
+    <string name="home_service_spare">빈 강의실</string>
+    <string name="home_service_cet">CET</string>
+    <string name="home_search_label">캠퍼스 기능 검색</string>
+    <string name="home_search_placeholder">서비스 또는 기능 검색</string>
+    <string name="home_search_clear">검색 지우기</string>
+    <string name="home_category_all">전체</string>
+    <string name="home_entries_title">전체 기능</string>
+    <string name="home_entries_count">총 %1$d개</string>
+    <string name="home_entries_empty">일치하는 기능이 없습니다</string>
 </resources>

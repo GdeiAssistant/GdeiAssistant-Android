@@ -17,6 +17,10 @@ interface MessageApi {
     @GET("api/information/message/unread")
     suspend fun getUnreadCount(): DataJsonResult<Int>
 
+    /** Unread interaction and service message counts, used by the home checklist. */
+    @GET("api/information/message/categories/unread")
+    suspend fun getCategoryUnreadCounts(): DataJsonResult<MessageCategoryUnreadDto>
+
     @POST("api/information/message/{id}/read")
     suspend fun markMessageRead(
         @Path("id") id: String
@@ -37,4 +41,9 @@ data class InteractionMessageDto(
     val targetType: String? = null,
     val targetId: String? = null,
     val targetSubId: String? = null
+)
+
+data class MessageCategoryUnreadDto(
+    val interaction: Int? = null,
+    val service: Int? = null
 )

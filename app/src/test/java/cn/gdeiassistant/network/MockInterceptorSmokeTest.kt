@@ -267,6 +267,13 @@ class MockInterceptorSmokeTest {
         val unread = executeJson("/api/information/message/unread")
         assertTrue(unread.dataElement().asInt >= 0)
 
+        val categoryUnread = executeJson("/api/information/message/categories/unread")
+        assertTrue(categoryUnread.dataObject().get("interaction").asInt >= 0)
+        assertTrue(categoryUnread.dataObject().get("service").asInt >= 0)
+
+        val announcementUnread = executeJson("/api/information/announcement/unread")
+        assertTrue(announcementUnread.dataElement().asInt >= 0)
+
         val readOne = executeJson(path = "/api/information/message/$messageId/read", method = "POST")
         assertEquals(messageId, readOne.dataObject().get("id").asString)
         assertTrue(readOne.dataObject().get("isRead").asBoolean)

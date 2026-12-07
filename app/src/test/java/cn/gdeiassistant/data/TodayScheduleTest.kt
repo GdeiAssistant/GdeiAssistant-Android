@@ -4,6 +4,7 @@ import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,6 +52,16 @@ class TodayScheduleTest {
     @Test fun knownEmptyScheduleAndExcludedWeeksCanEstablishNoClasses() {
         assertEquals(emptyList<Schedule>(), selectTodaySchedule(ScheduleQueryResult(emptyList(), 5), tuesdayInChina))
         assertEquals(emptyList<Schedule>(), selectTodaySchedule(ScheduleQueryResult(listOf(course(min = 6)), 5), tuesdayInChina))
+    }
+
+    @Test fun selectScheduleForDateSwitchesDayWithinSameWeek() {
+        val mondayCourse = course(column = 0)
+        val wednesdayCourse = course(column = 2)
+        val result = ScheduleQueryResult(listOf(mondayCourse, wednesdayCourse), 5)
+
+        assertEquals(listOf(mondayCourse), selectScheduleForDate(result, LocalDate.of(2026, 10, 12)))
+        assertEquals(emptyList<Schedule>(), selectScheduleForDate(result, LocalDate.of(2026, 10, 13)))
+        assertEquals(listOf(wednesdayCourse), selectScheduleForDate(result, LocalDate.of(2026, 10, 14)))
     }
 
     @Test fun lessonComesFromActualLabelRatherThanRowDefaultsOrClockMap() {

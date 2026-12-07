@@ -38,6 +38,13 @@ data class InteractionMessage(
     val targetSubId: String? = null
 ) : Serializable
 
+/** Unread message counts split by the backend's message categories. */
+@Immutable
+data class MessageUnreadCounts(
+    val interaction: Int,
+    val service: Int
+)
+
 @Immutable
 data class UserProfileSummary(
     val username: String,
