@@ -46,6 +46,7 @@ class ElectricityFeesViewModel @Inject constructor(
     }
 
     fun submit() {
+        if (_state.value.isLoading) return
         val query = _state.value.query
         if (query.name.isBlank() || query.studentNumber.isBlank()) {
             _state.update {
@@ -59,8 +60,8 @@ class ElectricityFeesViewModel @Inject constructor(
             }
             return
         }
+        _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
             dataCenterRepository.queryElectricity(query)
                 .onSuccess { bill ->
                     _state.update { it.copy(isLoading = false, bill = bill, error = null) }

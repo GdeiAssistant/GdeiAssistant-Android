@@ -28,10 +28,10 @@ class PeGuideConfigTest {
     }
 
     @Test
-    fun peEntryIsRegisteredInStudyServiceGroupWithHomeIcon() {
+    fun peEntryIsRegisteredInStudyGroupWithHomeIcon() {
         val feature = AppFeatureCatalog.features.firstOrNull { it.route == Routes.PE }
         assertNotNull("PE entry must be registered in AppFeatureCatalog", feature)
-        assertEquals(AppFeatureGroup.SERVICE, feature?.group)
+        assertEquals(AppFeatureGroup.STUDY, feature?.group)
         assertNotNull("PE entry must have a HomeFeatureIcons vector", HomeFeatureIcons.forRoute(Routes.PE))
     }
 }
