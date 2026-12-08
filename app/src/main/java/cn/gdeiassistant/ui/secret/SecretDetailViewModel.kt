@@ -118,16 +118,17 @@ class SecretDetailViewModel @Inject constructor(
                     val commentsError = result.commentsError
                     _state.update { current ->
                         // A failed comments request must not look like "no comments": keep the
-                        // comments already shown for this post and surface the error for retry.
+                        // comments already shown for this post (they may be newer than the embedded
+                        // fallback), use the fallback only when nothing is shown, and surface the
+                        // error for retry.
                         val detail = if (commentsError == null) {
                             incoming
                         } else {
-                            incoming.copy(
-                                comments = current.detail
-                                    ?.takeIf { it.post.id == incoming.post.id }
-                                    ?.comments
-                                    .orEmpty()
-                            )
+                            val shown = current.detail
+                                ?.takeIf { it.post.id == incoming.post.id }
+                                ?.comments
+                                .orEmpty()
+                            if (shown.isNotEmpty()) incoming.copy(comments = shown) else incoming
                         }
                         current.copy(
                             detail = detail,

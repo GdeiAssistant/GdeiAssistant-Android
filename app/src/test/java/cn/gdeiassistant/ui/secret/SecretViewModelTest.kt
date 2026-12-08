@@ -562,4 +562,57 @@ class SecretViewModelTest {
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertEquals(1, viewModel.state.value.commentsCount)
     }
+
+    @Test
+    fun failedCommentsRequestWithEmbeddedListStillReportsErrorAndKeepsNewerComments() = runTest {
+        val commentCalls = AtomicInteger(0)
+        val embedded = listOf(SecretCommentDto(id = 1, username = "同学", comment = "旧评论", publishTime = "昨天"))
+        val api = fakeApi(
+            onGetDetail = {
+                DataJsonResult(success = true, code = 200, data = secretDto(1).copy(secretCommentList = embedded))
+            },
+            onGetComments = {
+                if (commentCalls.incrementAndGet() == 1) {
+                    DataJsonResult(
+                        success = true,
+                        code = 200,
+                        data = listOf(SecretCommentDto(id = 5, username = "同学", comment = "新评论", publishTime = "刚刚"))
+                    )
+                } else {
+                    DataJsonResult(success = false, code = 500, message = "评论加载失败")
+                }
+            }
+        )
+        val viewModel = detailViewModel(api)
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
+        }
+        assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
+
+        viewModel.refresh()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
+        }
+        // The embedded (older) list must not overwrite the newer comments already shown.
+        assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
+        assertEquals("评论加载失败", viewModel.state.value.error)
+    }
+
+    @Test
+    fun failedCommentsRequestOnFirstLoadShowsEmbeddedFallbackAndOffersRetry() = runTest {
+        val embedded = listOf(SecretCommentDto(id = 1, username = "同学", comment = "内嵌评论", publishTime = "昨天"))
+        val api = fakeApi(
+            onGetDetail = {
+                DataJsonResult(success = true, code = 200, data = secretDto(1).copy(secretCommentList = embedded))
+            },
+            onGetComments = { DataJsonResult(success = false, code = 500, message = "评论加载失败") }
+        )
+        val viewModel = detailViewModel(api)
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
+        }
+        assertEquals(listOf("1"), viewModel.state.value.detail?.comments?.map { it.id })
+        assertTrue(viewModel.state.value.isErrorState)
+        assertEquals("评论加载失败", viewModel.state.value.error)
+    }
 }

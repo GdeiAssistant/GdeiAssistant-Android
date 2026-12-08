@@ -395,4 +395,38 @@ class ExpressViewModelTest {
         assertEquals(ExpressRepository.PAGE_SIZE, viewModel.state.value.posts.size)
         assertTrue(requested.all { it.startsWith("A@") })
     }
+
+    @Test
+    fun postsSucceedingWhileMyPostsFailsKeepsBothListsAndSurfacesTheError() = runTest {
+        val postsCalls = AtomicInteger(0)
+        val myCalls = AtomicInteger(0)
+        val api = fakeApi(
+            onGetPosts = { _, _ ->
+                val n = postsCalls.incrementAndGet()
+                DataJsonResult(success = true, code = 200, data = listOf(expressDto(if (n == 1) 1 else 2)))
+            },
+            onGetMyPosts = { _, _ ->
+                if (myCalls.incrementAndGet() == 1) {
+                    DataJsonResult(success = true, code = 200, data = listOf(expressDto(10)))
+                } else {
+                    DataJsonResult(success = false, code = 500, message = "我的表白加载失败")
+                }
+            }
+        )
+        val viewModel = ExpressViewModel(ExpressRepository(api), createMapper())
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.isNotEmpty() } }
+        }
+        assertEquals(listOf("10"), viewModel.state.value.myPosts.map { it.id })
+        assertFalse(viewModel.state.value.isErrorState)
+
+        viewModel.refresh()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
+        }
+        // New posts are kept, the previous myPosts stay, and the failure is not hidden.
+        assertEquals(listOf("2"), viewModel.state.value.posts.map { it.id })
+        assertEquals(listOf("10"), viewModel.state.value.myPosts.map { it.id })
+        assertEquals("我的表白加载失败", viewModel.state.value.error)
+    }
 }

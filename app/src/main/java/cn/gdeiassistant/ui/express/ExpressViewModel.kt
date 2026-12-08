@@ -178,6 +178,7 @@ class ExpressViewModel @Inject constructor(
             val postsResult = postsDeferred.await().map { displayMapper.applyPostDefaults(it) }
             val myPostsResult = mineDeferred.await().map { displayMapper.applyPostDefaults(it) }
             val updatedMyPosts = myPostsResult.getOrNull()
+            val myPostsError = myPostsResult.exceptionOrNull()
             postsResult
                 .onSuccess { posts ->
                     if (generation != loadGeneration) return@onSuccess
@@ -190,8 +191,9 @@ class ExpressViewModel @Inject constructor(
                             isLoadingMore = false,
                             nextStart = posts.size,
                             hasMore = posts.size >= pageSize,
-                            error = null,
-                            hasError = false,
+                            // Keep the new posts, but do not hide a failed "my posts" request.
+                            error = myPostsError?.message,
+                            hasError = myPostsError != null,
                             loadMoreError = null,
                             hasLoadMoreError = false
                         )

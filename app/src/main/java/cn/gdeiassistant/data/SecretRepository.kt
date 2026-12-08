@@ -30,7 +30,10 @@ data class SecretPostsPage(
     val hasMore: Boolean
 )
 
-/** [commentsError] is set when the comments could not be loaded; [detail.comments] is then empty. */
+/**
+ * [commentsError] is set whenever the dedicated comments request failed. [detail.comments] then
+ * holds the embedded list as fallback content (possibly empty), which is not authoritative.
+ */
 data class SecretDetailResult(
     val detail: SecretDetail,
     val commentsError: Throwable? = null
@@ -103,9 +106,8 @@ class SecretRepository @Inject constructor(
                 val commentsResult = commentsDeferred.await()
                 val fetched = commentsResult.getOrNull()
                 val embedded = dto.secretCommentList
-                // A failed comments request: an empty embedded list is not authoritative.
-                val commentsFailed = fetched == null && commentsResult.isFailure &&
-                    embedded.isNullOrEmpty()
+                // A failed comments request is always reported; the embedded list is only fallback.
+                val commentsFailed = fetched == null && commentsResult.isFailure
                 val comments = fetched ?: embedded
                 SecretDetailResult(
                     detail = SecretDetail(
