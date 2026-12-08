@@ -120,7 +120,7 @@ class BindEmailViewModel @Inject constructor(
             profileRepository.bindEmail(normalizedEmail, normalizedCode)
                 .onSuccess { status ->
                     requestGeneration += 1
-                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isSubmitting = false, error = null) }
+                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isLoading = false, isSubmitting = false, error = null) }
                     _events.emit(BindEmailEvent.ShowMessage(context.getString(R.string.profile_email_bind_success)))
                 }
                 .onFailure { error ->
@@ -140,7 +140,7 @@ class BindEmailViewModel @Inject constructor(
             profileRepository.unbindEmail()
                 .onSuccess { status ->
                     requestGeneration += 1
-                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isSubmitting = false, error = null) }
+                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isLoading = false, isSubmitting = false, error = null) }
                     _events.emit(BindEmailEvent.ShowMessage(context.getString(R.string.profile_email_unbind_success)))
                 }
                 .onFailure { error ->

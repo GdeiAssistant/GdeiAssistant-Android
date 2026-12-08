@@ -50,6 +50,7 @@ class PrivacySettingsViewModel @Inject constructor(
     }
 
     fun refresh() {
+        if (_state.value.isSaving) return
         val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
@@ -78,9 +79,10 @@ class PrivacySettingsViewModel @Inject constructor(
     fun save() {
         if (_state.value.isSaving || !_state.value.isLoaded) return
         val saveGeneration = ++requestGeneration
+        val toSave = _state.value.settings
+        _state.update { it.copy(isLoading = false, isSaving = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = false, isSaving = true, error = null) }
-            profileRepository.updatePrivacySettings(_state.value.settings)
+            profileRepository.updatePrivacySettings(toSave)
                 .onSuccess { settings ->
                     if (saveGeneration != requestGeneration) {
                         _state.update { it.copy(isSaving = false) }

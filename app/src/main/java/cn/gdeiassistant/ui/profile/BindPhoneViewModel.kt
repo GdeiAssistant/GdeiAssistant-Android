@@ -146,7 +146,7 @@ class BindPhoneViewModel @Inject constructor(
                 randomCode = normalizedCode
             ).onSuccess { status ->
                 requestGeneration += 1
-                _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isSubmitting = false, error = null) }
+                _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isLoading = false, isSubmitting = false, error = null) }
                 _events.emit(BindPhoneEvent.ShowMessage(context.getString(R.string.profile_phone_bind_success)))
             }.onFailure { error ->
                 _state.update { it.copy(isSubmitting = false, error = error.message) }
@@ -165,7 +165,7 @@ class BindPhoneViewModel @Inject constructor(
             profileRepository.unbindPhone()
                 .onSuccess { status ->
                     requestGeneration += 1
-                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isSubmitting = false, error = null) }
+                    _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isLoading = false, isSubmitting = false, error = null) }
                     _events.emit(BindPhoneEvent.ShowMessage(context.getString(R.string.profile_phone_unbind_success)))
                 }
                 .onFailure { error ->

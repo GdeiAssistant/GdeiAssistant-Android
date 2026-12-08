@@ -62,6 +62,7 @@ fun InteractionListScreen(navController: NavController) {
     val context = LocalContext.current
     val viewModel: InteractionListViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val errorMessage = state.error
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
@@ -119,10 +120,10 @@ fun InteractionListScreen(navController: NavController) {
                             }
                         }
                     }
-                    !state.error.isNullOrBlank() && state.items.isEmpty() -> {
+                    !errorMessage.isNullOrBlank() && state.items.isEmpty() -> {
                         item {
                             TradeErrorState(
-                                message = state.error,
+                                message = errorMessage,
                                 retryLabel = stringResource(R.string.grade_retry),
                                 onRetry = viewModel::refresh,
                                 icon = Icons.Rounded.Bolt
@@ -146,10 +147,10 @@ fun InteractionListScreen(navController: NavController) {
                         }
                     }
                     else -> {
-                        if (!state.error.isNullOrBlank()) {
+                        if (!errorMessage.isNullOrBlank()) {
                             item {
                                 TradeRetryBanner(
-                                    message = state.error,
+                                    message = errorMessage,
                                     retryLabel = stringResource(R.string.grade_retry),
                                     onRetry = viewModel::refresh
                                 )

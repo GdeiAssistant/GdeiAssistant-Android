@@ -43,18 +43,24 @@ class MessagesRepository @Inject constructor(
      * Re-applies read events newer than [sinceVersion] to [items] fetched when the read version was
      * [sinceVersion]. Returns the items and the read version they now reflect.
      */
-    fun applyReadMarkers(items: List<InteractionMessage>, sinceVersion: Long): Pair<List<InteractionMessage>, Long> =
-        synchronized(this) {
+    fun applyReadMarkers(items: List<InteractionMessage>, sinceVersion: Long): Pair<List<InteractionMessage>, Long> {
+        val result: Pair<List<InteractionMessage>, Long> = synchronized(this) {
             val current = _unreadState.value.readVersion
-            if (current <= sinceVersion) return items to current
-            items.map { item ->
-                if (!item.isRead && (allReadVersion > sinceVersion || (readIdVersions[item.id] ?: 0L) > sinceVersion)) {
-                    item.copy(isRead = true)
-                } else {
-                    item
+            if (current <= sinceVersion) {
+                items to current
+            } else {
+                val updated = items.map { item ->
+                    if (!item.isRead && (allReadVersion > sinceVersion || (readIdVersions[item.id] ?: 0L) > sinceVersion)) {
+                        item.copy(isRead = true)
+                    } else {
+                        item
+                    }
                 }
-            } to current
+                updated to current
+            }
         }
+        return result
+    }
 
     suspend fun getInteractionMessages(start: Int = 0, size: Int = 20): Result<List<InteractionMessage>> = withContext(Dispatchers.IO) {
         safeApiCall {

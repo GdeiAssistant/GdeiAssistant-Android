@@ -8,10 +8,13 @@ import cn.gdeiassistant.model.PrivacySettings
 import cn.gdeiassistant.network.api.PrivacySettingsDto
 import cn.gdeiassistant.network.api.ProfileApi
 import cn.gdeiassistant.ui.awaitViewModelIdle
+import cn.gdeiassistant.ui.cancelAndJoinViewModelScope
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -137,5 +140,72 @@ class PrivacySettingsViewModelTest {
         viewModel.awaitViewModelIdle()
         assertTrue(viewModel.state.value.settings.facultyOpen)
         assertEquals("隐私刷新失败", viewModel.state.value.error)
+    }
+
+    @Test
+    fun refreshIsIgnoredWhileSavingAndSavedValuesAreKept() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val context: android.content.Context = mock()
+        whenever(context.getString(any())).thenReturn("saved-message")
+        val loadCalls = AtomicInteger(0)
+        val saveStarted = CompletableDeferred<Unit>()
+        val saveGate = CompletableDeferred<Unit>()
+
+        val delegate: ProfileApi = mock()
+        val fakeProfileApi = object : ProfileApi by delegate {
+            override suspend fun getPrivacySettings(): DataJsonResult<PrivacySettingsDto> {
+                loadCalls.incrementAndGet()
+                // Any load after the first would show the pre-save server values.
+                return DataJsonResult(
+                    success = true,
+                    code = 200,
+                    data = PrivacySettingsDto(facultyOpen = false, majorOpen = false)
+                )
+            }
+
+            override suspend fun updatePrivacySettings(body: PrivacySettingsDto): JsonResult {
+                saveStarted.complete(Unit)
+                saveGate.await()
+                return JsonResult(success = true, code = 200)
+            }
+        }
+        val realRepo = ProfileRepository(
+            context = context,
+            profileApi = fakeProfileApi,
+            profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = fakeProfileApi)
+        )
+
+        val viewModel = PrivacySettingsViewModel(context, realRepo)
+        try {
+            viewModel.awaitViewModelIdle()
+            assertTrue(viewModel.state.value.isLoaded)
+            assertEquals(1, loadCalls.get())
+
+            val messages = mutableListOf<PrivacySettingsEvent>()
+            val collector = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                viewModel.events.collect { messages.add(it) }
+            }
+
+            viewModel.updateSettings { it.copy(facultyOpen = true) }
+            viewModel.save()
+            withContext(Dispatchers.Default) { withTimeout(5_000) { saveStarted.await() } }
+            assertTrue(viewModel.state.value.isSaving)
+
+            // A refresh during the save must be ignored (it would invalidate the save).
+            viewModel.refresh()
+            assertEquals(1, loadCalls.get())
+
+            saveGate.complete(Unit)
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { viewModel.state.first { !it.isSaving } }
+            }
+            viewModel.awaitViewModelIdle()
+            assertTrue(viewModel.state.value.settings.facultyOpen)
+            assertEquals(1, loadCalls.get())
+            assertEquals(listOf<PrivacySettingsEvent>(PrivacySettingsEvent.ShowMessage("saved-message")), messages)
+            collector.cancel()
+        } finally {
+            viewModel.cancelAndJoinViewModelScope()
+        }
     }
 }

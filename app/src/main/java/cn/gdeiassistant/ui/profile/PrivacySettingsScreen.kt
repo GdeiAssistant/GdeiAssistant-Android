@@ -55,7 +55,7 @@ fun PrivacySettingsScreen(navController: NavHostController) {
         title = "",
         onBack = navController::popBackStack,
         actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading && !state.isSaving) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = stringResource(R.string.schedule_refresh),

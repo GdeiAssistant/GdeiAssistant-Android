@@ -96,6 +96,7 @@ class SocialSessionCoordinator @Inject constructor(
             unreadRequestSeq.incrementAndGet()
             refreshTokenRef.set(null)
             unreadMutable.value = 0
+            messagesRepository.clearSessionState()
             return
         }
         val requestKey = "$username|$token"
