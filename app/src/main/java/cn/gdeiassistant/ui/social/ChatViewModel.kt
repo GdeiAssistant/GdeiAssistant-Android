@@ -7,8 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ChatMessageMerge
-import cn.gdeiassistant.data.SocialChatImageCache
 import cn.gdeiassistant.data.SessionManager
+import cn.gdeiassistant.data.SocialChatImageCache
 import cn.gdeiassistant.data.SocialRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.SocialTextSupport
@@ -24,6 +24,8 @@ import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,18 +68,6 @@ class ChatViewModel @Inject constructor(
     private var conversationId: String =
         savedStateHandle.get<String>(Routes.SOCIAL_CONVERSATION_ID).orEmpty()
 
-    /**
-     * Binds the ViewModel to a conversation at runtime; used by the two-pane conversation layout,
-     * where the chat ViewModel is hosted by the list entry and has no nav argument. Route-based
-     * screens get the id from [SavedStateHandle] instead and never call this.
-     */
-    fun bindConversation(id: String) {
-        val trimmed = id.trim()
-        if (trimmed.isBlank() || trimmed == conversationId) return
-        conversationId = trimmed
-        refreshAll()
-    }
-
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
@@ -87,16 +77,67 @@ class ChatViewModel @Inject constructor(
     private var pollJob: Job? = null
     private var pageEpoch = 0L
     private var pageVisible = true
+    private var conversationRequestSeq = 0L
+    private var latestFinishedConversationSeq = 0L
+    private var messagesRefreshSeq = 0L
     private val sessionToken = sessionManager.currentToken()
     private val sessionUsername = sessionManager.currentUsername()
     private val sessionVersion = socialSessionCoordinator.sessionVersion.value
     private val ownedImageIds = mutableSetOf<String>()
 
-    private fun isCurrent(epoch: Long): Boolean =
-        pageVisible && pageEpoch == epoch && !sessionToken.isNullOrBlank() &&
+    /**
+     * Binds the ViewModel to a conversation at runtime; used by the two-pane conversation layout,
+     * where the chat ViewModel is hosted by the list entry and has no nav argument. Route-based
+     * screens get the id from [SavedStateHandle] instead and never call this.
+     */
+    fun bindConversation(id: String) {
+        val trimmed = id.trim()
+        if (trimmed.isBlank() || trimmed == conversationId) return
+        clearLocalImages()
+        conversationId = trimmed
+        conversationRequestSeq = 0L
+        latestFinishedConversationSeq = 0L
+        messagesRefreshSeq = 0L
+        _state.update {
+            it.copy(
+                conversation = null,
+                messages = emptyList(),
+                // A draft belongs to the recipient it was typed for; never carry it to another one.
+                draft = "",
+                nextOlderCursor = null,
+                hasOlder = false,
+                isLoading = true,
+                error = null
+            )
+        }
+        refreshAll()
+    }
+
+    private fun isSessionValid(): Boolean =
+        !sessionToken.isNullOrBlank() &&
             sessionManager.currentToken() == sessionToken &&
             sessionManager.currentUsername() == sessionUsername &&
             socialSessionCoordinator.sessionVersion.value == sessionVersion
+
+    private fun isCurrent(epoch: Long): Boolean =
+        pageVisible && pageEpoch == epoch && isSessionValid()
+
+    /** The own user id is session-scoped, so switching conversations must not discard its lookup. */
+    private fun loadSelfId(onLoaded: (() -> Unit)? = null) {
+        viewModelScope.launch {
+            socialRepository.getMe()
+                .onSuccess { me ->
+                    if (!isSessionValid()) return@onSuccess
+                    _state.update { it.copy(selfId = me.id) }
+                    // Continue the send the user already asked for instead of dropping it.
+                    if (me.id.isNotBlank()) onLoaded?.invoke()
+                }
+                .onFailure { error ->
+                    if (onLoaded == null || !isSessionValid()) return@onFailure
+                    _events.emit(SocialUiEvent.ShowMessage(error.message ?: context.getString(R.string.social_send_failed)))
+                }
+        }
+    }
 
     private fun clearLocalImages() {
         pageEpoch += 1
@@ -135,6 +176,53 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    private fun applyConversationSuccess(seq: Long, incoming: Conversation) {
+        if (!incoming.canSend) {
+            if (seq >= latestFinishedConversationSeq) {
+                latestFinishedConversationSeq = seq
+                _state.update { it.copy(conversation = incoming) }
+            } else {
+                // Any "cannot send" answer applies even if it arrives late.
+                _state.update { current ->
+                    val existing = current.conversation
+                    current.copy(
+                        conversation = existing?.copy(
+                            canSend = false,
+                            sendPermissionReason = incoming.sendPermissionReason ?: existing.sendPermissionReason,
+                            imageMessagingEnabled = existing.imageMessagingEnabled && incoming.imageMessagingEnabled
+                        ) ?: incoming
+                    )
+                }
+            }
+            return
+        }
+        if (seq < latestFinishedConversationSeq) {
+            return
+        }
+        latestFinishedConversationSeq = seq
+        _state.update { it.copy(conversation = incoming) }
+    }
+
+    private fun recordConversationFailure(seq: Long) {
+        if (seq > latestFinishedConversationSeq) {
+            latestFinishedConversationSeq = seq
+        }
+    }
+
+    private fun denySendingLocally(reason: String?) {
+        val seq = ++conversationRequestSeq
+        latestFinishedConversationSeq = seq
+        _state.update { current ->
+            current.copy(
+                conversation = current.conversation?.copy(
+                    canSend = false,
+                    sendPermissionReason = reason?.takeIf(String::isNotBlank)
+                        ?: current.conversation.sendPermissionReason
+                )
+            )
+        }
+    }
+
     init {
         viewModelScope.launch {
             socialSessionCoordinator.sessionVersion.collect { version ->
@@ -147,13 +235,7 @@ class ChatViewModel @Inject constructor(
             }
         }
         refreshAll()
-        viewModelScope.launch {
-            val epoch = pageEpoch
-            socialRepository.getMe().onSuccess { me ->
-                if (!isCurrent(epoch)) return@onSuccess
-                _state.update { it.copy(selfId = me.id) }
-            }
-        }
+        loadSelfId()
         viewModelScope.launch {
             realtimeManager.events.collect { event ->
                 when (event) {
@@ -180,31 +262,56 @@ class ChatViewModel @Inject constructor(
 
     fun refreshAll() {
         if (!isCurrent(pageEpoch) || conversationId.isBlank()) return
+        val epoch = pageEpoch
+        val convSeq = ++conversationRequestSeq
+        val msgSeq = ++messagesRefreshSeq
         viewModelScope.launch {
-            val epoch = pageEpoch
             _state.update { it.copy(isLoading = true, error = null) }
-            val conversationResult = socialRepository.getConversation(conversationId)
-            if (!isCurrent(epoch)) return@launch
-            val messagesResult = socialRepository.getMessages(conversationId)
-            conversationResult.onSuccess { conversation ->
-                if (!isCurrent(epoch)) return@onSuccess
-                _state.update { it.copy(conversation = conversation) }
+            val (conversationResult, messagesResult) = coroutineScope {
+                val conversationDeferred = async {
+                    // Apply the permission answer as soon as it arrives, without waiting for the
+                    // message list: a late "cannot send" must take effect immediately.
+                    socialRepository.getConversation(conversationId).also { result ->
+                        if (isCurrent(epoch)) {
+                            result
+                                .onSuccess { conversation -> applyConversationSuccess(convSeq, conversation) }
+                                .onFailure { recordConversationFailure(convSeq) }
+                        }
+                    }
+                }
+                val messagesDeferred = async { socialRepository.getMessages(conversationId) }
+                conversationDeferred.await() to messagesDeferred.await()
             }
+            if (!isCurrent(epoch)) return@launch
+
+            if (msgSeq != messagesRefreshSeq) return@launch
+
             messagesResult.onSuccess { page ->
                 if (!isCurrent(epoch)) return@onSuccess
                 mergeMessages(page.items, prepend = false, replace = true)
+                val conversationError = if (_state.value.conversation == null) {
+                    conversationResult.exceptionOrNull()?.let { error ->
+                        error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+                    }
+                } else {
+                    null
+                }
                 _state.update {
                     it.copy(
                         isLoading = false,
                         nextOlderCursor = page.nextCursor,
-                        hasOlder = page.hasMore
+                        hasOlder = page.hasMore,
+                        error = conversationError
                     )
                 }
                 markLatestRead()
             }.onFailure { error ->
                 if (!isCurrent(epoch)) return@onFailure
                 _state.update {
-                    it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                    it.copy(
+                        isLoading = false,
+                        error = error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+                    )
                 }
             }
         }
@@ -233,7 +340,6 @@ class ChatViewModel @Inject constructor(
         val conversation = _state.value.conversation
         if (conversation == null || !conversation.canSend) {
             viewModelScope.launch {
-                val epoch = pageEpoch
                 _events.emit(
                     SocialUiEvent.ShowMessage(
                         conversation?.sendPermissionReason
@@ -243,7 +349,11 @@ class ChatViewModel @Inject constructor(
             }
             return
         }
-        if (_state.value.selfId.isNullOrBlank() || !SocialTextSupport.isValidMessageContent(draft) || _state.value.isSending || _state.value.isLoading) return
+        if (_state.value.selfId.isNullOrBlank()) {
+            loadSelfId(onLoaded = ::send)
+            return
+        }
+        if (!SocialTextSupport.isValidMessageContent(draft) || _state.value.isSending || _state.value.isLoading) return
         val clientMessageId = UUID.randomUUID().toString()
         val pending = ChatMessage(
             id = "local-$clientMessageId",
@@ -279,6 +389,7 @@ class ChatViewModel @Inject constructor(
                     markFailed(selfId, clientMessageId)
                     _state.update { it.copy(isSending = false) }
                     if ((error as? AppException)?.errorCode == "PRIVACY_RESTRICTED") {
+                        denySendingLocally(error.message)
                         refreshConversation()
                         _state.update { it.copy(draft = draft) }
                     }
@@ -292,13 +403,12 @@ class ChatViewModel @Inject constructor(
         val conversation = _state.value.conversation
         if (conversation == null || !conversation.canSend || !conversation.imageMessagingEnabled) {
             viewModelScope.launch {
-                val epoch = pageEpoch
                 _events.emit(
                     SocialUiEvent.ShowMessage(
-                        if (conversation?.imageMessagingEnabled != true) {
+                        if (conversation != null && !conversation.imageMessagingEnabled) {
                             context.getString(R.string.social_image_disabled)
                         } else {
-                            conversation.sendPermissionReason
+                            conversation?.sendPermissionReason
                                 ?: context.getString(R.string.social_error_privacy_restricted)
                         }
                     )
@@ -352,13 +462,12 @@ class ChatViewModel @Inject constructor(
         val conversation = _state.value.conversation
         if (conversation == null || !conversation.canSend || !conversation.imageMessagingEnabled) {
             viewModelScope.launch {
-                val epoch = pageEpoch
                 _events.emit(
                     SocialUiEvent.ShowMessage(
-                        if (conversation?.imageMessagingEnabled != true) {
+                        if (conversation != null && !conversation.imageMessagingEnabled) {
                             context.getString(R.string.social_image_disabled)
                         } else {
-                            conversation.sendPermissionReason
+                            conversation?.sendPermissionReason
                                 ?: context.getString(R.string.social_error_privacy_restricted)
                         }
                     )
@@ -366,7 +475,11 @@ class ChatViewModel @Inject constructor(
             }
             return
         }
-        if (_state.value.selfId.isNullOrBlank() || _state.value.isSending || _state.value.isLoading) return
+        if (_state.value.selfId.isNullOrBlank()) {
+            loadSelfId(onLoaded = ::confirmSendImage)
+            return
+        }
+        if (_state.value.isSending || _state.value.isLoading) return
         val bytes = chatImageCache.read(clientMessageId) ?: return
         val pending = ChatMessage(
             id = "local-$clientMessageId",
@@ -405,6 +518,24 @@ class ChatViewModel @Inject constructor(
         if (message.sendStatus != ChatSendStatus.FAILED) return
         // 已提交不可重试降级路径；仅本地 failed 可重试
         if (ChatMessageMerge.isCommittedServerMessage(message)) return
+        val conversation = _state.value.conversation
+        if (conversation == null || !conversation.canSend) {
+            viewModelScope.launch {
+                _events.emit(
+                    SocialUiEvent.ShowMessage(
+                        conversation?.sendPermissionReason
+                            ?: context.getString(R.string.social_error_privacy_restricted)
+                    )
+                )
+            }
+            return
+        }
+        if (message.type == ChatMessageType.IMAGE && !conversation.imageMessagingEnabled) {
+            viewModelScope.launch {
+                _events.emit(SocialUiEvent.ShowMessage(context.getString(R.string.social_image_disabled)))
+            }
+            return
+        }
         val clientMessageId = message.clientMessageId.ifBlank { return }
         val senderId = message.senderId.ifBlank { _state.value.selfId.orEmpty() }
         if (senderId.isBlank()) return
@@ -429,7 +560,6 @@ class ChatViewModel @Inject constructor(
                     _events.emit(SocialUiEvent.ShowMessage(context.getString(R.string.social_error_invalid_image)))
                     return@launch
                 }
-                // 同 ID 原 bytes 重试：不因当前 canSend/imageMessagingEnabled 误挡已提交确认
                 socialRepository.sendImageMessage(conversationId, bytes, clientMessageId)
                     .onSuccess { sent ->
                         if (!isCurrent(epoch)) return@onSuccess
@@ -444,6 +574,10 @@ class ChatViewModel @Inject constructor(
                             return@onFailure
                         }
                         markFailed(senderId, clientMessageId)
+                        if ((error as? AppException)?.errorCode == "PRIVACY_RESTRICTED") {
+                            denySendingLocally(error.message)
+                            refreshConversation()
+                        }
                         _events.emit(
                             SocialUiEvent.ShowMessage(
                                 error.message ?: context.getString(R.string.social_send_failed)
@@ -460,6 +594,10 @@ class ChatViewModel @Inject constructor(
                     .onFailure { error ->
                         if (!isCurrent(epoch)) return@onFailure
                         markFailed(senderId, clientMessageId)
+                        if ((error as? AppException)?.errorCode == "PRIVACY_RESTRICTED") {
+                            denySendingLocally(error.message)
+                            refreshConversation()
+                        }
                         _events.emit(
                             SocialUiEvent.ShowMessage(
                                 error.message ?: context.getString(R.string.social_send_failed)
@@ -492,6 +630,7 @@ class ChatViewModel @Inject constructor(
                 markFailed(selfId, clientMessageId)
                 _state.update { it.copy(isSending = false) }
                 if ((error as? AppException)?.errorCode == "PRIVACY_RESTRICTED") {
+                    denySendingLocally(error.message)
                     refreshConversation()
                 }
                 _events.emit(SocialUiEvent.ShowMessage(error.message ?: context.getString(R.string.social_send_failed)))
@@ -547,13 +686,19 @@ class ChatViewModel @Inject constructor(
     }
 
     private fun refreshConversation() {
-        if (!isCurrent(pageEpoch)) return
+        if (!isCurrent(pageEpoch) || conversationId.isBlank()) return
+        val epoch = pageEpoch
+        val seq = ++conversationRequestSeq
         viewModelScope.launch {
-            val epoch = pageEpoch
-            socialRepository.getConversation(conversationId).onSuccess { conversation ->
-                if (!isCurrent(epoch)) return@onSuccess
-                _state.update { it.copy(conversation = conversation) }
-            }
+            socialRepository.getConversation(conversationId)
+                .onSuccess { conversation ->
+                    if (!isCurrent(epoch)) return@onSuccess
+                    applyConversationSuccess(seq, conversation)
+                }
+                .onFailure {
+                    if (!isCurrent(epoch)) return@onFailure
+                    recordConversationFailure(seq)
+                }
         }
     }
 

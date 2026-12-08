@@ -57,15 +57,19 @@ class DownloadDataViewModel @Inject constructor(
     private val _events = MutableSharedFlow<DownloadDataEvent>()
     val events: SharedFlow<DownloadDataEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             profileRepository.getUserDataExportState()
                 .onSuccess { exportState ->
+                    if (generation != requestGeneration) return@onSuccess
                     _state.update {
                         it.copy(
                             exportState = exportState,
@@ -76,6 +80,7 @@ class DownloadDataViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -93,6 +98,7 @@ class DownloadDataViewModel @Inject constructor(
             _state.update { it.copy(isSubmitting = true, error = null) }
             profileRepository.requestUserDataExport()
                 .onSuccess {
+                    requestGeneration += 1
                     _state.update {
                         it.copy(
                             exportState = UserDataExportState.EXPORTING,

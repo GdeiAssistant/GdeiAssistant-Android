@@ -38,43 +38,73 @@ class InteractionListViewModel @Inject constructor(
     private val messagesRepository: MessagesRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(InteractionListUiState(isLoading = true))
+    private val _state = MutableStateFlow(
+        InteractionListUiState(isLoading = true, unreadCount = messagesRepository.unreadState.value.count)
+    )
     val state: StateFlow<InteractionListUiState> = _state.asStateFlow()
 
     private val _events = MutableSharedFlow<InteractionListEvent>()
     val events: SharedFlow<InteractionListEvent> = _events.asSharedFlow()
 
-    init { load() }
+    private var requestGeneration = 0L
+
+    // Read version of the repository that the items already reflect.
+    private var itemsReadVersion = messagesRepository.unreadState.value.readVersion
+
+    init {
+        // The repository is the single source of the unread count and read markers.
+        viewModelScope.launch {
+            messagesRepository.unreadState.collect { syncSharedUnreadState() }
+        }
+        load()
+    }
+
+    private fun syncSharedUnreadState() {
+        val shared = messagesRepository.unreadState.value
+        val (items, version) = messagesRepository.applyReadMarkers(_state.value.items, itemsReadVersion)
+        itemsReadVersion = version
+        _state.update { it.copy(unreadCount = shared.count, items = items) }
+    }
 
     private fun load() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            fetchData()
+            fetchData(generation)
         }
     }
 
     fun refresh() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isRefreshing = true, error = null) }
-            fetchData()
+            fetchData(generation)
         }
     }
 
-    private suspend fun fetchData() {
+    private suspend fun fetchData(generation: Long) {
+        val readVersionAtStart = messagesRepository.unreadState.value.readVersion
         val (itemsResult, unreadResult) = coroutineScope {
             val items = async { messagesRepository.getInteractionMessages(size = 50) }
             val unread = async { messagesRepository.getUnreadCount() }
             items.await() to unread.await()
         }
-        _state.update {
-            it.copy(
+        if (generation != requestGeneration) return
+
+        val fallbackError = context.getString(R.string.load_failed)
+        // Items fetched before a read event must not bring older unread markers back.
+        val fetched = itemsResult.getOrNull()?.let { messagesRepository.applyReadMarkers(it, readVersionAtStart) }
+        if (fetched != null) itemsReadVersion = fetched.second
+        val shared = messagesRepository.unreadState.value
+        _state.update { current ->
+            // A failed count request keeps the last known shared count and is surfaced for retry.
+            val failure = itemsResult.exceptionOrNull() ?: unreadResult.exceptionOrNull()
+            current.copy(
                 isLoading = false,
                 isRefreshing = false,
-                items = itemsResult.getOrNull().orEmpty(),
-                error = itemsResult.exceptionOrNull()?.message,
-                unreadCount = unreadResult.getOrNull()
-                    ?: itemsResult.getOrNull()?.count { m -> !m.isRead }
-                    ?: 0
+                items = fetched?.first ?: current.items,
+                error = failure?.let { it.message?.takeIf(String::isNotBlank) ?: fallbackError },
+                unreadCount = shared.count
             )
         }
     }
@@ -85,14 +115,7 @@ class InteractionListViewModel @Inject constructor(
         viewModelScope.launch {
             messagesRepository.markMessageRead(id)
                 .onSuccess {
-                    _state.update { state ->
-                        state.copy(
-                            items = state.items.map { item ->
-                                if (item.id == id) item.copy(isRead = true) else item
-                            },
-                            unreadCount = (state.unreadCount - 1).coerceAtLeast(0)
-                        )
-                    }
+                    syncSharedUnreadState()
                 }
                 .onFailure { error ->
                     _events.emit(
@@ -105,16 +128,12 @@ class InteractionListViewModel @Inject constructor(
     }
 
     fun markAllRead() {
-        if (_state.value.unreadCount == 0) return
+        val hasUnread = _state.value.unreadCount > 0 || _state.value.items.any { !it.isRead }
+        if (!hasUnread) return
         viewModelScope.launch {
             messagesRepository.markAllRead()
                 .onSuccess {
-                    _state.update { state ->
-                        state.copy(
-                            items = state.items.map { it.copy(isRead = true) },
-                            unreadCount = 0
-                        )
-                    }
+                    syncSharedUnreadState()
                 }
                 .onFailure { error ->
                     _events.emit(

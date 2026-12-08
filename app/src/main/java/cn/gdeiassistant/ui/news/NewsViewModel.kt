@@ -18,7 +18,8 @@ data class NewsUiState(
     val selectedType: Int = 1,
     val categories: List<NewsCategory> = emptyList(),
     val items: List<SchoolNews> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val hasError: Boolean = false
 )
 
 @HiltViewModel
@@ -34,36 +35,42 @@ class NewsViewModel @Inject constructor(
     )
     val state: StateFlow<NewsUiState> = _state.asStateFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
 
     fun selectCategory(type: Int) {
         if (type == _state.value.selectedType) return
-        _state.update { it.copy(selectedType = type, isLoading = true, error = null) }
+        _state.update { it.copy(selectedType = type, items = emptyList(), isLoading = true, error = null, hasError = false) }
         refresh()
     }
 
     fun refresh() {
         val targetType = _state.value.selectedType
+        val generation = ++requestGeneration
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             newsRepository.getNewsList(type = targetType, size = 20)
                 .onSuccess { items ->
+                    if (generation != requestGeneration) return@onSuccess
                     _state.update {
                         it.copy(
                             isLoading = false,
                             items = items,
-                            error = null
+                            error = null,
+                            hasError = false
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            items = emptyList(),
-                            error = error.message
+                            error = error.message,
+                            hasError = true
                         )
                     }
                 }

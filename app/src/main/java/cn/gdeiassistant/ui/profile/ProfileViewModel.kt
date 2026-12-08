@@ -82,11 +82,14 @@ class ProfileViewModel @Inject constructor(
     private val _events = MutableSharedFlow<ProfileEvent>()
     val events: SharedFlow<ProfileEvent> = _events.asSharedFlow()
 
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
+        val generation = ++refreshGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
@@ -99,25 +102,28 @@ class ProfileViewModel @Inject constructor(
             val optionsResult = optionsDeferred.await()
             val locationResult = locationDeferred.await()
             val socialResult = socialDeferred.await()
-            val fallbackUsername = sessionManager.currentUsername().orEmpty()
-            val profile = profileResult.getOrNull() ?: UserProfileSummary(
-                username = fallbackUsername.ifBlank { context.getString(R.string.profile_default_username) }
-            )
+            if (generation != refreshGeneration) return@launch
+
             val options = optionsResult.getOrDefault(_state.value.profileOptions)
+            val loadedProfile = profileResult.getOrNull()
+            val profileError = profileResult.exceptionOrNull()?.let { error ->
+                error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+            }
 
             _state.update { current ->
+                val resolvedProfile = loadedProfile ?: current.profile
                 current.copy(
                     isLoading = false,
-                    profile = profile,
+                    profile = resolvedProfile,
                     socialMe = socialResult.getOrNull() ?: current.socialMe,
                     profileOptions = options,
                     locationRegions = locationResult.getOrDefault(current.locationRegions),
-                    draft = if (current.isEditing) {
-                        sanitizeDraft(current.draft, options)
-                    } else {
-                        draftStateFrom(profile, options)
+                    draft = when {
+                        resolvedProfile == null -> current.draft
+                        current.isEditing -> sanitizeDraft(current.draft, options)
+                        else -> draftStateFrom(resolvedProfile, options)
                     },
-                    error = profileResult.exceptionOrNull()?.message
+                    error = profileError
                 )
             }
         }
@@ -356,8 +362,10 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun logout() {
+        refreshGeneration += 1
         socialSessionCoordinator.onLogout()
         sessionManager.clearTokens()
+        _state.value = ProfileUiState(isLoading = false)
         viewModelScope.launch {
             _events.emit(ProfileEvent.NavigateToLogin)
         }

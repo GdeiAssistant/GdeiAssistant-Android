@@ -42,12 +42,24 @@ class ConversationListViewModel @Inject constructor(
     val state: StateFlow<ConversationListUiState> = _state.asStateFlow()
 
     private var pollJob: Job? = null
+    private var requestGeneration = 0L
+    private var observedSessionVersion = socialSessionCoordinator.sessionVersion.value
 
     init {
         refresh()
         viewModelScope.launch {
             socialSessionCoordinator.unreadTotal.collect { total ->
-                _state.update { it.copy(unreadTotal = total) }
+                _state.update { it.copy(unreadTotal = total.coerceAtLeast(0)) }
+            }
+        }
+        viewModelScope.launch {
+            socialSessionCoordinator.sessionVersion.collect { version ->
+                if (version != observedSessionVersion) {
+                    observedSessionVersion = version
+                    requestGeneration += 1
+                    pollJob?.cancel()
+                    _state.value = ConversationListUiState(isLoading = false)
+                }
             }
         }
         viewModelScope.launch {
@@ -74,7 +86,12 @@ class ConversationListViewModel @Inject constructor(
     }
 
     fun onVisible(visible: Boolean) {
-        if (visible) startPolling() else pollJob?.cancel()
+        if (visible) {
+            refresh()
+            startPolling()
+        } else {
+            pollJob?.cancel()
+        }
     }
 
     private fun startPolling() {
@@ -88,24 +105,38 @@ class ConversationListViewModel @Inject constructor(
     }
 
     private fun load(reset: Boolean) {
+        val generation = ++requestGeneration
+        val sessionVersionAtStart = observedSessionVersion
+        val cursor = if (reset) null else _state.value.nextCursor
         viewModelScope.launch {
             _state.update {
-                it.copy(isLoading = true, error = null, items = if (reset) emptyList() else it.items)
+                it.copy(isLoading = true, error = null)
             }
-            socialRepository.getConversations(cursor = if (reset) null else _state.value.nextCursor)
+            socialRepository.getConversations(cursor = cursor)
                 .onSuccess { page ->
+                    if (generation != requestGeneration || sessionVersionAtStart != observedSessionVersion) {
+                        return@onSuccess
+                    }
                     _state.update {
                         it.copy(
                             isLoading = false,
                             items = if (reset) page.items else it.items + page.items,
                             nextCursor = page.nextCursor,
-                            hasMore = page.hasMore
+                            hasMore = page.hasMore,
+                            error = null
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration || sessionVersionAtStart != observedSessionVersion) {
+                        return@onFailure
+                    }
                     _state.update {
-                        it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                        it.copy(
+                            isLoading = false,
+                            error = error.message?.takeIf(String::isNotBlank)
+                                ?: context.getString(R.string.load_failed)
+                        )
                     }
                 }
         }

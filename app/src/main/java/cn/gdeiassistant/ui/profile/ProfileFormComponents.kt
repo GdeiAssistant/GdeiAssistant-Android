@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -74,28 +75,28 @@ internal fun ProfileSummaryContent(
             onClick = onEditNickname,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_info_birthday),
             value = displayText(profile.birthday, stringResource(R.string.profile_not_selected)),
             onClick = onEditBirthday,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_college_label),
             value = displayText(faculty, stringResource(R.string.profile_not_selected)),
             onClick = onEditCollege,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_info_major),
             value = displayText(major, stringResource(R.string.profile_not_selected)),
             onClick = onEditMajor,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_info_enrollment),
             value = displayText(profile.enrollment, stringResource(R.string.profile_not_selected)),
@@ -103,21 +104,21 @@ internal fun ProfileSummaryContent(
             onClick = onEditEnrollment,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_country_region_label),
             value = displayText(ProfileLocationCatalog.selectionDisplayName(profile.locationSelection, profile.location, locale), stringResource(R.string.profile_not_selected)),
             onClick = onEditLocation,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_info_hometown),
             value = displayText(ProfileLocationCatalog.selectionDisplayName(profile.hometownSelection, profile.hometown, locale), stringResource(R.string.profile_not_selected)),
             onClick = onEditHometown,
             enabled = !isSaving
         )
-        ListDivider(inset = 16.dp)
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         ProfileSummaryRow(
             title = stringResource(R.string.profile_info_intro),
             value = displayText(profile.introduction, stringResource(R.string.profile_info_not_set)),
@@ -125,6 +126,7 @@ internal fun ProfileSummaryContent(
             enabled = !isSaving,
             multiline = true
         )
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -424,21 +426,21 @@ internal fun ProfileSummaryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 48.dp)
             .clickable(enabled = enabled && onClick != null, role = Role.Button) { onClick?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 72.dp)
+            modifier = Modifier.widthIn(min = 84.dp)
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,

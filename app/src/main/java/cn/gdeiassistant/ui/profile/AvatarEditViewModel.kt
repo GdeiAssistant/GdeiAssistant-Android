@@ -66,11 +66,14 @@ class AvatarEditViewModel @Inject constructor(
     private val _events = MutableSharedFlow<AvatarEditEvent>()
     val events: SharedFlow<AvatarEditEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         load()
     }
 
     fun load() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
@@ -79,8 +82,9 @@ class AvatarEditViewModel @Inject constructor(
 
             val profileResult = profileDeferred.await()
             val avatarResult = avatarDeferred.await()
+            if (generation != requestGeneration) return@launch
             val fallbackUsername = sessionManager.currentUsername().orEmpty()
-            val profile = profileResult.getOrNull() ?: UserProfileSummary(
+            val profile = profileResult.getOrNull() ?: _state.value.profile ?: UserProfileSummary(
                 username = fallbackUsername.ifBlank { context.getString(R.string.profile_default_username) }
             )
 

@@ -1,13 +1,13 @@
 package cn.gdeiassistant.ui.profile
 
-import cn.gdeiassistant.ui.theme.AppShapes
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Feedback
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +25,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -53,16 +56,15 @@ fun FeedbackScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.profile_feedback_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            AccountIntroCard(
-                badge = null,
-                title = stringResource(R.string.profile_feedback_title),
+            LingnanPageHeader(
                 subtitle = stringResource(R.string.profile_feedback_subtitle),
-                icon = Icons.Rounded.Feedback,
-                tint = MaterialTheme.colorScheme.primary
+                title = stringResource(R.string.profile_feedback_title)
             )
         }
         if (!state.error.isNullOrBlank()) {
@@ -75,12 +77,13 @@ fun FeedbackScreen(navController: NavHostController) {
             }
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = type,
                     onValueChange = { type = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.input,
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors(),
                     label = { Text(text = stringResource(R.string.profile_feedback_type_label)) },
                     singleLine = true
                 )
@@ -89,7 +92,8 @@ fun FeedbackScreen(navController: NavHostController) {
                     value = contact,
                     onValueChange = { contact = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.input,
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors(),
                     label = { Text(text = stringResource(R.string.profile_feedback_contact_label)) },
                     singleLine = true
                 )
@@ -98,7 +102,8 @@ fun FeedbackScreen(navController: NavHostController) {
                     value = content,
                     onValueChange = { content = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.input,
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors(),
                     minLines = 5,
                     label = { Text(text = stringResource(R.string.profile_feedback_content_label)) }
                 )

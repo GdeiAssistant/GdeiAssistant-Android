@@ -34,6 +34,8 @@ class NewsDetailViewModel @Inject constructor(
     private val _state = MutableStateFlow(NewsDetailUiState(isLoading = true))
     val state: StateFlow<NewsDetailUiState> = _state.asStateFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
@@ -48,10 +50,12 @@ class NewsDetailViewModel @Inject constructor(
             return
         }
 
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             newsRepository.getNewsDetail(newsId)
                 .onSuccess { detail ->
+                    if (generation != requestGeneration) return@onSuccess
                     _state.value = NewsDetailUiState(
                         isLoading = false,
                         detail = detail,
@@ -59,11 +63,12 @@ class NewsDetailViewModel @Inject constructor(
                     )
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            detail = null,
-                            error = error.message
+                            error = error.message?.takeIf(String::isNotBlank)
+                                ?: application.getString(R.string.load_failed)
                         )
                     }
                 }

@@ -154,10 +154,19 @@ class MockSocialChatImageUiTest : BaseMockUiSmokeTest(
         saveEvidence("failed")
 
         MockSocialProvider.setPeerDmPolicyForTest(MockSocialProvider.PEER_ALICE_ID, DmPolicy.NONE)
-        refreshPermission(enabled = false)
         composeRule.onNodeWithTag("social.message.retry.$clientId").performScrollTo().performClick()
         composeRule.waitUntil(20_000) { MockSocialProvider.imageSendAttemptsForTest().size == 2 }
         waitForRetry(clientId)
+        composeRule.waitUntil(20_000) {
+            runCatching { composeRule.onNodeWithTag("social.image.pick").assertIsNotEnabled() }.isSuccess
+        }
+        assertTrue(ownImageMessages().isEmpty())
+        org.junit.Assert.assertArrayEquals(canonical, singleCachedImage().readBytes())
+
+        // Once send permission is denied locally, clicking retry must fail closed without another upload.
+        composeRule.onNodeWithTag("social.message.retry.$clientId").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, MockSocialProvider.imageSendAttemptsForTest().size)
         assertTrue(ownImageMessages().isEmpty())
         org.junit.Assert.assertArrayEquals(canonical, singleCachedImage().readBytes())
 

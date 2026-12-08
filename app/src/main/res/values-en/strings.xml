@@ -1655,4 +1655,13 @@
     <string name="photograph_no_results">No matching photos in this category</string>
     <string name="photograph_clear_filter">Show all photos</string>
     <string name="photograph_like_count_short">%1$d likes</string>
+
+    <!-- Mobile design v4: messages, me & settings -->
+    <string name="messages_v4_eyebrow">Notices · Interactions · Direct</string>
+    <string name="messages_tab_all">All</string>
+    <string name="messages_tab_notices">Notices</string>
+    <string name="messages_tab_interactions">Interactions</string>
+    <string name="messages_tab_private">Direct</string>
+    <string name="profile_settings_v4_eyebrow">Appearance · Privacy · Security</string>
+    <string name="appearance_v4_eyebrow">Theme · Font Size · Language</string>
 </resources>

@@ -4,6 +4,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -12,7 +14,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import cn.gdeiassistant.ui.theme.extendedColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -144,7 +148,8 @@ private fun resolveUiTestInitialRoute(route: String): String? = when (route) {
 fun GdeiAssistantApp(
     navController: NavHostController = rememberNavController(),
     initialRoute: String? = null,
-    hasActiveSession: Boolean = false
+    hasActiveSession: Boolean = false,
+    messagesUnreadCount: Int = 0
 ) {
     val context = LocalContext.current
     val loginExpiredToast by rememberUpdatedState(stringResource(R.string.login_expired_toast))
@@ -197,18 +202,23 @@ fun GdeiAssistantApp(
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = MaterialTheme.colorScheme.background,
                         tonalElevation = 0.dp
                     ) {
                         val navItemColors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            indicatorColor = Color.Transparent,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         MainTabs.destinations.forEach { destination ->
                             val selected = currentRoute == destination.route
+                            val badgeCount = if (destination.route == Routes.MESSAGES) {
+                                messagesUnreadCount
+                            } else {
+                                0
+                            }
                             NavigationBarItem(
                                 selected = selected,
                                 modifier = Modifier.testTag("tab.${destination.route}"),
@@ -223,11 +233,32 @@ fun GdeiAssistantApp(
                                     }
                                 },
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) destination.selectedIcon
-                                        else destination.unselectedIcon,
-                                        contentDescription = stringResource(destination.labelRes)
-                                    )
+                                    if (badgeCount > 0) {
+                                        BadgedBox(
+                                            badge = {
+                                                Badge(
+                                                    containerColor = MaterialTheme.extendedColors.warmAccent,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                                ) {
+                                                    Text(
+                                                        text = if (badgeCount > 99) "99+" else badgeCount.toString()
+                                                    )
+                                                }
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) destination.selectedIcon
+                                                else destination.unselectedIcon,
+                                                contentDescription = stringResource(destination.labelRes)
+                                            )
+                                        }
+                                    } else {
+                                        Icon(
+                                            imageVector = if (selected) destination.selectedIcon
+                                            else destination.unselectedIcon,
+                                            contentDescription = stringResource(destination.labelRes)
+                                        )
+                                    }
                                 },
                                 label = {
                                     Text(

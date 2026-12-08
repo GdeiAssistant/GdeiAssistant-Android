@@ -33,28 +33,37 @@ class NoticeDetailViewModel @Inject constructor(
     private val _state = MutableStateFlow(NoticeDetailUiState(isLoading = true))
     val state: StateFlow<NoticeDetailUiState> = _state.asStateFlow()
 
+    private var requestGeneration = 0L
+
     init {
-        load()
+        refresh()
     }
 
-    private fun load() {
+    fun refresh() {
         if (noticeId.isBlank()) {
             _state.update {
                 it.copy(isLoading = false, error = application.getString(R.string.notice_detail_not_found))
             }
             return
         }
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             announcementRepository.getAnnouncementDetail(noticeId).fold(
                 onSuccess = { detail ->
+                    if (generation != requestGeneration) return@fold
                     _state.update {
                         it.copy(isLoading = false, detail = detail, error = null)
                     }
                 },
                 onFailure = { error ->
+                    if (generation != requestGeneration) return@fold
                     _state.update {
-                        it.copy(isLoading = false, detail = null, error = error.message)
+                        it.copy(
+                            isLoading = false,
+                            error = error.message?.takeIf(String::isNotBlank)
+                                ?: application.getString(R.string.load_failed)
+                        )
                     }
                 }
             )

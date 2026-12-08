@@ -44,36 +44,44 @@ class SocialSearchViewModel @Inject constructor(
     private val _events = MutableSharedFlow<SocialUiEvent>()
     val events: SharedFlow<SocialUiEvent> = _events.asSharedFlow()
 
+    private var searchGeneration: Long = 0L
+
     fun updateQuery(value: String) {
         _state.update { it.copy(query = value) }
     }
 
     fun search(reset: Boolean = true) {
+        val generation = ++searchGeneration
+        val cursor = if (reset) null else _state.value.nextCursor
+        val query = _state.value.query.trim()
         viewModelScope.launch {
-            val query = _state.value.query.trim()
             _state.update {
                 it.copy(
                     isLoading = true,
-                    error = null,
-                    items = if (reset) emptyList() else it.items,
-                    nextCursor = if (reset) null else it.nextCursor
+                    error = null
                 )
             }
             socialRepository.searchUsers(
                 query = query.takeIf(String::isNotBlank),
-                cursor = if (reset) null else _state.value.nextCursor
+                cursor = cursor
             ).onSuccess { page ->
+                if (generation != searchGeneration) return@onSuccess
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        items = if (reset) page.items else it.items + page.items,
+                        items = if (reset) page.items else (it.items + page.items).distinctBy(SocialUser::id),
                         nextCursor = page.nextCursor,
-                        hasMore = page.hasMore
+                        hasMore = page.hasMore,
+                        error = null
                     )
                 }
             }.onFailure { error ->
+                if (generation != searchGeneration) return@onFailure
                 _state.update {
-                    it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                    it.copy(
+                        isLoading = false,
+                        error = error.message ?: context.getString(R.string.load_failed)
+                    )
                 }
             }
         }

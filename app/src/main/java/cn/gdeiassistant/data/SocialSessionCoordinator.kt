@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +24,7 @@ import javax.inject.Singleton
 class SocialSessionCoordinator @Inject constructor(
     private val sessionManager: SessionManager,
     private val socialRepository: SocialRepository,
+    private val messagesRepository: MessagesRepository,
     private val realtimeManager: SocialRealtimeManager,
     private val chatImageCache: SocialChatImageCache
 ) {
@@ -32,6 +34,7 @@ class SocialSessionCoordinator @Inject constructor(
     val unreadTotal: StateFlow<Int> = unreadMutable.asStateFlow()
     private val refreshTokenRef = AtomicReference<String?>(null)
     private val activeTokenRef = AtomicReference(sessionManager.currentToken())
+    private val unreadRequestSeq = AtomicLong(0L)
     private val sessionVersionMutable = MutableStateFlow(0L)
     val sessionVersion: StateFlow<Long> = sessionVersionMutable.asStateFlow()
 
@@ -64,10 +67,12 @@ class SocialSessionCoordinator @Inject constructor(
     }
 
     fun onLogout() {
+        unreadRequestSeq.incrementAndGet()
         activeTokenRef.set(null)
         sessionVersionMutable.value += 1
         refreshTokenRef.set(null)
         unreadMutable.value = 0
+        messagesRepository.clearSessionState()
         realtimeManager.onLogout()
         chatImageCache.clearAll()
     }
@@ -75,7 +80,11 @@ class SocialSessionCoordinator @Inject constructor(
     private fun clearImagesOnTokenChange() {
         val token = sessionManager.currentToken()
         if (activeTokenRef.getAndSet(token) != token) {
+            unreadRequestSeq.incrementAndGet()
             sessionVersionMutable.value += 1
+            refreshTokenRef.set(null)
+            unreadMutable.value = 0
+            messagesRepository.clearSessionState()
             chatImageCache.clearAll()
         }
     }
@@ -84,17 +93,21 @@ class SocialSessionCoordinator @Inject constructor(
         val token = sessionManager.currentToken()?.takeIf(String::isNotBlank)
         val username = sessionManager.currentUsername()?.takeIf(String::isNotBlank)
         if (token == null || username == null) {
+            unreadRequestSeq.incrementAndGet()
             refreshTokenRef.set(null)
             unreadMutable.value = 0
+            messagesRepository.clearSessionState()
             return
         }
         val requestKey = "$username|$token"
+        val requestSeq = unreadRequestSeq.incrementAndGet()
         refreshTokenRef.set(requestKey)
         scope.launch {
             socialRepository.getUnread()
                 .onSuccess { count: SocialUnreadCount ->
                     val stillSameAccount =
-                        refreshTokenRef.get() == requestKey &&
+                        unreadRequestSeq.get() == requestSeq &&
+                            refreshTokenRef.get() == requestKey &&
                             sessionManager.currentToken() == token &&
                             sessionManager.currentUsername() == username
                     if (stillSameAccount) {

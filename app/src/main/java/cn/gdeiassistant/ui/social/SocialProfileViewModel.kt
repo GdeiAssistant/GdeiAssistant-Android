@@ -46,6 +46,8 @@ class SocialProfileViewModel @Inject constructor(
     private val _events = MutableSharedFlow<SocialUiEvent>()
     val events: SharedFlow<SocialUiEvent> = _events.asSharedFlow()
 
+    private var refreshGeneration: Long = 0L
+
     init {
         refresh()
         viewModelScope.launch {
@@ -58,6 +60,7 @@ class SocialProfileViewModel @Inject constructor(
     }
 
     fun refresh() {
+        val generation = ++refreshGeneration
         if (userId.isBlank()) {
             _state.update {
                 it.copy(isLoading = false, error = context.getString(R.string.social_error_user_not_found))
@@ -67,8 +70,12 @@ class SocialProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             socialRepository.getUser(userId)
-                .onSuccess { user -> _state.update { it.copy(isLoading = false, user = user) } }
+                .onSuccess { user ->
+                    if (generation != refreshGeneration) return@onSuccess
+                    _state.update { it.copy(isLoading = false, user = user, error = null) }
+                }
                 .onFailure { error ->
+                    if (generation != refreshGeneration) return@onFailure
                     _state.update {
                         it.copy(
                             isLoading = false,

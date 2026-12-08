@@ -26,6 +26,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -196,6 +198,57 @@ class ProfileViewModelTest {
         assertEquals("新昵称", captor.firstValue.nickname)
         assertEquals(11, captor.firstValue.faculty)
         assertEquals("ai_engineering", captor.firstValue.major)
+    }
+
+    @Test
+    fun failedRefreshPreservesProfileForRetryBannerAndLogoutClearsSession() = runTest(testDispatcher) {
+        val initialDto = UserProfileDto(
+            username = "20230001",
+            nickname = "林知远",
+            facultyCode = 11,
+            majorCode = "software_engineering",
+            enrollment = "2023",
+            introduction = "简介"
+        )
+        whenever(profileApi.getUserProfile()).thenReturn(
+            DataJsonResult(success = true, code = 200, data = initialDto),
+            DataJsonResult(success = false, code = 500, message = "资料刷新失败")
+        )
+        whenever(profileApi.getLocationRegions()).thenReturn(DataJsonResult(success = true, code = 200, data = emptyList()))
+
+        val socialRepository: SocialRepository = mock()
+        whenever(socialRepository.getMe()).thenReturn(Result.failure(IllegalStateException("unused")))
+        val socialSessionCoordinator: SocialSessionCoordinator = mock()
+        val sessionManager: SessionManager = mock()
+        whenever(sessionManager.currentUsername()).thenReturn("20230001")
+
+        val profileRepository = ProfileRepository(
+            context = context,
+            profileApi = profileApi,
+            profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = profileApi)
+        )
+        viewModel = ProfileViewModel(
+            profileRepository = profileRepository,
+            socialRepository = socialRepository,
+            socialSessionCoordinator = socialSessionCoordinator,
+            sessionManager = sessionManager,
+            context = context
+        )
+        awaitCondition { !viewModel.state.value.isLoading && viewModel.state.value.profile != null }
+
+        // Failed refresh keeps existing profile and exposes error for retry banner.
+        viewModel.refresh()
+        awaitCondition { !viewModel.state.value.isLoading && viewModel.state.value.error != null }
+        assertNotNull(viewModel.state.value.profile)
+        assertEquals("林知远", viewModel.state.value.profile?.nickname)
+        assertEquals("资料刷新失败", viewModel.state.value.error)
+
+        // Logout clears session state and notifies coordinator + session manager.
+        viewModel.logout()
+        awaitCondition { viewModel.state.value.profile == null }
+        verify(socialSessionCoordinator).onLogout()
+        verify(sessionManager).clearTokens()
+        assertFalse(viewModel.state.value.isLoading)
     }
 
     private fun kotlinx.coroutines.test.TestScope.awaitCondition(condition: () -> Boolean) {

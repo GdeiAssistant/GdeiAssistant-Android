@@ -42,6 +42,8 @@ class SocialRelationListViewModel @Inject constructor(
     private val _state = MutableStateFlow(SocialRelationListUiState(kind = kind, isLoading = true))
     val state: StateFlow<SocialRelationListUiState> = _state.asStateFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
@@ -56,30 +58,37 @@ class SocialRelationListViewModel @Inject constructor(
     }
 
     private fun load(reset: Boolean) {
+        val generation = ++requestGeneration
+        val cursor = if (reset) null else _state.value.nextCursor
         viewModelScope.launch {
             _state.update {
                 it.copy(
                     isLoading = true,
-                    error = null,
-                    items = if (reset) emptyList() else it.items
+                    error = null
                 )
             }
             socialRepository.getRelationships(
                 userId = userId,
                 kind = kind,
-                cursor = if (reset) null else _state.value.nextCursor
+                cursor = cursor
             ).onSuccess { page ->
+                if (generation != requestGeneration) return@onSuccess
                 _state.update {
                     it.copy(
                         isLoading = false,
                         items = if (reset) page.items else it.items + page.items,
                         nextCursor = page.nextCursor,
-                        hasMore = page.hasMore
+                        hasMore = page.hasMore,
+                        error = null
                     )
                 }
             }.onFailure { error ->
+                if (generation != requestGeneration) return@onFailure
                 _state.update {
-                    it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                    it.copy(
+                        isLoading = false,
+                        error = error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+                    )
                 }
             }
         }

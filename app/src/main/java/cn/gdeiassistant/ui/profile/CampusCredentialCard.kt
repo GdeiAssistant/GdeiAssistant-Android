@@ -1,6 +1,5 @@
 package cn.gdeiassistant.ui.profile
 
-import cn.gdeiassistant.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,9 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -26,12 +25,15 @@ import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.CampusCredentialStatus
 import cn.gdeiassistant.ui.components.GhostButton
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.theme.extendedColors
 
 @Composable
 internal fun CampusCredentialManagementCard(
     state: ProfileSettingsUiState,
+    onRetry: () -> Unit,
     onToggleQuickAuth: (Boolean) -> Unit,
     onRevokeClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -48,97 +50,103 @@ internal fun CampusCredentialManagementCard(
     val canToggleQuickAuth = canRunCredentialAction &&
         (status.quickAuthEnabled || (status.hasActiveConsent && status.hasSavedCredential))
 
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.profile_settings_campus_credentials_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.profile_settings_campus_credentials_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (state.isCampusCredentialLoading) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.profile_settings_campus_credentials_title))
+        SurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(R.string.profile_settings_campus_credentials_loading),
-                style = MaterialTheme.typography.bodyMedium,
+                text = stringResource(R.string.profile_settings_campus_credentials_subtitle),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+            Spacer(modifier = Modifier.height(14.dp))
 
-        if (!state.campusCredentialError.isNullOrBlank()) {
-            StatusBanner(
-                title = stringResource(R.string.load_failed),
-                body = state.campusCredentialError.orEmpty(),
-                icon = Icons.Rounded.Security,
+            if (state.isCampusCredentialLoading) {
+                Text(
+                    text = stringResource(R.string.profile_settings_campus_credentials_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            if (!state.campusCredentialError.isNullOrBlank()) {
+                TradeRetryBanner(
+                    message = state.campusCredentialError,
+                    retryLabel = stringResource(R.string.grade_retry),
+                    onRetry = onRetry
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            CredentialStatusSummary(status = status)
+            Spacer(modifier = Modifier.height(14.dp))
+
+            status.maskedCampusAccount?.takeIf(String::isNotBlank)?.let { maskedAccount ->
+                SettingInfoRow(
+                    title = stringResource(R.string.profile_settings_campus_credentials_account_label),
+                    value = maskedAccount
+                )
+            }
+            status.consentedAt?.takeIf(String::isNotBlank)?.let { consentedAt ->
+                Spacer(modifier = Modifier.height(10.dp))
+                SettingInfoRow(
+                    title = stringResource(R.string.profile_settings_campus_credentials_consented_at_label),
+                    value = consentedAt
+                )
+            }
+            status.revokedAt?.takeIf(String::isNotBlank)?.let { revokedAt ->
+                Spacer(modifier = Modifier.height(10.dp))
+                SettingInfoRow(
+                    title = stringResource(R.string.profile_settings_campus_credentials_revoked_at_label),
+                    value = revokedAt
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
             )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        CredentialStatusSummary(status = status)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        status.maskedCampusAccount?.takeIf(String::isNotBlank)?.let { maskedAccount ->
-            SettingInfoRow(
-                title = stringResource(R.string.profile_settings_campus_credentials_account_label),
-                value = maskedAccount
+            SettingSwitchRow(
+                title = stringResource(R.string.profile_settings_campus_credentials_quick_auth_label),
+                subtitle = quickAuthSubtitle,
+                checked = status.quickAuthEnabled,
+                enabled = canToggleQuickAuth,
+                onCheckedChange = onToggleQuickAuth
             )
-        }
-        status.consentedAt?.takeIf(String::isNotBlank)?.let { consentedAt ->
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            Text(
+                text = stringResource(R.string.profile_settings_campus_credentials_danger_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(modifier = Modifier.height(10.dp))
-            SettingInfoRow(
-                title = stringResource(R.string.profile_settings_campus_credentials_consented_at_label),
-                value = consentedAt
+            GhostButton(
+                text = stringResource(R.string.profile_settings_campus_credentials_revoke_action),
+                icon = Icons.Rounded.WarningAmber,
+                onClick = onRevokeClick,
+                enabled = canRunCredentialAction,
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = MaterialTheme.extendedColors.warning,
+                contentColor = MaterialTheme.extendedColors.warning
             )
-        }
-        status.revokedAt?.takeIf(String::isNotBlank)?.let { revokedAt ->
             Spacer(modifier = Modifier.height(10.dp))
-            SettingInfoRow(
-                title = stringResource(R.string.profile_settings_campus_credentials_revoked_at_label),
-                value = revokedAt
+            GhostButton(
+                text = stringResource(R.string.profile_settings_campus_credentials_delete_action),
+                icon = Icons.Rounded.DeleteForever,
+                onClick = onDeleteClick,
+                enabled = canRunCredentialAction,
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = MaterialTheme.extendedColors.warmAccent,
+                contentColor = MaterialTheme.extendedColors.warmAccent
             )
         }
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-        SettingSwitchRow(
-            title = stringResource(R.string.profile_settings_campus_credentials_quick_auth_label),
-            subtitle = quickAuthSubtitle,
-            checked = status.quickAuthEnabled,
-            enabled = canToggleQuickAuth,
-            onCheckedChange = onToggleQuickAuth
-        )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-        Text(
-            text = stringResource(R.string.profile_settings_campus_credentials_danger_title),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        GhostButton(
-            text = stringResource(R.string.profile_settings_campus_credentials_revoke_action),
-            icon = Icons.Rounded.WarningAmber,
-            onClick = onRevokeClick,
-            enabled = canRunCredentialAction,
-            modifier = Modifier.fillMaxWidth(),
-            borderColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.28f),
-            contentColor = MaterialTheme.colorScheme.tertiary
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        GhostButton(
-            text = stringResource(R.string.profile_settings_campus_credentials_delete_action),
-            icon = Icons.Rounded.DeleteForever,
-            onClick = onDeleteClick,
-            enabled = canRunCredentialAction,
-            modifier = Modifier.fillMaxWidth(),
-            borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.28f),
-            contentColor = MaterialTheme.colorScheme.error
-        )
     }
 }
 
@@ -194,15 +202,20 @@ internal fun CredentialStatusChip(
     active: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val container = if (active) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.background
+    }
     val tint = if (active) {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         modifier = modifier,
-        shape = AppShapes.card,
-        color = tint.copy(alpha = if (active) 0.10f else 0.06f)
+        shape = RoundedCornerShape(12.dp),
+        color = container
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
             Text(

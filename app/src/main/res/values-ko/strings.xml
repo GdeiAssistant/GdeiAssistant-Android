@@ -1655,4 +1655,13 @@
     <string name="photograph_no_results">이 카테고리에 일치하는 작품이 없습니다</string>
     <string name="photograph_clear_filter">전체 작품 보기</string>
     <string name="photograph_like_count_short">좋아요 %1$d</string>
+
+    <!-- Mobile design v4: messages, me & settings -->
+    <string name="messages_v4_eyebrow">공지 · 소통 · 개인 메시지</string>
+    <string name="messages_tab_all">전체</string>
+    <string name="messages_tab_notices">공지</string>
+    <string name="messages_tab_interactions">소통</string>
+    <string name="messages_tab_private">개인 메시지</string>
+    <string name="profile_settings_v4_eyebrow">화면 · 개인정보 · 계정 보안</string>
+    <string name="appearance_v4_eyebrow">테마 · 글꼴 크기 · 언어</string>
 </resources>

@@ -1,7 +1,8 @@
 package cn.gdeiassistant.ui.profile
 
-import cn.gdeiassistant.ui.theme.AppShapes
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,9 +30,13 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.extendedColors
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -56,9 +61,17 @@ fun DeleteAccountScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.profile_delete_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.profile_account_actions_title),
+                title = stringResource(R.string.profile_delete_title)
+            )
+        }
         item {
             StatusBanner(
                 title = stringResource(R.string.profile_delete_warning_title),
@@ -76,12 +89,13 @@ fun DeleteAccountScreen(navController: NavHostController) {
             }
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.input,
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors(),
                     label = { Text(text = stringResource(R.string.profile_delete_password_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true
@@ -92,8 +106,8 @@ fun DeleteAccountScreen(navController: NavHostController) {
                     onClick = { viewModel.submit(password) },
                     enabled = !state.isSubmitting,
                     modifier = Modifier.fillMaxWidth(),
-                    borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.22f),
-                    contentColor = MaterialTheme.colorScheme.error
+                    borderColor = MaterialTheme.extendedColors.warmAccent,
+                    contentColor = MaterialTheme.extendedColors.warmAccent
                 )
             }
         }
