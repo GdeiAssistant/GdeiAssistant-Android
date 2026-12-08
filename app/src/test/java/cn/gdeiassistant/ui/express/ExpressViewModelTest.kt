@@ -428,5 +428,7 @@ class ExpressViewModelTest {
         assertEquals(listOf("2"), viewModel.state.value.posts.map { it.id })
         assertEquals(listOf("10"), viewModel.state.value.myPosts.map { it.id })
         assertEquals("我的表白加载失败", viewModel.state.value.error)
+        // Let every view-model coroutine finish before Dispatchers.resetMain().
+        viewModel.awaitViewModelIdle()
     }
 }

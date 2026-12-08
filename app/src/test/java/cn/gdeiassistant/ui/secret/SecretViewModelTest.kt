@@ -596,6 +596,8 @@ class SecretViewModelTest {
         // The embedded (older) list must not overwrite the newer comments already shown.
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertEquals("评论加载失败", viewModel.state.value.error)
+        // Let every view-model coroutine finish before Dispatchers.resetMain().
+        viewModel.awaitViewModelIdle()
     }
 
     @Test
@@ -614,5 +616,7 @@ class SecretViewModelTest {
         assertEquals(listOf("1"), viewModel.state.value.detail?.comments?.map { it.id })
         assertTrue(viewModel.state.value.isErrorState)
         assertEquals("评论加载失败", viewModel.state.value.error)
+        // Let every view-model coroutine finish before Dispatchers.resetMain().
+        viewModel.awaitViewModelIdle()
     }
 }
