@@ -7,6 +7,7 @@ import cn.gdeiassistant.network.SocialRealtimeManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,11 @@ class SocialSessionCoordinator @Inject constructor(
     private val unreadRequestSeq = AtomicLong(0L)
     private val sessionVersionMutable = MutableStateFlow(0L)
     val sessionVersion: StateFlow<Long> = sessionVersionMutable.asStateFlow()
+
+    /** Cancels the coordinator's private scope; the Application-scoped production instance never calls this. */
+    internal fun close() {
+        scope.cancel()
+    }
 
     init {
         scope.launch {

@@ -1,5 +1,7 @@
 package cn.gdeiassistant.network.mock
 
+import cn.gdeiassistant.data.DatingRepository
+import cn.gdeiassistant.data.LostFoundRepository
 import cn.gdeiassistant.network.mock.MockUtils.formFields
 import cn.gdeiassistant.network.mock.MockUtils.itemIdFromPath
 import cn.gdeiassistant.network.mock.MockUtils.localizedText
@@ -1156,9 +1158,12 @@ object MockCommunityProvider {
     fun mockLostFoundItemList(request: Request): String {
         val locale = request.requestLocale()
         val lostType = if (request.url.encodedPath.contains("/founditem/")) 1 else 0
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val items = mockLostFoundItems
             .filter { it.lostType == lostType && it.state == 0 }
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(LostFoundRepository.PAGE_SIZE)
             .map { it.toLostFoundItemPayload(locale) }
         return MockUtils.successDataJson(items)
     }
@@ -1263,18 +1268,26 @@ object MockCommunityProvider {
 
     fun mockSecretPostList(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockSecretPosts
             .filter { it.state != 2 }
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toSecretPayload(locale, includeComments = false) }
         return MockUtils.successDataJson(items)
     }
 
     fun mockSecretMyPosts(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockSecretPosts
             .filter { it.username == MockUtils.MOCK_CURRENT_USERNAME && it.state != 2 }
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toSecretPayload(locale, includeComments = false) }
         return MockUtils.successDataJson(items)
     }
@@ -1368,9 +1381,12 @@ object MockCommunityProvider {
     fun mockDatingProfileList(request: Request): String {
         val locale = request.requestLocale()
         val area = request.pathValueAfter("area")?.toIntOrNull()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val items = mockDatingProfiles
             .filter { it.state != 0 && (area == null || it.area == area) && it.username != MockUtils.MOCK_CURRENT_USERNAME }
             .sortedByDescending { it.profileId }
+            .drop(start)
+            .take(DatingRepository.PAGE_SIZE)
             .map { it.toDatingProfilePayload(locale) }
         return MockUtils.successDataJson(items)
     }
@@ -1500,17 +1516,25 @@ object MockCommunityProvider {
 
     fun mockExpressPostList(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockExpressPosts
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toExpressPayload(locale) }
         return MockUtils.successDataJson(items)
     }
 
     fun mockExpressMyPosts(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockExpressPosts
             .filter { it.username == MockUtils.MOCK_CURRENT_USERNAME }
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toExpressPayload(locale) }
         return MockUtils.successDataJson(items)
     }
