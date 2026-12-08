@@ -1,10 +1,8 @@
 package cn.gdeiassistant.data
 
 import cn.gdeiassistant.network.SocialRealtimeManager
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -28,11 +26,7 @@ class SocialSessionCoordinatorTest {
 
     @After fun tearDown() {
         // The init block starts a collector on a private scope; cancel it so it does not outlive the test.
-        coordinator?.let {
-            val field = SocialSessionCoordinator::class.java.getDeclaredField("scope")
-            field.isAccessible = true
-            (field.get(it) as CoroutineScope).cancel()
-        }
+        coordinator?.close()
         Dispatchers.resetMain()
     }
 
