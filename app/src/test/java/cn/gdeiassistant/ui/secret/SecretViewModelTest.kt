@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.secret
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import cn.gdeiassistant.data.SecretRepository
@@ -43,6 +44,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class SecretViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
 
     @Before
@@ -54,6 +57,7 @@ class SecretViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -138,7 +142,7 @@ class SecretViewModelTest {
                 }
             }
         )
-        val profileVm = SecretProfileViewModel(SecretRepository(api), createMapper())
+        val profileVm = viewModels.track(SecretProfileViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == SecretRepository.PAGE_SIZE } }
         }
@@ -187,7 +191,7 @@ class SecretViewModelTest {
                 }
             }
         )
-        val viewModel = SecretViewModel(SecretRepository(api), createMapper())
+        val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) { withTimeout(5_000) { staleOkStarted.await() } }
 
         viewModel.refresh()
@@ -231,12 +235,12 @@ class SecretViewModelTest {
                 JsonResult(success = true, code = 200)
             }
         )
-        val viewModel = SecretDetailViewModel(
+        val viewModel = viewModels.track(SecretDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.SECRET_POST_ID to "1")),
             context = context,
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
         }
@@ -272,7 +276,7 @@ class SecretViewModelTest {
     fun publishTextSecretCallsRepositoryWithThemeAndTimer() = runTest {
         val repository: SecretRepository = mock()
         whenever(repository.publish(any())).thenReturn(Result.success(Unit))
-        val viewModel = SecretPublishViewModel(context, repository)
+        val viewModel = viewModels.track(SecretPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<SecretPublishEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
@@ -318,7 +322,7 @@ class SecretViewModelTest {
                 }
             }
         )
-        val viewModel = SecretViewModel(SecretRepository(api), createMapper())
+        val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == SecretRepository.PAGE_SIZE } }
         }
@@ -351,7 +355,7 @@ class SecretViewModelTest {
                 DataJsonResult(success = true, code = 200, data = if (start == 0) hiddenPage else visiblePage)
             }
         )
-        val viewModel = SecretViewModel(SecretRepository(api), createMapper())
+        val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -372,7 +376,7 @@ class SecretViewModelTest {
                 )
             }
         )
-        val viewModel = SecretViewModel(SecretRepository(api), createMapper())
+        val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -397,7 +401,7 @@ class SecretViewModelTest {
                 DataJsonResult(success = true, code = 200, data = if (start == 0) hiddenPage else listOf(secretDto(100)))
             }
         )
-        val profileVm = SecretProfileViewModel(SecretRepository(api), createMapper())
+        val profileVm = viewModels.track(SecretProfileViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { profileVm.state.first { !it.isLoading } }
         }
@@ -422,12 +426,12 @@ class SecretViewModelTest {
                 }
             }
         )
-        val viewModel = SecretDetailViewModel(
+        val viewModel = viewModels.track(SecretDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.SECRET_POST_ID to "1")),
             context = context,
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
         }
@@ -449,12 +453,12 @@ class SecretViewModelTest {
             onGetDetail = { DataJsonResult(success = true, code = 200, data = secretDto(1)) },
             onGetComments = { DataJsonResult(success = false, code = 500, message = "评论加载失败") }
         )
-        val viewModel = SecretDetailViewModel(
+        val viewModel = viewModels.track(SecretDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.SECRET_POST_ID to "1")),
             context = context,
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
         }
@@ -463,12 +467,12 @@ class SecretViewModelTest {
         assertTrue(viewModel.state.value.detail?.comments.orEmpty().isEmpty())
     }
 
-    private fun detailViewModel(api: SecretApi) = SecretDetailViewModel(
+    private fun detailViewModel(api: SecretApi) = viewModels.track(SecretDetailViewModel(
         savedStateHandle = SavedStateHandle(mapOf(Routes.SECRET_POST_ID to "1")),
         context = context,
         secretRepository = SecretRepository(api),
         displayMapper = createMapper()
-    )
+    ))
 
     @Test
     fun postWithInvalidIdFailsThePageInsteadOfEscapingTheLoadingCoroutine() = runTest {
@@ -479,7 +483,7 @@ class SecretViewModelTest {
         )
         val result = SecretRepository(api).getPostsPage()
         assertTrue(result.isFailure)
-        val viewModel = SecretViewModel(SecretRepository(api), createMapper())
+        val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }

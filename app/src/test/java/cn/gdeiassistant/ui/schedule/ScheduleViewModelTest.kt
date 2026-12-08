@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.schedule
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.ScheduleQueryResult
@@ -30,6 +31,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduleViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: ScheduleRepository
     private lateinit var settings: SettingsRepository
@@ -47,6 +50,7 @@ class ScheduleViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -55,7 +59,7 @@ class ScheduleViewModelTest {
         whenever(repository.loadSchedule(null)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 12)))
         whenever(repository.loadSchedule(3)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 3)))
 
-        val viewModel = ScheduleViewModel(repository, settings, mock())
+        val viewModel = viewModels.track(ScheduleViewModel(repository, settings, mock()))
         advanceUntilIdle()
         assertEquals(12, viewModel.state.value.selectedWeek)
         assertEquals(12, viewModel.state.value.currentWeek)
@@ -74,7 +78,7 @@ class ScheduleViewModelTest {
     @Test
     fun refreshAfterAFailureAsksTheServerForTheCurrentWeekAgain() = runTest(testDispatcher) {
         whenever(repository.loadSchedule(null)).thenReturn(Result.failure(IllegalStateException("synthetic outage")))
-        val viewModel = ScheduleViewModel(repository, settings, mock())
+        val viewModel = viewModels.track(ScheduleViewModel(repository, settings, mock()))
         advanceUntilIdle()
         assertEquals("synthetic outage", viewModel.state.value.error)
         assertNull(viewModel.state.value.currentWeek)
@@ -103,7 +107,7 @@ class ScheduleViewModelTest {
         whenever(repository.loadSchedule(null)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 4)))
         whenever(repository.loadSectionTimes()).thenReturn(Result.success(seedTimes))
 
-        val viewModel = ScheduleViewModel(repository, settings, mock())
+        val viewModel = viewModels.track(ScheduleViewModel(repository, settings, mock()))
         advanceUntilIdle()
         assertEquals(seedTimes, viewModel.state.value.sectionTimes)
         assertEquals(4, viewModel.state.value.selectedWeek)
@@ -125,7 +129,7 @@ class ScheduleViewModelTest {
         whenever(repository.loadSchedule(null)).thenReturn(Result.success(ScheduleQueryResult(emptyList(), 4)))
         whenever(repository.loadSectionTimes()).thenReturn(Result.failure(IllegalStateException("offline")))
 
-        val viewModel = ScheduleViewModel(repository, settings, mock())
+        val viewModel = viewModels.track(ScheduleViewModel(repository, settings, mock()))
         advanceUntilIdle()
         assertNull(viewModel.state.value.sectionTimes)
 
