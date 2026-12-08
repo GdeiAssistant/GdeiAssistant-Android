@@ -158,18 +158,18 @@ Retrofit + OkHttp 负责 API Service 注入、Bearer Token 注入、Cookie 持�
 
 ## 界面预览
 
-以下为 Android 端基于《岭南书院人文风》（Lingnan Editorial）设计系统的 6 张统一尺寸移动端矢量界面预览，覆盖今日总览、课表、社区互动、消息中心与界面外观（含浅色「岭南晨纸」、深色「珠江夜读」与四套校园主题色）：
+Android 端在演示数据模式下的实际界面截图，由 CI 的模拟器界面测试生成（v4 岭南设计系统）：首页镂空日期与今日课程、课表、消息和个人中心，含浅色与深色；消息、个人中心为大字号。
 
 <p align="center">
-  <img src="assets/screenshots/android-home-light.svg" alt="Android 今日总览浅色（榕荫翠）" width="260" />
-  <img src="assets/screenshots/android-home-dark.svg" alt="Android 今日总览深色（榕荫翠）" width="260" />
-  <img src="assets/screenshots/android-schedule-light.svg" alt="Android 我的课表浅色（木棉丹）" width="260" />
+  <img src="assets/screenshots/android-home-light.png" alt="Android 首页浅色" width="260" />
+  <img src="assets/screenshots/android-home-dark.png" alt="Android 首页深色" width="260" />
+  <img src="assets/screenshots/android-schedule-light.png" alt="Android 课表" width="260" />
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/android-discovery-dark.svg" alt="Android 校园社区深色（紫荆紫）" width="260" />
-  <img src="assets/screenshots/android-messages-light.svg" alt="Android 消息中心浅色（海珠蓝）" width="260" />
-  <img src="assets/screenshots/android-appearance-dark.svg" alt="Android 界面和外观深色（木棉丹）" width="260" />
+  <img src="assets/screenshots/android-messages-light.png" alt="Android 消息浅色（大字号）" width="260" />
+  <img src="assets/screenshots/android-profile-light.png" alt="Android 个人中心（大字号）" width="260" />
+  <img src="assets/screenshots/android-messages-dark.png" alt="Android 消息深色（大字号）" width="260" />
 </p>
 
 ## 参与贡献
