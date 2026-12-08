@@ -21,6 +21,7 @@ import cn.gdeiassistant.network.api.MarketplacePersonalSummaryDto
 import cn.gdeiassistant.network.api.ProfileApi
 import cn.gdeiassistant.ui.components.mergeSelectedPhotos
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -342,7 +343,8 @@ class MarketplaceViewModelTest {
         searchAGate.complete(
             DataJsonResult(success = true, code = 200, data = listOf(sellingItem(3, "旧台灯")))
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(150) }
+        // Wait for the stale search to finish instead of a fixed delay, so nothing runs after resetMain().
+        viewModel.awaitViewModelIdle()
 
         val state = viewModel.state.value
         assertEquals("球拍", state.query)
