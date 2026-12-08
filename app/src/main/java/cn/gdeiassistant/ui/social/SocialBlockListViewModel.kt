@@ -38,6 +38,8 @@ class SocialBlockListViewModel @Inject constructor(
     private val _events = MutableSharedFlow<SocialUiEvent>()
     val events: SharedFlow<SocialUiEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
@@ -52,7 +54,13 @@ class SocialBlockListViewModel @Inject constructor(
     fun unblock(userId: String) {
         viewModelScope.launch {
             socialRepository.unblock(userId)
-                .onSuccess { refresh() }
+                .onSuccess {
+                    requestGeneration += 1
+                    _state.update { state ->
+                        state.copy(items = state.items.filterNot { it.id == userId })
+                    }
+                    refresh()
+                }
                 .onFailure { error ->
                     _events.emit(
                         SocialUiEvent.ShowMessage(
@@ -64,24 +72,32 @@ class SocialBlockListViewModel @Inject constructor(
     }
 
     private fun load(reset: Boolean) {
+        val generation = ++requestGeneration
+        val cursor = if (reset) null else _state.value.nextCursor
         viewModelScope.launch {
             _state.update {
-                it.copy(isLoading = true, error = null, items = if (reset) emptyList() else it.items)
+                it.copy(isLoading = true, error = null)
             }
-            socialRepository.getBlocks(cursor = if (reset) null else _state.value.nextCursor)
+            socialRepository.getBlocks(cursor = cursor)
                 .onSuccess { page ->
+                    if (generation != requestGeneration) return@onSuccess
                     _state.update {
                         it.copy(
                             isLoading = false,
                             items = if (reset) page.items else it.items + page.items,
                             nextCursor = page.nextCursor,
-                            hasMore = page.hasMore
+                            hasMore = page.hasMore,
+                            error = null
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update {
-                        it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                        it.copy(
+                            isLoading = false,
+                            error = error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+                        )
                     }
                 }
         }

@@ -60,31 +60,36 @@ class BindPhoneViewModel @Inject constructor(
     private val _events = MutableSharedFlow<BindPhoneEvent>()
     val events: SharedFlow<BindPhoneEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val bundledAttributions = PhoneAttributionCatalog.load(context)
             val attributionsResult = profileRepository.getPhoneAttributions()
             val statusResult = profileRepository.getPhoneStatus()
+            if (generation != requestGeneration) return@launch
             val attributions = displayMapper.applyPhoneAttributionDefaults(
                 PhoneAttributionCatalog.mergeAndSort(
                     primary = bundledAttributions,
                     overlay = attributionsResult.getOrDefault(emptyList())
                 )
             )
-            val rawStatus = statusResult.getOrDefault(ContactBindingStatus())
-            val status = displayMapper.applyBindingNote(rawStatus, ProfileDisplayMapper.BindingType.PHONE)
+            val loadedStatus = statusResult.getOrNull()?.let {
+                displayMapper.applyBindingNote(it, ProfileDisplayMapper.BindingType.PHONE)
+            }
             val selectedCode = statusResult.getOrNull()?.countryCode
                 ?: attributions.firstOrNull { it.code == 86 }?.code
                 ?: attributions.firstOrNull()?.code
                 ?: 86
-            _state.update {
-                it.copy(
-                    status = status,
+            _state.update { current ->
+                current.copy(
+                    status = loadedStatus ?: current.status,
                     attributions = attributions,
                     selectedAttributionCode = selectedCode,
                     isLoading = false,
@@ -140,6 +145,7 @@ class BindPhoneViewModel @Inject constructor(
                 phone = normalizedPhone,
                 randomCode = normalizedCode
             ).onSuccess { status ->
+                requestGeneration += 1
                 _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isSubmitting = false, error = null) }
                 _events.emit(BindPhoneEvent.ShowMessage(context.getString(R.string.profile_phone_bind_success)))
             }.onFailure { error ->
@@ -158,6 +164,7 @@ class BindPhoneViewModel @Inject constructor(
             _state.update { it.copy(isSubmitting = true) }
             profileRepository.unbindPhone()
                 .onSuccess { status ->
+                    requestGeneration += 1
                     _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.PHONE), isSubmitting = false, error = null) }
                     _events.emit(BindPhoneEvent.ShowMessage(context.getString(R.string.profile_phone_unbind_success)))
                 }

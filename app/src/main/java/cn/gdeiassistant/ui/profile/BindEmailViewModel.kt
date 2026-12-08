@@ -58,18 +58,23 @@ class BindEmailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<BindEmailEvent>()
     val events: SharedFlow<BindEmailEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             profileRepository.getEmailStatus()
                 .onSuccess { status ->
+                    if (generation != requestGeneration) return@onSuccess
                     _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isLoading = false, error = null) }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update { it.copy(isLoading = false, error = error.message) }
                 }
         }
@@ -114,6 +119,7 @@ class BindEmailViewModel @Inject constructor(
             _state.update { it.copy(isSubmitting = true) }
             profileRepository.bindEmail(normalizedEmail, normalizedCode)
                 .onSuccess { status ->
+                    requestGeneration += 1
                     _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isSubmitting = false, error = null) }
                     _events.emit(BindEmailEvent.ShowMessage(context.getString(R.string.profile_email_bind_success)))
                 }
@@ -133,6 +139,7 @@ class BindEmailViewModel @Inject constructor(
             _state.update { it.copy(isSubmitting = true) }
             profileRepository.unbindEmail()
                 .onSuccess { status ->
+                    requestGeneration += 1
                     _state.update { it.copy(status = displayMapper.applyBindingNote(status, ProfileDisplayMapper.BindingType.EMAIL), isSubmitting = false, error = null) }
                     _events.emit(BindEmailEvent.ShowMessage(context.getString(R.string.profile_email_unbind_success)))
                 }

@@ -4,15 +4,12 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import cn.gdeiassistant.ui.components.ListGroup
-import cn.gdeiassistant.ui.components.SectionHeader
-import cn.gdeiassistant.ui.components.StatItem
-import cn.gdeiassistant.ui.components.StatStrip
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,18 +25,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.model.AppLocaleSupport
-import cn.gdeiassistant.model.ProfileLocationCatalog
 import cn.gdeiassistant.model.ProfileFormSupport
+import cn.gdeiassistant.model.ProfileLocationCatalog
 import cn.gdeiassistant.model.ProfileLocationSelection
 import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.model.UserProfileSummary
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 @Composable
 internal fun ProfileAccountCard(
@@ -75,79 +74,104 @@ internal fun ProfileAccountCard(
     val selectCollegeFirstText = stringResource(R.string.profile_select_college_first)
 
     Column(
-        modifier = Modifier.fillMaxWidth().testTag("profile.account"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("profile.account"),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-                .testTag("profile.identity"),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        SurfaceCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp)
         ) {
-            ProfileAvatar(
-                imageModel = profile.avatar?.trim()?.takeIf(String::isNotBlank),
-                fallbackLabel = avatarFallbackLabel,
-                size = 72.dp,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenAvatarManager)
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile.identity"),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                ProfileAvatar(
+                    imageModel = profile.avatar?.trim()?.takeIf(String::isNotBlank),
+                    fallbackLabel = avatarFallbackLabel,
+                    size = 64.dp,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onOpenAvatarManager)
                 )
-                Text(
-                    text = stringResource(R.string.profile_username_label, profile.username),
-                    style = MaterialTheme.typography.labelLarge.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (!profile.ipArea.isNullOrBlank()) {
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
-                        text = stringResource(R.string.profile_ip_area_label, ProfileLocationCatalog.localizeIpArea(profile.ipArea, locale)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = displayName,
+                        style = LingnanTypography.cardTitle.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.profile_username_label, profile.username),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp).withTabularNumbers(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!profile.ipArea.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(
+                                R.string.profile_ip_area_label,
+                                ProfileLocationCatalog.localizeIpArea(profile.ipArea, locale)
+                            ),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            state.socialMe?.let { socialMe ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile.social.stats"),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    ProfileRelationStatColumn(
+                        value = socialMe.followingCount.toString(),
+                        label = stringResource(R.string.social_stat_following),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("profile.social.following"),
+                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FOLLOWING) }
+                    )
+                    ProfileRelationStatColumn(
+                        value = socialMe.followerCount.toString(),
+                        label = stringResource(R.string.social_stat_followers),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("profile.social.followers"),
+                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FOLLOWERS) }
+                    )
+                    ProfileRelationStatColumn(
+                        value = socialMe.friendCount.toString(),
+                        label = stringResource(R.string.social_stat_friends),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("profile.social.friends"),
+                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FRIENDS) }
                     )
                 }
             }
         }
 
-        state.socialMe?.let { socialMe ->
-            StatStrip(
-                modifier = Modifier.testTag("profile.social.stats"),
-                emphasizeFirst = false,
-                items = listOf(
-                    StatItem(
-                        label = stringResource(R.string.social_stat_following),
-                        value = socialMe.followingCount.toString(),
-                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FOLLOWING) },
-                        testTag = "profile.social.following"
-                    ),
-                    StatItem(
-                        label = stringResource(R.string.social_stat_followers),
-                        value = socialMe.followerCount.toString(),
-                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FOLLOWERS) },
-                        testTag = "profile.social.followers"
-                    ),
-                    StatItem(
-                        label = stringResource(R.string.social_stat_friends),
-                        value = socialMe.friendCount.toString(),
-                        onClick = { onOpenRelations(socialMe.id, SocialRelationshipKind.FRIENDS) },
-                        testTag = "profile.social.friends"
-                    )
-                )
-            )
-        }
-
-        SectionHeader(title = stringResource(R.string.profile_account_data_title))
-        ListGroup {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LingnanSectionTitle(title = stringResource(R.string.profile_account_data_title))
             ProfileSummaryContent(
                 profile = profile,
                 profileOptions = profileOptions,
@@ -179,8 +203,7 @@ internal fun ProfileAccountCard(
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
@@ -289,5 +312,37 @@ internal fun ProfileAccountCard(
             )
         }
         null -> Unit
+    }
+}
+
+@Composable
+private fun ProfileRelationStatColumn(
+    value: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            style = LingnanTypography.sectionTitle.copy(fontSize = 18.sp).withTabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

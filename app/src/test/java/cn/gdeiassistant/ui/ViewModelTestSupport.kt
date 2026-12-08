@@ -19,3 +19,32 @@ suspend fun ViewModel.awaitViewModelIdle(timeoutMs: Long = 5_000) {
         withTimeout(timeoutMs) { scopeJob.children.toList().joinAll() }
     }
 }
+
+/**
+ * Captures long-lived jobs (such as flow collectors or polling loops) already running in
+ * [viewModelScope] so tests can subsequently join only newly launched request jobs.
+ */
+fun ViewModel.snapshotViewModelJobs(): Set<Job> {
+    val scopeJob = viewModelScope.coroutineContext[Job] ?: return emptySet()
+    return scopeJob.children.toSet()
+}
+
+/**
+ * Waits for every coroutine in [viewModelScope] except the [baseline] long-lived jobs to finish.
+ */
+suspend fun ViewModel.awaitViewModelJobsExcept(baseline: Set<Job>, timeoutMs: Long = 5_000) {
+    val scopeJob = viewModelScope.coroutineContext[Job] ?: return
+    withContext(Dispatchers.Default) {
+        withTimeout(timeoutMs) {
+            scopeJob.children.filterNot { it in baseline }.toList().joinAll()
+        }
+    }
+}
+
+/**
+ * Cancels all coroutines in [viewModelScope] before [kotlinx.coroutines.test.resetMain] so
+ * long-lived flow collectors or polling loops cannot dispatch to Main after a test ends.
+ */
+fun ViewModel.cancelViewModelScope() {
+    viewModelScope.coroutineContext[Job]?.cancel()
+}

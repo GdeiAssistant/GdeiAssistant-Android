@@ -1,34 +1,41 @@
 package cn.gdeiassistant.ui.profile
 
 import android.widget.Toast
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.LingnanTypography
 import kotlinx.coroutines.flow.collectLatest
 
 internal enum class ProfileTextEditorField {
@@ -67,7 +74,11 @@ fun ProfileScreen(navController: NavHostController) {
         ProfileMenuItem(Icons.Rounded.Email, stringResource(R.string.profile_bind_email_title)) {
             navController.navigate(Routes.PROFILE_BIND_EMAIL)
         },
-        ProfileMenuItem(Icons.Rounded.VerifiedUser, stringResource(R.string.profile_delete_title)) {
+        ProfileMenuItem(
+            icon = Icons.Rounded.VerifiedUser,
+            label = stringResource(R.string.profile_delete_title),
+            destructive = true
+        ) {
             navController.navigate(Routes.PROFILE_DELETE_ACCOUNT)
         }
     )
@@ -113,24 +124,48 @@ fun ProfileScreen(navController: NavHostController) {
 
     LazyScreen(
         title = screenTitle,
-        showLoadingPlaceholder = state.isLoading && state.profile == null
-    ) {
-        if (!state.error.isNullOrBlank() && state.profile == null) {
-            item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.Person
+        titleStyle = LingnanTypography.pageTitleCompact,
+        showLoadingPlaceholder = state.isLoading && state.profile == null,
+        actions = {
+            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.schedule_refresh),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-        }
-
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
         when (val profile = state.profile) {
-            null -> item {
-                ProfileEmptyCard()
+            null -> {
+                if (!state.error.isNullOrBlank()) {
+                    item {
+                        TradeErrorState(
+                            message = state.error,
+                            retryLabel = stringResource(R.string.grade_retry),
+                            onRetry = viewModel::refresh,
+                            icon = Icons.Rounded.Person
+                        )
+                    }
+                } else if (!state.isLoading) {
+                    item {
+                        ProfileEmptyCard()
+                    }
+                }
             }
 
             else -> {
+                if (!state.error.isNullOrBlank()) {
+                    item {
+                        TradeRetryBanner(
+                            message = state.error,
+                            retryLabel = stringResource(R.string.grade_retry),
+                            onRetry = viewModel::refresh
+                        )
+                    }
+                }
                 item {
                     ProfileAccountCard(
                         profile = profile,
@@ -182,44 +217,9 @@ fun ProfileScreen(navController: NavHostController) {
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 internal data class ProfileMenuItem(
     val icon: ImageVector,
     val label: String,
+    val destructive: Boolean = false,
     val onClick: () -> Unit
 )

@@ -3,33 +3,50 @@ package cn.gdeiassistant.ui.about
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.*
-import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.components.GhostButton
+import cn.gdeiassistant.ui.components.HairlineListRow
+import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.LingnanInfoRow
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.theme.LingnanTypography
 import kotlinx.coroutines.flow.collectLatest
-import androidx.core.net.toUri
 
 @Composable
 fun AboutScreen(navController: NavHostController) {
@@ -75,9 +92,17 @@ private fun AboutContent(
     }
 
     LazyScreen(
-        title = stringResource(R.string.about_title),
-        onBack = onBack
+        title = "",
+        onBack = onBack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.about_subtitle),
+                title = stringResource(R.string.about_title)
+            )
+        }
         item {
             AboutOverviewCard(
                 versionName = versionName,
@@ -97,7 +122,7 @@ private fun AboutContent(
             }
         }
         item {
-            SupportCard(
+            SupportSection(
                 onOpenSite = onOpenSite,
                 onOpenFeedback = onOpenFeedback
             )
@@ -113,13 +138,11 @@ private fun AboutOverviewCard(
     onOpenSite: () -> Unit,
     onOpenFeedback: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        BadgePill(text = stringResource(R.string.app_name))
-        Spacer(modifier = Modifier.height(16.dp))
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            style = LingnanTypography.cardTitle,
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -127,31 +150,28 @@ private fun AboutOverviewCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AboutMetricCard(
-                label = stringResource(R.string.about_metric_version),
-                value = versionName,
-                modifier = Modifier.weight(1f)
-            )
-            AboutMetricCard(
-                label = stringResource(R.string.about_metric_source),
-                value = sourceText,
-                modifier = Modifier.weight(1f)
-            )
-        }
         Spacer(modifier = Modifier.height(12.dp))
-        AboutMetricCard(
+        LingnanInfoRow(
+            label = stringResource(R.string.about_metric_version),
+            value = versionName
+        )
+        LingnanInfoRow(
+            label = stringResource(R.string.about_metric_source),
+            value = sourceText
+        )
+        LingnanInfoRow(
             label = stringResource(R.string.about_metric_build),
             value = versionCode.toString(),
-            modifier = Modifier.fillMaxWidth()
+            showBottomDivider = false
         )
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GhostButton(
                 text = stringResource(R.string.about_open_official_site),
                 onClick = onOpenSite,
                 icon = Icons.Rounded.OpenInBrowser,
+                borderColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
             TintButton(
@@ -170,53 +190,42 @@ private fun DeveloperSettingsCard(
     sourceText: String,
     onMockModeChange: (Boolean) -> Unit
 ) {
-    SectionCard(
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.about_developer_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            BadgePill(
-                text = sourceText,
-                tint = if (isMockModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
-            )
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.card,
-            color = MaterialTheme.colorScheme.surfaceVariant
-        ) {
+        LingnanSectionTitle(
+            title = stringResource(R.string.about_developer_title),
+            trailing = {
+                LingnanStatusTag(
+                    text = sourceText,
+                    tone = if (isMockModeEnabled) LingnanTagTone.KAPOK else LingnanTagTone.PRIMARY
+                )
+            }
+        )
+        SurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.about_mock_mode_title),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = stringResource(R.string.about_mock_mode_desc),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Switch(
                     checked = isMockModeEnabled,
                     onCheckedChange = onMockModeChange,
@@ -227,111 +236,52 @@ private fun DeveloperSettingsCard(
                     )
                 )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.about_mock_mode_restart_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.about_mock_mode_restart_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
 @Composable
-private fun SupportCard(
+private fun SupportSection(
     onOpenSite: () -> Unit,
     onOpenFeedback: () -> Unit
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.about_backend_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        SupportRow(
-            icon = Icons.Rounded.OpenInBrowser,
-            label = stringResource(R.string.about_open_official_site),
-            value = stringResource(R.string.about_official_site_url),
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        LingnanSectionTitle(title = stringResource(R.string.about_backend_title))
+        HairlineListRow(
+            title = stringResource(R.string.about_open_official_site).trimEnd('：'),
+            subtitle = stringResource(R.string.about_official_site_url),
+            leading = {
+                Icon(
+                    imageVector = Icons.Rounded.OpenInBrowser,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
             onClick = onOpenSite
         )
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 52.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-        SupportRow(
-            icon = Icons.AutoMirrored.Rounded.Send,
-            label = stringResource(R.string.about_feedback),
-            value = stringResource(R.string.about_support_email),
+        HairlineListRow(
+            title = stringResource(R.string.about_feedback).trimEnd('：'),
+            subtitle = stringResource(R.string.about_support_email),
+            leading = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
             onClick = onOpenFeedback
         )
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 52.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-    }
-}
-
-@Composable
-private fun AboutMetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    cn.gdeiassistant.ui.components.MetricFigure(label = label, value = value, modifier = modifier)
-}
-
-@Composable
-private fun SupportRow(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    onClick: (() -> Unit)?
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), AppShapes.small),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label.trimEnd('：'),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (onClick != null) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                modifier = Modifier.size(20.dp)
-            )
-        }
     }
 }
 

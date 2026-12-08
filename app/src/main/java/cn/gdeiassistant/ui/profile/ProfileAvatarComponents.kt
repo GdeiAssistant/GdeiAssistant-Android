@@ -1,7 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -13,9 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 
@@ -31,24 +32,19 @@ internal fun ProfileAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-                shape = CircleShape
-            ),
+            .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center
     ) {
         if (imageModel == null) {
-            ProfileAvatarFallback(label = resolvedLabel)
+            ProfileAvatarFallback(label = resolvedLabel, size = size)
         } else {
             SubcomposeAsyncImage(
                 model = imageModel,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                loading = { ProfileAvatarFallback(label = resolvedLabel) },
-                error = { ProfileAvatarFallback(label = resolvedLabel) },
+                loading = { ProfileAvatarFallback(label = resolvedLabel, size = size) },
+                error = { ProfileAvatarFallback(label = resolvedLabel, size = size) },
                 success = { SubcomposeAsyncImageContent() }
             )
         }
@@ -56,11 +52,20 @@ internal fun ProfileAvatar(
 }
 
 @Composable
-private fun ProfileAvatarFallback(label: String) {
+private fun ProfileAvatarFallback(label: String, size: Dp) {
+    val fontSize = when {
+        size <= 36.dp -> 14.sp
+        size <= 48.dp -> 18.sp
+        size <= 72.dp -> 24.sp
+        else -> 34.sp
+    }
     Text(
         text = label,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.headlineMedium.copy(
+            fontFamily = FontFamily.Serif,
+            fontSize = fontSize,
+            fontWeight = FontWeight.SemiBold
+        ),
         color = MaterialTheme.colorScheme.onPrimaryContainer
     )
 }

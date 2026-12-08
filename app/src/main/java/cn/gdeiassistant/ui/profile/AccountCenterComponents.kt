@@ -41,9 +41,15 @@ import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.PhoneAttribution
 import cn.gdeiassistant.network.NetworkEnvironment
-import cn.gdeiassistant.ui.components.BadgePill
-import cn.gdeiassistant.ui.components.SelectionPill
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanIconBadge
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import androidx.core.net.toUri
 
 @Composable
@@ -55,35 +61,32 @@ internal fun AccountIntroCard(
     tint: androidx.compose.ui.graphics.Color,
     body: String? = null
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         if (badge != null) {
-            BadgePill(text = badge, tint = tint)
-            Spacer(modifier = Modifier.height(16.dp))
+            LingnanStatusTag(text = badge, tone = LingnanTagTone.PRIMARY)
+            Spacer(modifier = Modifier.height(12.dp))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Surface(
-                color = tint.copy(alpha = 0.12f),
-                shape = AppShapes.card
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.padding(AppSpacing.md)
-                )
-            }
+            LingnanIconBadge(
+                icon = icon,
+                contentDescription = null,
+                size = 38.dp,
+                iconSize = 19.dp,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = LingnanTypography.sectionTitle,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = subtitle,
@@ -155,36 +158,32 @@ internal fun BindingStatusCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: androidx.compose.ui.graphics.Color
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        BadgePill(text = title, tint = tint)
-        Spacer(modifier = Modifier.height(16.dp))
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        LingnanStatusTag(text = title, tone = LingnanTagTone.PRIMARY)
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                color = tint.copy(alpha = 0.12f),
-                shape = AppShapes.card
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.padding(AppSpacing.md)
-                )
-            }
+            LingnanIconBadge(
+                icon = icon,
+                contentDescription = null,
+                size = 38.dp,
+                iconSize = 19.dp,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = LingnanTypography.cardTitle.withTabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = note,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -231,7 +230,8 @@ internal fun BindPhoneAreaCodeSheet(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.input,
+                shape = LingnanFieldShape,
+                colors = lingnanTextFieldColors(),
                 label = { Text(text = stringResource(R.string.profile_phone_area_search_label)) },
                 singleLine = true
             )
@@ -299,10 +299,10 @@ internal fun SettingEnvironmentRow(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             NetworkEnvironment.entries.forEach { environment ->
-                SelectionPill(
+                LingnanPillChip(
                     text = environment.storageValue.uppercase(),
                     selected = environment == selectedEnvironment,
                     onClick = {

@@ -4,15 +4,12 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,25 +18,27 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +48,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,10 +55,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -68,26 +66,22 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.ChatMessage
 import cn.gdeiassistant.model.ChatMessageType
 import cn.gdeiassistant.model.ChatSendStatus
-import cn.gdeiassistant.model.DmPolicy
-import cn.gdeiassistant.model.SocialRelationship
-import cn.gdeiassistant.model.SocialRelationshipKind
-import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.BadgePill
-import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.StatusBanner
-import cn.gdeiassistant.ui.components.TintButton
-import cn.gdeiassistant.ui.components.TwoPaneScreen
-import cn.gdeiassistant.ui.navigation.Routes
-import cn.gdeiassistant.ui.util.GdeiWindowWidthClass
-import cn.gdeiassistant.ui.util.rememberGdeiWindowWidthClass
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.theme.extendedColors
+import cn.gdeiassistant.ui.theme.withTabularNumbers
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import kotlinx.coroutines.flow.collectLatest
 import java.io.File
+
+private val IncomingBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)
+private val OutgoingBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -227,13 +221,18 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
-                title = conversation?.peer?.nickname ?: stringResource(R.string.social_chat_title),
+                title = "",
                 onBackClick = onBack,
                 actions = {
-                    IconButton(onClick = viewModel::refreshAll, enabled = !state.isLoading, modifier = Modifier.testTag("social.chat.refresh")) {
+                    IconButton(
+                        onClick = viewModel::refreshAll,
+                        enabled = !state.isLoading,
+                        modifier = Modifier.testTag("social.chat.refresh")
+                    ) {
                         Icon(
-                            Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.schedule_refresh)
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.schedule_refresh),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -249,44 +248,56 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                 .navigationBarsPadding()
         ) {
             if (conversation != null) {
-                SectionCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SocialUserAvatar(user = conversation.peer, size = 40.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(conversation.peer.nickname, fontWeight = FontWeight.SemiBold)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SocialUserAvatar(user = conversation.peer, size = 34.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = conversation.peer.nickname,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             if (conversation.updatedAt.isNotBlank()) {
                                 Text(
                                     text = formatSocialTime(conversation.updatedAt),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
                 }
-            }
-            if (!state.error.isNullOrBlank()) {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.Chat,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
+            } else {
+                Text(
+                    text = stringResource(R.string.social_chat_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                 )
-                TextButton(
-                    onClick = viewModel::refreshAll,
-                    enabled = !state.isLoading,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                ) {
-                    Text(stringResource(R.string.grade_retry))
-                }
             }
+
+            if (!state.error.isNullOrBlank() && state.messages.isNotEmpty()) {
+                TradeRetryBanner(
+                    message = state.error,
+                    retryLabel = stringResource(R.string.grade_retry),
+                    onRetry = viewModel::refreshAll,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+
             if (conversation != null && !conversation.canSend) {
                 StatusBanner(
                     title = stringResource(R.string.social_cannot_send_title),
@@ -295,19 +306,17 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                     icon = Icons.Rounded.Chat,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
                 )
             }
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    horizontal = 24.dp,
-                    vertical = 12.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (state.hasOlder) {
                     item(key = "load-older") {
@@ -325,11 +334,21 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(120.dp),
+                                .height(160.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator()
                         }
+                    }
+                }
+                if (!state.error.isNullOrBlank() && state.messages.isEmpty()) {
+                    item(key = "error") {
+                        TradeErrorState(
+                            message = state.error,
+                            retryLabel = stringResource(R.string.grade_retry),
+                            onRetry = viewModel::refreshAll,
+                            icon = Icons.Rounded.Chat
+                        )
                     }
                 }
                 items(
@@ -337,59 +356,98 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                     key = { it.id.ifBlank { it.clientMessageId } }
                 ) { message ->
                     val mine = message.senderId.isNotBlank() && message.senderId == state.selfId
-                    SectionCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = if (mine) 48.dp else 0.dp,
-                                end = if (mine) 0.dp else 48.dp
-                            )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = if (mine) Alignment.End else Alignment.Start
                     ) {
-                        if (message.type == ChatMessageType.IMAGE) {
-                            SocialChatImageBubble(
-                                message = message,
-                                onClick = { viewerMessage = message },
-                                modifier = Modifier.testTag("social.image.${message.id}")
-                            )
-                        } else {
-                            Text(message.content)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            modifier = Modifier.testTag("social.message.status.${message.clientMessageId}"),
-                            text = when (message.sendStatus) {
-                                ChatSendStatus.PENDING -> stringResource(R.string.social_message_pending)
-                                ChatSendStatus.FAILED -> stringResource(R.string.social_message_failed)
-                                ChatSendStatus.SENT -> formatSocialTime(message.createdAt).ifBlank {
-                                    stringResource(R.string.social_message_sent)
-                                }
+                        Surface(
+                            modifier = Modifier.widthIn(max = 280.dp),
+                            shape = if (mine) OutgoingBubbleShape else IncomingBubbleShape,
+                            color = if (mine) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surface
                             },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (message.sendStatus == ChatSendStatus.FAILED) {
-                            TextButton(onClick = { viewModel.retry(message) }, modifier = Modifier.testTag("social.message.retry.${message.clientMessageId}")) {
-                                Text(stringResource(R.string.social_retry_send))
+                            contentColor = if (mine) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(
+                                    horizontal = if (message.type == ChatMessageType.IMAGE) 6.dp else 13.dp,
+                                    vertical = if (message.type == ChatMessageType.IMAGE) 6.dp else 9.dp
+                                )
+                            ) {
+                                if (message.type == ChatMessageType.IMAGE) {
+                                    SocialChatImageBubble(
+                                        message = message,
+                                        onClick = { viewerMessage = message },
+                                        modifier = Modifier.testTag("social.image.${message.id}")
+                                    )
+                                } else {
+                                    Text(
+                                        text = message.content,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 15.sp,
+                                            lineHeight = 22.sp
+                                        ),
+                                        color = if (mine) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                modifier = Modifier.testTag("social.message.status.${message.clientMessageId}"),
+                                text = when (message.sendStatus) {
+                                    ChatSendStatus.PENDING -> stringResource(R.string.social_message_pending)
+                                    ChatSendStatus.FAILED -> stringResource(R.string.social_message_failed)
+                                    ChatSendStatus.SENT -> formatSocialTime(message.createdAt).ifBlank {
+                                        stringResource(R.string.social_message_sent)
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
+                                color = if (message.sendStatus == ChatSendStatus.FAILED) {
+                                    MaterialTheme.extendedColors.warmAccent
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            if (message.sendStatus == ChatSendStatus.FAILED) {
+                                TextButton(
+                                    onClick = { viewModel.retry(message) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("social.message.retry.${message.clientMessageId}")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.social_retry_send),
+                                        color = MaterialTheme.extendedColors.warmAccent
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-            SectionCard(
+
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                OutlinedTextField(
-                    value = state.draft,
-                    onValueChange = viewModel::updateDraft,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = canCompose || (!state.isLoading && conversation != null),
-                    minLines = 2,
-                    maxLines = 5,
-                    label = { Text(stringResource(R.string.social_compose_hint)) }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -405,20 +463,60 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                         enabled = canPickImage
                     ) {
                         Icon(
-                            Icons.Rounded.Image,
-                            contentDescription = stringResource(R.string.social_pick_image)
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = stringResource(R.string.social_pick_image),
+                            tint = if (canPickImage) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            }
                         )
                     }
-                    TintButton(
-                        text = stringResource(R.string.social_send_action),
+                    OutlinedTextField(
+                        value = state.draft,
+                        onValueChange = viewModel::updateDraft,
+                        modifier = Modifier.weight(1f),
+                        enabled = canCompose || (!state.isLoading && conversation != null),
+                        minLines = 1,
+                        maxLines = 4,
+                        shape = LingnanFieldShape,
+                        colors = lingnanTextFieldColors(),
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.social_compose_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
+                    Surface(
                         onClick = viewModel::send,
                         enabled = canCompose,
-                        modifier = Modifier.weight(1f)
-                    )
+                        shape = CircleShape,
+                        color = if (canCompose) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        contentColor = if (canCompose) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = stringResource(R.string.social_send_action),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 }
                 if (state.isPreparingImage) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
             }
         }

@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cn.gdeiassistant.BuildConfig
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.MessagesRepository
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
@@ -60,6 +61,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var socialSessionCoordinator: SocialSessionCoordinator
+
+    @Inject
+    lateinit var messagesRepository: MessagesRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -152,6 +156,11 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = 1.0f)
             val locale by settingsRepository.locale
                 .collectAsStateWithLifecycle(initialValue = initialContentLocale)
+            val dmUnreadCount by socialSessionCoordinator.unreadTotal
+                .collectAsStateWithLifecycle(initialValue = 0)
+            val interactionUnreadState by messagesRepository.unreadState.collectAsStateWithLifecycle()
+            val interactionUnreadCount = interactionUnreadState.count
+            val totalUnreadCount = (dmUnreadCount + interactionUnreadCount).coerceAtLeast(0)
             val baseDensity = LocalDensity.current
             val baseConfiguration = LocalConfiguration.current
             val localizedContext = remember(locale, baseConfiguration) {
@@ -172,7 +181,8 @@ class MainActivity : ComponentActivity() {
                 GdeiAssistantTheme(themeMode = themeMode) {
                     GdeiAssistantApp(
                         initialRoute = uiTestInitialRoute.ifBlank { null },
-                        hasActiveSession = hasActiveSession
+                        hasActiveSession = hasActiveSession,
+                        messagesUnreadCount = totalUnreadCount
                     )
                 }
             }

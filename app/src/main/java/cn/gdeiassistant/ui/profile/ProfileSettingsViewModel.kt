@@ -1,23 +1,13 @@
 package cn.gdeiassistant.ui.profile
 
 import android.content.Context
-import cn.gdeiassistant.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cn.gdeiassistant.BuildConfig
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.CampusCredentialRepository
-import cn.gdeiassistant.data.ProfileRepository
-import cn.gdeiassistant.data.SessionManager
-import cn.gdeiassistant.data.mapper.PhoneAttributionCatalog
-import cn.gdeiassistant.data.mapper.ProfileDisplayMapper
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.CampusCredentialStatus
-import cn.gdeiassistant.model.ContactBindingStatus
-import cn.gdeiassistant.model.FeedbackSubmission
-import cn.gdeiassistant.model.LoginRecordItem
-import cn.gdeiassistant.model.PhoneAttribution
-import cn.gdeiassistant.model.PrivacySettings
-import cn.gdeiassistant.model.UserDataExportState
 import cn.gdeiassistant.network.NetworkEnvironment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -72,6 +62,9 @@ class ProfileSettingsViewModel @Inject constructor(
     val events: SharedFlow<ProfileSettingsEvent> = _events.asSharedFlow()
     private var campusCredentialRefreshJob: Job? = null
     private var campusCredentialRefreshSequence = 0
+
+    // After quick auth is switched off, enabling it again needs a fresh consent, even when the
+    // server still reports the old consent as active. Cleared once the server reports quick auth on.
 
     init {
         viewModelScope.launch {
@@ -186,9 +179,10 @@ class ProfileSettingsViewModel @Inject constructor(
             campusCredentialRepository.getCampusCredentialStatus()
                 .onSuccess { status ->
                     if (refreshSequence != campusCredentialRefreshSequence) return@launch
+                    val normalized = normalizeLoadedStatus(status)
                     _state.update {
                         it.copy(
-                            campusCredentialStatus = status,
+                            campusCredentialStatus = normalized,
                             isCampusCredentialLoading = false,
                             isBackendTargetChanging = false,
                             campusCredentialError = null
@@ -201,7 +195,8 @@ class ProfileSettingsViewModel @Inject constructor(
                         it.copy(
                             isCampusCredentialLoading = false,
                             isBackendTargetChanging = false,
-                            campusCredentialError = error.message
+                            campusCredentialError = error.message?.takeIf(String::isNotBlank)
+                                ?: context.getString(R.string.load_failed)
                         )
                     }
                 }
@@ -211,6 +206,7 @@ class ProfileSettingsViewModel @Inject constructor(
     fun revokeCampusCredentialConsent() {
         performCampusCredentialAction(
             action = { campusCredentialRepository.revokeCampusCredentialConsent() },
+            normalize = ::normalizeRevokedStatus,
             successMessage = context.getString(R.string.profile_settings_campus_credentials_revoke_success)
         )
     }
@@ -218,13 +214,28 @@ class ProfileSettingsViewModel @Inject constructor(
     fun deleteCampusCredential() {
         performCampusCredentialAction(
             action = { campusCredentialRepository.deleteCampusCredential() },
+            normalize = ::normalizeRevokedStatus,
             successMessage = context.getString(R.string.profile_settings_campus_credentials_delete_success)
         )
     }
 
     fun setQuickAuthEnabled(enabled: Boolean) {
+        val currentStatus = _state.value.campusCredentialStatus
+        if (enabled && (!currentStatus.hasActiveConsent || !currentStatus.hasSavedCredential)) {
+            viewModelScope.launch {
+                _events.emit(
+                    ProfileSettingsEvent.ShowMessage(
+                        context.getString(R.string.profile_settings_campus_credentials_quick_auth_disabled_subtitle)
+                    )
+                )
+            }
+            return
+        }
         performCampusCredentialAction(
             action = { campusCredentialRepository.setQuickAuthEnabled(enabled) },
+            // Turning quick auth off keeps the consent and saved credential the server reports;
+            // only a revoke or delete clears them. Enabling is gated above on both.
+            normalize = ::normalizeLoadedStatus,
             successMessage = context.getString(
                 if (enabled) {
                     R.string.profile_settings_campus_credentials_quick_auth_enabled_success
@@ -235,11 +246,35 @@ class ProfileSettingsViewModel @Inject constructor(
         )
     }
 
+    private fun normalizeLoadedStatus(status: CampusCredentialStatus): CampusCredentialStatus {
+        return when {
+            !status.hasActiveConsent -> normalizeRevokedStatus(status)
+            !status.hasSavedCredential -> status.copy(
+                quickAuthEnabled = false,
+                maskedCampusAccount = null
+            )
+            else -> status
+        }
+    }
+
+    private fun normalizeRevokedStatus(status: CampusCredentialStatus): CampusCredentialStatus {
+        return status.copy(
+            hasActiveConsent = false,
+            hasSavedCredential = false,
+            quickAuthEnabled = false,
+            consentedAt = null,
+            maskedCampusAccount = null
+        )
+    }
+
     private fun performCampusCredentialAction(
         action: suspend () -> Result<CampusCredentialStatus>,
+        normalize: (CampusCredentialStatus) -> CampusCredentialStatus,
         successMessage: String
     ) {
         if (_state.value.isCampusCredentialActionRunning || _state.value.isBackendTargetChanging) return
+        ++campusCredentialRefreshSequence
+        campusCredentialRefreshJob?.cancel()
         _state.update {
             it.copy(
                 isCampusCredentialActionRunning = true,
@@ -249,9 +284,12 @@ class ProfileSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             action()
                 .onSuccess { status ->
+                    ++campusCredentialRefreshSequence
+                    campusCredentialRefreshJob?.cancel()
+                    val confirmedStatus = normalize(status)
                     _state.update {
                         it.copy(
-                            campusCredentialStatus = status,
+                            campusCredentialStatus = confirmedStatus,
                             isCampusCredentialLoading = false,
                             isCampusCredentialActionRunning = false,
                             campusCredentialError = null

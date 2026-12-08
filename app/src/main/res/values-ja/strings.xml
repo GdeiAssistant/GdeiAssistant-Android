@@ -1655,4 +1655,13 @@
     <string name="photograph_no_results">このカテゴリに一致する作品はありません</string>
     <string name="photograph_clear_filter">すべての作品を見る</string>
     <string name="photograph_like_count_short">%1$d いいね</string>
+
+    <!-- Mobile design v4: messages, me & settings -->
+    <string name="messages_v4_eyebrow">お知らせ · 通知 · ダイレクト</string>
+    <string name="messages_tab_all">すべて</string>
+    <string name="messages_tab_notices">お知らせ</string>
+    <string name="messages_tab_interactions">通知</string>
+    <string name="messages_tab_private">ダイレクト</string>
+    <string name="profile_settings_v4_eyebrow">外観 · プライバシー · アカウント</string>
+    <string name="appearance_v4_eyebrow">テーマ · 文字サイズ · 言語</string>
 </resources>

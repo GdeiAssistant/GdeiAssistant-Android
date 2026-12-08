@@ -39,39 +39,61 @@ class SocialDmPrivacyViewModel @Inject constructor(
     private val _events = MutableSharedFlow<SocialUiEvent>()
     val events: SharedFlow<SocialUiEvent> = _events.asSharedFlow()
 
+    private var requestGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
+        // While a save is in flight a query could read the old value; the save result decides.
+        if (_state.value.isSaving) return
+        val generation = ++requestGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             socialRepository.getPrivacy()
                 .onSuccess { privacy ->
-                    _state.update { it.copy(isLoaded = true, isLoading = false, dmPolicy = privacy.dmPolicy) }
+                    if (generation != requestGeneration) return@onSuccess
+                    _state.update { it.copy(isLoaded = true, isLoading = false, dmPolicy = privacy.dmPolicy, error = null) }
                 }
                 .onFailure { error ->
+                    if (generation != requestGeneration) return@onFailure
                     _state.update {
-                        it.copy(isLoading = false, error = error.message ?: context.getString(R.string.load_failed))
+                        it.copy(
+                            isLoading = false,
+                            error = error.message?.takeIf(String::isNotBlank) ?: context.getString(R.string.load_failed)
+                        )
                     }
                 }
         }
     }
 
     fun select(policy: DmPolicy) {
+        if (!_state.value.isLoaded) return
         _state.update { it.copy(dmPolicy = policy) }
     }
 
     fun save() {
         if (_state.value.isSaving || !_state.value.isLoaded) return
+        val saveGeneration = ++requestGeneration
+        val policyToSave = _state.value.dmPolicy
+        _state.update { it.copy(isLoading = false, isSaving = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true) }
-            socialRepository.updatePrivacy(_state.value.dmPolicy)
+            socialRepository.updatePrivacy(policyToSave)
                 .onSuccess { privacy ->
-                    _state.update { it.copy(isSaving = false, dmPolicy = privacy.dmPolicy) }
+                    if (saveGeneration != requestGeneration) {
+                        _state.update { it.copy(isSaving = false) }
+                        return@onSuccess
+                    }
+                    requestGeneration += 1
+                    _state.update { it.copy(isLoaded = true, isLoading = false, isSaving = false, dmPolicy = privacy.dmPolicy, error = null) }
                     _events.emit(SocialUiEvent.ShowMessage(context.getString(R.string.social_dm_privacy_saved)))
                 }
                 .onFailure { error ->
+                    if (saveGeneration != requestGeneration) {
+                        _state.update { it.copy(isSaving = false) }
+                        return@onFailure
+                    }
                     _state.update { it.copy(isSaving = false) }
                     _events.emit(
                         SocialUiEvent.ShowMessage(

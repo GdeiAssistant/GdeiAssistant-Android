@@ -1,30 +1,22 @@
 package cn.gdeiassistant.ui.notice
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,9 +25,14 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.StatusDot
+import cn.gdeiassistant.ui.components.StatusDotTone
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 
 @Composable
 fun NoticeListScreen(
@@ -46,107 +43,79 @@ fun NoticeListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LazyScreen(
-        title = stringResource(R.string.home_system_notice_title),
+        title = "",
         onBack = { navController.popBackStack() },
-        showLoadingPlaceholder = state.isLoading
+        showLoadingPlaceholder = state.isLoading && state.notices.isEmpty(),
+        actions = {
+            IconButton(onClick = viewModel::load, enabled = !state.isLoading) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.schedule_refresh),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.messages_system_notice_badge),
+                title = stringResource(R.string.home_system_notice_title)
+            )
+        }
         when {
-            !state.error.isNullOrBlank() -> item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error!!,
+            state.hasError && state.notices.isEmpty() -> item {
+                TradeErrorState(
+                    message = state.error,
+                    retryLabel = stringResource(R.string.grade_retry),
+                    onRetry = viewModel::load,
                     icon = Icons.Rounded.Campaign
                 )
             }
-            state.notices.isEmpty() -> item {
-                EmptyState(
-                    icon = Icons.Rounded.Campaign,
-                    category = EmptyCategory.Messages,
-                    message = stringResource(R.string.home_system_notice_title),
-                    modifier = Modifier.fillMaxWidth().height(240.dp)
-                )
+            state.notices.isEmpty() && !state.isLoading -> item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.Campaign,
+                        category = EmptyCategory.Messages,
+                        message = stringResource(R.string.messages_system_notice_empty),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
-            else -> item {
-                NoticeListCard(
-                    notices = state.notices,
-                    onOpenNotice = onOpenNotice
-                )
+            else -> {
+                if (state.hasError) {
+                    item {
+                        TradeRetryBanner(
+                            message = state.error,
+                            retryLabel = stringResource(R.string.grade_retry),
+                            onRetry = viewModel::load
+                        )
+                    }
+                }
+                item {
+                    LingnanSectionTitle(
+                        title = stringResource(R.string.messages_system_notice_title),
+                        meta = stringResource(R.string.home_notice_count, state.notices.size)
+                    )
+                }
+                itemsIndexed(state.notices, key = { _, item -> item.id }) { index, notice ->
+                    HairlineListRow(
+                        title = notice.title,
+                        subtitle = notice.publishTime,
+                        leading = {
+                            StatusDot(
+                                tone = if (index == 0) StatusDotTone.KAPOK else StatusDotTone.PRIMARY
+                            )
+                        },
+                        onClick = { onOpenNotice(notice) }
+                    )
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun NoticeListCard(
-    notices: List<AnnouncementItem>,
-    onOpenNotice: (AnnouncementItem) -> Unit
-) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.home_system_notice_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = stringResource(R.string.home_notice_count, notices.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        notices.forEachIndexed { index, notice ->
-            if (index > 0) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                )
-            }
-            NoticeRow(notice = notice, isNew = index == 0, onClick = { onOpenNotice(notice) })
-        }
-    }
-}
-
-@Composable
-private fun NoticeRow(
-    notice: AnnouncementItem,
-    isNew: Boolean = false,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(
-                    if (isNew) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                    CircleShape
-                )
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                text = notice.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isNew) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = notice.publishTime,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

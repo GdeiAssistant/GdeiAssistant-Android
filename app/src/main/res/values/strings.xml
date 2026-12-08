@@ -1654,4 +1654,13 @@
     <string name="photograph_no_results">当前分区还没有符合条件的作品</string>
     <string name="photograph_clear_filter">查看全部作品</string>
     <string name="photograph_like_count_short">%1$d 赞</string>
+
+    <!-- Mobile design v4: messages, me & settings -->
+    <string name="messages_v4_eyebrow">公告 · 互动 · 私信</string>
+    <string name="messages_tab_all">全部</string>
+    <string name="messages_tab_notices">公告</string>
+    <string name="messages_tab_interactions">互动</string>
+    <string name="messages_tab_private">私信</string>
+    <string name="profile_settings_v4_eyebrow">外观 · 隐私 · 账号安全</string>
+    <string name="appearance_v4_eyebrow">主题 · 字号 · 语言</string>
 </resources>
