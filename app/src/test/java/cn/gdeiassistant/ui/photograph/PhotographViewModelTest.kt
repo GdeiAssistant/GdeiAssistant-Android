@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.photograph
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -43,6 +44,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhotographViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
 
     @Before
@@ -54,6 +57,7 @@ class PhotographViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -161,7 +165,7 @@ class PhotographViewModelTest {
                 }
             }
         )
-        val viewModel = PhotographViewModel(createRepository(api))
+        val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
         withContext(Dispatchers.Default) { withTimeout(5_000) { campusStarted.await() } }
 
         viewModel.selectCategory(PhotographCategory.LIFE)
@@ -200,7 +204,7 @@ class PhotographViewModelTest {
                 }
             }
         )
-        val viewModel = PhotographViewModel(createRepository(api))
+        val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == PhotographRepository.PAGE_SIZE } }
         }
@@ -249,11 +253,11 @@ class PhotographViewModelTest {
                 DataJsonResult(success = true, code = 200, data = listOf(photoDto(1, PhotographCategory.CAMPUS)))
             }
         )
-        val detailVm = PhotographDetailViewModel(
+        val detailVm = viewModels.track(PhotographDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.PHOTOGRAPH_POST_ID to "8")),
             context = context,
             photographRepository = createRepository(api)
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.detail != null } }
         }
@@ -273,7 +277,7 @@ class PhotographViewModelTest {
         }
         assertNotNull(detailVm.state.value.detail)
 
-        val profileVm = PhotographProfileViewModel(createRepository(api))
+        val profileVm = viewModels.track(PhotographProfileViewModel(createRepository(api)))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == 1 } }
         }
@@ -287,7 +291,7 @@ class PhotographViewModelTest {
         whenever(mockRepo.publish(any(), any(), any(), any())).thenReturn(Result.success(Unit))
         val uriA: Uri = mock()
         val uriB: Uri = mock()
-        val publishVm = PhotographPublishViewModel(context, mockRepo)
+        val publishVm = viewModels.track(PhotographPublishViewModel(context, mockRepo))
         publishVm.addImages(listOf(SelectedLocalImage("a", uriA, "a.jpg")))
         publishVm.addImages(listOf(SelectedLocalImage("a", uriA, "a.jpg"), SelectedLocalImage("b", uriB, "b.jpg")))
         assertEquals(listOf(uriA, uriB), publishVm.state.value.images.map { it.uri })
@@ -322,7 +326,7 @@ class PhotographViewModelTest {
                 }
             }
         )
-        val viewModel = PhotographViewModel(createRepository(api))
+        val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
         }
@@ -370,7 +374,7 @@ class PhotographViewModelTest {
                 }
             }
         )
-        val viewModel = PhotographViewModel(createRepository(api))
+        val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
         viewModel.awaitViewModelIdle()
         viewModel.refresh()
         viewModel.awaitViewModelIdle()

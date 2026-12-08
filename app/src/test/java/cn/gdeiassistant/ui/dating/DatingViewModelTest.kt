@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.dating
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -50,6 +51,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatingViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
     private lateinit var sessionManager: SessionManager
 
@@ -64,6 +67,7 @@ class DatingViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -180,7 +184,7 @@ class DatingViewModelTest {
                 }
             }
         )
-        val viewModel = DatingFeedViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) { withTimeout(5_000) { girlStarted.await() } }
 
         viewModel.selectArea(DatingArea.BOY)
@@ -219,7 +223,7 @@ class DatingViewModelTest {
                 }
             }
         )
-        val viewModel = DatingFeedViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.profiles.size == DatingRepository.PAGE_SIZE } }
         }
@@ -299,12 +303,12 @@ class DatingViewModelTest {
             }
         )
 
-        val detailVm = DatingDetailViewModel(
+        val detailVm = viewModels.track(DatingDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.DATING_PROFILE_ID to "5")),
             context = context,
             datingRepository = createRepository(api),
             datingDisplayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.detail != null } }
         }
@@ -320,12 +324,12 @@ class DatingViewModelTest {
         }
         assertNotNull(detailVm.state.value.detail)
 
-        val centerVm = DatingViewModel(
+        val centerVm = viewModels.track(DatingViewModel(
             context = context,
             datingRepository = createRepository(api),
             datingDisplayMapper = createMapper(),
             savedStateHandle = SavedStateHandle(mapOf(Routes.DATING_CENTER_TAB to "posts"))
-        )
+        ))
         assertEquals(DatingCenterTab.POSTS, centerVm.state.value.selectedTab)
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { centerVm.state.first { !it.isLoading && centerVm.state.value.hasLoadedOnce } }
@@ -358,7 +362,7 @@ class DatingViewModelTest {
         whenever(repository.publish(any(), any())).thenReturn(Result.success(Unit))
         val imageUri: Uri = mock()
 
-        val viewModel = DatingPublishViewModel(context, repository, optionsRepository)
+        val viewModel = viewModels.track(DatingPublishViewModel(context, repository, optionsRepository))
         val events = java.util.Collections.synchronizedList(mutableListOf<DatingModuleEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
@@ -406,7 +410,7 @@ class DatingViewModelTest {
                 )
             }
         )
-        val viewModel = DatingFeedViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -427,7 +431,7 @@ class DatingViewModelTest {
                 )
             }
         )
-        val viewModel = DatingFeedViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }

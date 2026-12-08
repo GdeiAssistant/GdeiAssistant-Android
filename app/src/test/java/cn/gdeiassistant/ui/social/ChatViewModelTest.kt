@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.social
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -75,6 +76,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
     private lateinit var tempCacheDir: File
     private lateinit var chatImageCache: SocialChatImageCache
@@ -111,6 +114,7 @@ class ChatViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         tempCacheDir.deleteRecursively()
         Dispatchers.resetMain()
     }
@@ -247,7 +251,7 @@ class ChatViewModelTest {
             DataJsonResult(success = true, code = 200, data = ConversationReadDto(body.lastReadSeq, 0))
     }
 
-    private fun createChatViewModel(repository: SocialRepository): ChatViewModel = ChatViewModel(
+    private fun createChatViewModel(repository: SocialRepository): ChatViewModel = viewModels.track(ChatViewModel(
         socialRepository = repository,
         socialSessionCoordinator = socialSessionCoordinator,
         chatImageCache = chatImageCache,
@@ -255,7 +259,7 @@ class ChatViewModelTest {
         realtimeManager = realtimeManager,
         savedStateHandle = SavedStateHandle(mapOf(Routes.SOCIAL_CONVERSATION_ID to "conv-1")),
         context = context
-    )
+    ))
 
     /**
      * The chat and conversation-list view models poll with delay(10s/30s) on Main. runTest drives
@@ -716,7 +720,7 @@ class ChatViewModelTest {
         val calls = AtomicInteger(0)
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<Unit>()
-        val viewModel = ConversationListViewModel(
+        val viewModel = viewModels.track(ConversationListViewModel(
             socialRepository = SocialRepository(
                 context,
                 fakeSocialApi(
@@ -749,7 +753,7 @@ class ChatViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator,
             realtimeManager = realtimeManager,
             context = context
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.firstOrNull()?.id == "conv-1" } }
@@ -792,7 +796,7 @@ class ChatViewModelTest {
         val getCalls = AtomicInteger(0)
         val getReturned = CompletableDeferred<Unit>()
         val getGate = CompletableDeferred<Unit>()
-        val viewModel = SocialDmPrivacyViewModel(
+        val viewModel = viewModels.track(SocialDmPrivacyViewModel(
             socialRepository = SocialRepository(
                 context,
                 fakeSocialApi(
@@ -810,7 +814,7 @@ class ChatViewModelTest {
                 )
             ),
             context = context
-        )
+        ))
         try {
         viewModel.awaitViewModelIdle()
         assertTrue(viewModel.state.value.isLoaded)
@@ -836,7 +840,7 @@ class ChatViewModelTest {
         val staleGetStarted = CompletableDeferred<Unit>()
         val staleGetGate = CompletableDeferred<Unit>()
 
-        val viewModel = SocialDmPrivacyViewModel(
+        val viewModel = viewModels.track(SocialDmPrivacyViewModel(
             socialRepository = SocialRepository(
                 context,
                 fakeSocialApi(
@@ -858,7 +862,7 @@ class ChatViewModelTest {
                 )
             ),
             context = context
-        )
+        ))
         try {
         viewModel.awaitViewModelIdle()
         assertFalse(viewModel.state.value.isLoaded)

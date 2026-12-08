@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.notice
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import cn.gdeiassistant.data.AnnouncementRepository
@@ -34,6 +35,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoticeViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var application: Application
 
     @Before
@@ -45,6 +48,7 @@ class NoticeViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -88,7 +92,7 @@ class NoticeViewModelTest {
                 }
             )
         )
-        val viewModel = NoticeListViewModel(repository)
+        val viewModel = viewModels.track(NoticeListViewModel(repository))
         viewModel.awaitViewModelIdle()
 
         assertTrue(viewModel.state.value.hasError)
@@ -149,7 +153,7 @@ class NoticeViewModelTest {
                 }
             )
         )
-        val viewModel = NoticeListViewModel(repository)
+        val viewModel = viewModels.track(NoticeListViewModel(repository))
         viewModel.awaitViewModelIdle()
 
         viewModel.load()
@@ -207,11 +211,11 @@ class NoticeViewModelTest {
                 }
             )
         )
-        val viewModel = NoticeDetailViewModel(
+        val viewModel = viewModels.track(NoticeDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf("noticeId" to "a1")),
             announcementRepository = repository,
             application = application
-        )
+        ))
         viewModel.awaitViewModelIdle()
         assertEquals("初版通知", viewModel.state.value.detail?.title)
 

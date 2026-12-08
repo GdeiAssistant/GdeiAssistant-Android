@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.marketplace
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -53,6 +54,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketplaceViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
     private lateinit var profileRepository: ProfileRepository
     private lateinit var profileApi: ProfileApi
@@ -68,6 +71,7 @@ class MarketplaceViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -172,10 +176,10 @@ class MarketplaceViewModelTest {
 
     @Test
     fun typeOptionsMatchBackendTwelveCategoriesInExactOrder() = runTest {
-        val viewModel = MarketplaceViewModel(
+        val viewModel = viewModels.track(MarketplaceViewModel(
             marketplaceRepository = createRepository(fakeApi()),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -195,10 +199,10 @@ class MarketplaceViewModelTest {
             onGetItems = { DataJsonResult(success = false, code = 500, message = "服务暂时不可用") },
             onSearchItems = { _, _ -> throw IllegalStateException() }
         )
-        val viewModel = MarketplaceViewModel(
+        val viewModel = viewModels.track(MarketplaceViewModel(
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -230,10 +234,10 @@ class MarketplaceViewModelTest {
             onGetItems = { DataJsonResult(success = true, code = 200, data = listOf(sellingItem(1, "九成新台灯"))) },
             onSearchItems = { _, _ -> DataJsonResult(success = true, code = 200, data = emptyList()) }
         )
-        val viewModel = MarketplaceViewModel(
+        val viewModel = viewModels.track(MarketplaceViewModel(
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == 1 } }
         }
@@ -274,10 +278,10 @@ class MarketplaceViewModelTest {
                 }
             }
         )
-        val viewModel = MarketplaceViewModel(
+        val viewModel = viewModels.track(MarketplaceViewModel(
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -297,7 +301,7 @@ class MarketplaceViewModelTest {
         cat1Gate.complete(
             DataJsonResult(success = true, code = 200, data = listOf(sellingItem(11, "旧手机", type = 1)))
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(150) }
+        viewModel.awaitViewModelIdle()
 
         val state = viewModel.state.value
         assertEquals(8, state.selectedTypeId)
@@ -319,10 +323,10 @@ class MarketplaceViewModelTest {
                 }
             }
         )
-        val viewModel = MarketplaceViewModel(
+        val viewModel = viewModels.track(MarketplaceViewModel(
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -374,11 +378,11 @@ class MarketplaceViewModelTest {
                 }
             }
         )
-        val viewModel = MarketplaceProfileViewModel(
+        val viewModel = viewModels.track(MarketplaceProfileViewModel(
             context = context,
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
         }
@@ -418,11 +422,11 @@ class MarketplaceViewModelTest {
                 JsonResult(success = true, code = 200)
             }
         )
-        val viewModel = MarketplaceProfileViewModel(
+        val viewModel = viewModels.track(MarketplaceProfileViewModel(
             context = context,
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
         }
@@ -460,10 +464,10 @@ class MarketplaceViewModelTest {
 
         val imageA: Uri = mock()
         val imageB: Uri = mock()
-        val viewModel = MarketplacePublishViewModel(
+        val viewModel = viewModels.track(MarketplacePublishViewModel(
             context = context,
             marketplaceRepository = repository
-        )
+        ))
         val events = java.util.Collections.synchronizedList(mutableListOf<MarketplacePublishEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
@@ -523,11 +527,11 @@ class MarketplaceViewModelTest {
                 }
             }
         )
-        val viewModel = MarketplaceEditViewModel(
+        val viewModel = viewModels.track(MarketplaceEditViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.MARKETPLACE_EDIT_ITEM_ID to "42")),
             context = context,
             marketplaceRepository = createRepository(api)
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.item != null } }
         }

@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.charge
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ChargeRepository
@@ -28,6 +29,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChargeViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: ChargeRepository
     private lateinit var context: Context
@@ -41,6 +44,7 @@ class ChargeViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -66,7 +70,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
 
         val state = viewModel.state.value
@@ -93,7 +97,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
 
         viewModel.updateAmount("50")
@@ -128,7 +132,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
         assertEquals(UiText.StringResource(R.string.charge_order_load_failed), viewModel.state.value.orderError)
 
@@ -171,7 +175,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
 
         viewModel.updateAmount("50")
@@ -209,7 +213,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
         assertEquals("synthetic-stale-order", viewModel.state.value.latestOrder?.orderId)
 
@@ -252,7 +256,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
 
         viewModel.updateAmount("50")
@@ -296,7 +300,7 @@ class ChargeViewModelTest {
             )
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
 
         viewModel.updateAmount("50")
@@ -328,7 +332,7 @@ class ChargeViewModelTest {
             Result.failure(IllegalStateException("raw charge submit failure"))
         )
 
-        val viewModel = ChargeViewModel(repository, context)
+        val viewModel = viewModels.track(ChargeViewModel(repository, context))
         advanceUntilIdle()
         assertEquals(UiText.StringResource(R.string.charge_info_unavailable), viewModel.state.value.error)
         assertEquals(UiText.StringResource(R.string.charge_order_load_failed), viewModel.state.value.orderError)

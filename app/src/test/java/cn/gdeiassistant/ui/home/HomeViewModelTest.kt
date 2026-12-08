@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.home
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.data.CardRepository
@@ -61,6 +62,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val defaultTestDate = LocalDate.of(2026, 10, 12)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var scheduleRepository: ScheduleRepository
@@ -88,10 +91,11 @@ class HomeViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(todayProvider: () -> LocalDate = { defaultTestDate }) = HomeViewModel(
+    private fun viewModel(todayProvider: () -> LocalDate = { defaultTestDate }) = viewModels.track(HomeViewModel(
         scheduleRepository,
         cardRepository,
         announcementRepository,
@@ -100,7 +104,7 @@ class HomeViewModelTest {
         profileRepository,
         sessionManager,
         todayProvider
-    )
+    ))
 
     private suspend fun stubChecklistSources() {
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(

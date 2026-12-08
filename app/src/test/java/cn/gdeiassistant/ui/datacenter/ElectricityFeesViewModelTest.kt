@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.datacenter
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.data.DataCenterRepository
 import cn.gdeiassistant.model.ElectricityBill
@@ -23,6 +24,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityFeesViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: DataCenterRepository
     private lateinit var context: Context
@@ -36,12 +39,13 @@ class ElectricityFeesViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
     @Test
     fun submitIgnoresDuplicateInvocationWhileLoading() = runTest(testDispatcher) {
-        val viewModel = ElectricityFeesViewModel(repository, context)
+        val viewModel = viewModels.track(ElectricityFeesViewModel(repository, context))
         viewModel.updateYear(2025)
         viewModel.updateName("张三")
         viewModel.updateStudentNumber("20230000001")

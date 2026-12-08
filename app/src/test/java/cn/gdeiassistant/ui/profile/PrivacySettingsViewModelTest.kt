@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.ProfileOptionsRepository
 import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.model.DataJsonResult
@@ -39,6 +40,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivacySettingsViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: ProfileRepository
 
@@ -50,13 +53,14 @@ class PrivacySettingsViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
     @Test
     fun defaultsAreNeverSavedAfterAFailedLoad() = runTest(testDispatcher) {
         whenever(repository.getPrivacySettings()).thenReturn(Result.failure(IllegalStateException("synthetic outage")))
-        val viewModel = PrivacySettingsViewModel(mock(), repository)
+        val viewModel = viewModels.track(PrivacySettingsViewModel(mock(), repository))
         advanceUntilIdle()
         assertFalse(viewModel.state.value.isLoaded)
 
@@ -113,7 +117,7 @@ class PrivacySettingsViewModelTest {
             profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = fakeProfileApi)
         )
 
-        val viewModel = PrivacySettingsViewModel(context, realRepo)
+        val viewModel = viewModels.track(PrivacySettingsViewModel(context, realRepo))
         viewModel.awaitViewModelIdle()
         assertTrue(viewModel.state.value.isLoaded)
         assertFalse(viewModel.state.value.settings.facultyOpen)
@@ -175,7 +179,7 @@ class PrivacySettingsViewModelTest {
             profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = fakeProfileApi)
         )
 
-        val viewModel = PrivacySettingsViewModel(context, realRepo)
+        val viewModel = viewModels.track(PrivacySettingsViewModel(context, realRepo))
         try {
             viewModel.awaitViewModelIdle()
             assertTrue(viewModel.state.value.isLoaded)

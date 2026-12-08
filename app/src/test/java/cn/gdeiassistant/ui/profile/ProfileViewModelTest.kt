@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ProfileOptionsRepository
@@ -41,6 +42,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var context: Context
     private lateinit var profileApi: ProfileApi
@@ -58,6 +61,7 @@ class ProfileViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -102,13 +106,13 @@ class ProfileViewModelTest {
             profileApi = profileApi,
             profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = profileApi)
         )
-        viewModel = ProfileViewModel(
+        viewModel = viewModels.track(ProfileViewModel(
             profileRepository = profileRepository,
             socialRepository = socialRepository,
             socialSessionCoordinator = mock<SocialSessionCoordinator>(),
             sessionManager = sessionManager,
             context = context
-        )
+        ))
         awaitCondition { !viewModel.state.value.isLoading }
 
         assertEquals(11, viewModel.state.value.draft.facultyCode)
@@ -178,13 +182,13 @@ class ProfileViewModelTest {
             profileApi = profileApi,
             profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = profileApi)
         )
-        viewModel = ProfileViewModel(
+        viewModel = viewModels.track(ProfileViewModel(
             profileRepository = profileRepository,
             socialRepository = socialRepository,
             socialSessionCoordinator = mock<SocialSessionCoordinator>(),
             sessionManager = sessionManager,
             context = context
-        )
+        ))
         awaitCondition { !viewModel.state.value.isLoading }
 
         assertEquals(11, viewModel.state.value.draft.facultyCode)
@@ -227,13 +231,13 @@ class ProfileViewModelTest {
             profileApi = profileApi,
             profileOptionsRepository = ProfileOptionsRepository(context = context, profileApi = profileApi)
         )
-        viewModel = ProfileViewModel(
+        viewModel = viewModels.track(ProfileViewModel(
             profileRepository = profileRepository,
             socialRepository = socialRepository,
             socialSessionCoordinator = socialSessionCoordinator,
             sessionManager = sessionManager,
             context = context
-        )
+        ))
         awaitCondition { !viewModel.state.value.isLoading && viewModel.state.value.profile != null }
 
         // Failed refresh keeps existing profile and exposes error for retry banner.

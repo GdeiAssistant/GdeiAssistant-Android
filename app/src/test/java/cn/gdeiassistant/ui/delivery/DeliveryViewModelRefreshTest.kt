@@ -1,5 +1,7 @@
 package cn.gdeiassistant.ui.delivery
 
+import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.mapper.DeliveryDisplayMapper
@@ -34,6 +36,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryViewModelRefreshTest {
 
+    private val viewModels = TrackedViewModels()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -41,6 +45,7 @@ class DeliveryViewModelRefreshTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -99,10 +104,10 @@ class DeliveryViewModelRefreshTest {
                 )
             }
         }
-        val viewModel = DeliveryViewModel(
+        val viewModel = viewModels.track(DeliveryViewModel(
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -122,7 +127,7 @@ class DeliveryViewModelRefreshTest {
         staleGate.complete(
             DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        viewModel.awaitViewModelIdle()
         assertEquals(listOf("7"), viewModel.state.value.mine.published.map { it.orderId })
         assertEquals(listOf("7"), viewModel.state.value.orders.map { it.orderId })
     }
@@ -147,10 +152,10 @@ class DeliveryViewModelRefreshTest {
                 )
             }
         }
-        val viewModel = DeliveryViewModel(
+        val viewModel = viewModels.track(DeliveryViewModel(
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { initialStarted.await() }
         }
@@ -163,7 +168,7 @@ class DeliveryViewModelRefreshTest {
         initialGate.complete(
             DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        viewModel.awaitViewModelIdle()
         assertEquals(listOf("7"), viewModel.state.value.mine.published.map { it.orderId })
     }
 
@@ -186,10 +191,10 @@ class DeliveryViewModelRefreshTest {
                 )
             }
         }
-        val viewModel = DeliveryMineViewModel(
+        val viewModel = viewModels.track(DeliveryMineViewModel(
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { initialStarted.await() }
         }
@@ -202,7 +207,7 @@ class DeliveryViewModelRefreshTest {
         initialGate.complete(
             DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        viewModel.awaitViewModelIdle()
         assertEquals(listOf("7"), viewModel.state.value.summary.published.map { it.orderId })
     }
 }

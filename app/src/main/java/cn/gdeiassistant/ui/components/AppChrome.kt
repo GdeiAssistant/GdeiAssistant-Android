@@ -224,6 +224,7 @@ fun ActionTile(
 fun LazyScreen(
     title: String,
     modifier: Modifier = Modifier,
+    listModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     pageBackground: Color = MaterialTheme.colorScheme.background,
     pageBackgroundElevated: Color = MaterialTheme.colorScheme.background,
@@ -261,7 +262,7 @@ fun LazyScreen(
             )
         } else {
             LazyColumn(
-                modifier = Modifier
+                modifier = listModifier
                     .fillMaxSize()
                     .padding(innerPadding),
                 contentPadding = contentPadding,
