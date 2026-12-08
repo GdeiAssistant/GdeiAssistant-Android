@@ -9,6 +9,7 @@ import cn.gdeiassistant.model.JsonResult
 import cn.gdeiassistant.network.api.PhoneAttributionDto
 import cn.gdeiassistant.network.api.PhoneStatusDto
 import cn.gdeiassistant.network.api.ProfileApi
+import cn.gdeiassistant.ui.awaitViewModelJobsExcept
 import cn.gdeiassistant.ui.cancelAndJoinViewModelScope
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
@@ -94,6 +95,48 @@ class BindContactViewModelTest {
             withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
             assertFalse(viewModel.state.value.isLoading)
             assertEquals(true, viewModel.state.value.status.isBound)
+        } finally {
+            viewModel.cancelAndJoinViewModelScope()
+        }
+    }
+
+    @Test
+    fun emailBindFailureIsNotHiddenByARefreshThatFinishesLater() = runTest {
+        val statusCalls = AtomicInteger(0)
+        val refreshStarted = CompletableDeferred<Unit>()
+        val refreshGate = CompletableDeferred<Unit>()
+        val delegate: ProfileApi = mock()
+        val api = object : ProfileApi by delegate {
+            override suspend fun getEmailStatus(): DataJsonResult<String> =
+                if (statusCalls.incrementAndGet() == 1) {
+                    DataJsonResult(success = true, code = 200, data = "")
+                } else {
+                    refreshStarted.complete(Unit)
+                    refreshGate.await()
+                    DataJsonResult(success = true, code = 200, data = "")
+                }
+
+            override suspend fun bindEmail(email: String, randomCode: String): JsonResult =
+                JsonResult(success = false, code = 400, message = "验证码错误")
+        }
+        val viewModel = BindEmailViewModel(context, repositoryFor(api), displayMapper)
+        try {
+            withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
+
+            viewModel.refresh()
+            withContext(Dispatchers.Default) { withTimeout(5_000) { refreshStarted.await() } }
+
+            viewModel.bind("new@example.com", "123456")
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { viewModel.state.first { !it.isSubmitting && it.error != null } }
+            }
+            val failure = viewModel.state.value.error
+
+            // The older refresh finishes after the failed bind; it must not clear the bind error.
+            refreshGate.complete(Unit)
+            viewModel.awaitViewModelJobsExcept(emptySet())
+            assertEquals(failure, viewModel.state.value.error)
+            assertFalse(viewModel.state.value.isLoading)
         } finally {
             viewModel.cancelAndJoinViewModelScope()
         }

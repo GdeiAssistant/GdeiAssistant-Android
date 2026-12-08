@@ -139,7 +139,9 @@ class BindPhoneViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true) }
+            // Starting a bind/unbind supersedes any refresh in flight, whose result could hide this outcome.
+            requestGeneration += 1
+            _state.update { it.copy(isSubmitting = true, isLoading = false) }
             profileRepository.bindPhone(
                 areaCode = _state.value.selectedAttributionCode,
                 phone = normalizedPhone,
@@ -161,7 +163,9 @@ class BindPhoneViewModel @Inject constructor(
 
     fun unbind() {
         viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true) }
+            // Starting a bind/unbind supersedes any refresh in flight, whose result could hide this outcome.
+            requestGeneration += 1
+            _state.update { it.copy(isSubmitting = true, isLoading = false) }
             profileRepository.unbindPhone()
                 .onSuccess { status ->
                     requestGeneration += 1

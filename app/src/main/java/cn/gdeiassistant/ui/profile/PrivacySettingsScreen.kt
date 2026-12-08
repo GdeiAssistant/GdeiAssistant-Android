@@ -73,19 +73,20 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 title = stringResource(R.string.profile_privacy_title)
             )
         }
-        if (!state.isLoaded && !state.isLoading && !state.error.isNullOrBlank()) {
+        val errorMessage = state.error
+        if (!state.isLoaded && !state.isLoading && !errorMessage.isNullOrBlank()) {
             item {
                 TradeErrorState(
-                    message = state.error,
+                    message = errorMessage,
                     retryLabel = stringResource(R.string.grade_retry),
                     onRetry = viewModel::refresh,
                     icon = Icons.Rounded.Lock
                 )
             }
-        } else if (!state.error.isNullOrBlank()) {
+        } else if (!errorMessage.isNullOrBlank()) {
             item {
                 TradeRetryBanner(
-                    message = state.error,
+                    message = errorMessage,
                     retryLabel = stringResource(R.string.grade_retry),
                     onRetry = viewModel::refresh
                 )

@@ -116,7 +116,9 @@ class BindEmailViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true) }
+            // Starting a bind/unbind supersedes any refresh in flight, whose result could hide this outcome.
+            requestGeneration += 1
+            _state.update { it.copy(isSubmitting = true, isLoading = false) }
             profileRepository.bindEmail(normalizedEmail, normalizedCode)
                 .onSuccess { status ->
                     requestGeneration += 1
@@ -136,7 +138,9 @@ class BindEmailViewModel @Inject constructor(
 
     fun unbind() {
         viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true) }
+            // Starting a bind/unbind supersedes any refresh in flight, whose result could hide this outcome.
+            requestGeneration += 1
+            _state.update { it.copy(isSubmitting = true, isLoading = false) }
             profileRepository.unbindEmail()
                 .onSuccess { status ->
                     requestGeneration += 1
