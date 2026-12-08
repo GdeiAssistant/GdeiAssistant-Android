@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.express
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import cn.gdeiassistant.data.ExpressRepository
@@ -41,6 +42,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpressViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
 
     @Before
@@ -52,6 +55,7 @@ class ExpressViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -159,7 +163,7 @@ class ExpressViewModelTest {
                 }
             }
         )
-        val viewModel = ExpressViewModel(ExpressRepository(api), createMapper())
+        val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
         }
@@ -219,7 +223,7 @@ class ExpressViewModelTest {
                 }
             }
         )
-        val viewModel = ExpressViewModel(ExpressRepository(api), createMapper())
+        val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == ExpressRepository.PAGE_SIZE } }
         }
@@ -276,12 +280,12 @@ class ExpressViewModelTest {
                 DataJsonResult(success = true, code = 200, data = true)
             }
         )
-        val viewModel = ExpressDetailViewModel(
+        val viewModel = viewModels.track(ExpressDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.EXPRESS_POST_ID to "7")),
             context = context,
             expressRepository = ExpressRepository(api),
             displayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
         }
@@ -313,7 +317,7 @@ class ExpressViewModelTest {
     fun publishSubmitsNormalizedExpressDraft() = runTest {
         val repository: ExpressRepository = mock()
         whenever(repository.publish(any())).thenReturn(Result.success(Unit))
-        val viewModel = ExpressPublishViewModel(context, repository)
+        val viewModel = viewModels.track(ExpressPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<ExpressPublishEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
@@ -358,7 +362,7 @@ class ExpressViewModelTest {
                 }
             }
         )
-        val viewModel = ExpressViewModel(ExpressRepository(api), createMapper())
+        val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -413,7 +417,7 @@ class ExpressViewModelTest {
                 }
             }
         )
-        val viewModel = ExpressViewModel(ExpressRepository(api), createMapper())
+        val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.isNotEmpty() } }
         }

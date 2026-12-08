@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,5 +62,33 @@ suspend fun ViewModel.cancelAndJoinViewModelScope(timeoutMs: Long = 5_000) {
     scopeJob.cancel()
     withContext(NonCancellable + Dispatchers.Default) {
         withTimeoutOrNull(timeoutMs) { scopeJob.children.toList().joinAll() }
+    }
+}
+
+/**
+ * Tracks the view models a test class creates so that [cancelAll] can stop and join their scopes
+ * in `@After`, before [kotlinx.coroutines.test.resetMain]. A coroutine left running in a
+ * viewModelScope would otherwise dispatch to the (now missing) Main dispatcher and fail whichever
+ * test happens to run next in the same JVM.
+ */
+class TrackedViewModels {
+    private val created = mutableListOf<ViewModel>()
+
+    fun <T : ViewModel> track(viewModel: T): T {
+        created += viewModel
+        return viewModel
+    }
+
+    fun cancelAll(timeoutMs: Long = 2_000) {
+        val toStop = created.toList()
+        created.clear()
+        if (toStop.isEmpty()) return
+        val jobs = toStop.mapNotNull { it.viewModelScope.coroutineContext[Job] }
+        jobs.forEach { it.cancel() }
+        // Coroutines parked on a never-advanced test scheduler cannot finish; the timeout only
+        // bounds that case, which is harmless because nothing will ever resume them.
+        runBlocking(Dispatchers.Default) {
+            withTimeoutOrNull(timeoutMs) { jobs.flatMap { it.children.toList() }.joinAll() }
+        }
     }
 }

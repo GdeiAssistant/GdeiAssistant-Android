@@ -5,6 +5,7 @@ import android.util.Log
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -48,15 +49,15 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_blocks_title)).assertDoesNotExist()
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_dm_privacy_title)).assertDoesNotExist()
         scrollToText(localized("zh-CN", R.string.profile_privacy_title)).performClick()
-        scrollToTag("profile.privacy.dm").performClick()
+        scrollToPrivacyEntry("profile.privacy.dm").performClick()
         waitForText(localized("zh-CN", R.string.social_dm_privacy_title))
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_dm_privacy_title)).assertIsDisplayed()
         composeRule.onNode(hasContentDescription(localized("zh-CN", R.string.back))).performClick()
-        // Back restores the privacy list scrolled down to the entries; its page header is the first
-        // lazy item and is not composed until scrolled back to, so wait on the restored entries.
-        composeRule.waitUntilAtLeastOneExists(hasTestTag("profile.privacy.blocks"), 20_000)
-        scrollToText(localized("zh-CN", R.string.profile_privacy_title)).assertIsDisplayed()
-        scrollToTag("profile.privacy.blocks").performClick()
+        // Back restores the privacy list; wait for the loaded list before scrolling within it.
+        waitForPrivacyList()
+        composeRule.onNodeWithTag(PRIVACY_LIST_TAG).performScrollToNode(hasText(localized("zh-CN", R.string.profile_privacy_title)))
+        composeRule.onNodeWithText(localized("zh-CN", R.string.profile_privacy_title)).assertIsDisplayed()
+        scrollToPrivacyEntry("profile.privacy.blocks").performClick()
         waitForText(localized("zh-CN", R.string.social_blocks_title))
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_blocks_title)).assertIsDisplayed()
     }
@@ -159,12 +160,27 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
         }
     }
 
+    private fun waitForPrivacyList() {
+        // The list tag exists only after the settings loaded (not while the shimmer placeholder shows).
+        composeRule.waitUntilAtLeastOneExists(hasTestTag(PRIVACY_LIST_TAG), 20_000)
+        composeRule.waitForIdle()
+    }
+
+    private fun scrollToPrivacyEntry(tag: String): SemanticsNodeInteraction {
+        waitForPrivacyList()
+        composeRule.onNodeWithTag(PRIVACY_LIST_TAG).performScrollToNode(hasTestTag(tag))
+        composeRule.waitUntilAtLeastOneExists(hasTestTag(tag), 20_000)
+        return composeRule.onNodeWithTag(tag).also { it.performScrollTo() }
+    }
+
     private fun scrollToText(text: String) = composeRule.onNodeWithText(text).also {
+        composeRule.waitUntilAtLeastOneExists(hasScrollToIndexAction(), 20_000)
         composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
         it.performScrollTo()
     }
 
     private fun scrollToTag(tag: String) = composeRule.onNodeWithTag(tag).also {
+        composeRule.waitUntilAtLeastOneExists(hasScrollToIndexAction(), 20_000)
         composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag(tag))
         it.performScrollTo()
     }
@@ -174,5 +190,9 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
         val configuration = Configuration(context.resources.configuration)
         configuration.setLocale(Locale.forLanguageTag(locale))
         return context.createConfigurationContext(configuration).getString(resource, *arguments)
+    }
+
+    private companion object {
+        const val PRIVACY_LIST_TAG = "profile.privacy.list"
     }
 }

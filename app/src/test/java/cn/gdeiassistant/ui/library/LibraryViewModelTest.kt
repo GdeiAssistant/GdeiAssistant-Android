@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.library
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.LibraryRepository
@@ -35,6 +36,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
 
     @Before
@@ -48,6 +51,7 @@ class LibraryViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -94,7 +98,7 @@ class LibraryViewModelTest {
                 }
             }
         )
-        val viewModel = LibraryViewModel(repository, context)
+        val viewModel = viewModels.track(LibraryViewModel(repository, context))
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
@@ -179,7 +183,7 @@ class LibraryViewModelTest {
                 }
             }
         )
-        val viewModel = LibraryViewModel(repository, context)
+        val viewModel = viewModels.track(LibraryViewModel(repository, context))
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
@@ -224,7 +228,7 @@ class LibraryViewModelTest {
                 DataJsonResult(success = false, code = 500, message = "加载失败")
             }
         )
-        val viewModel = LibraryViewModel(repository, context)
+        val viewModel = viewModels.track(LibraryViewModel(repository, context))
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
@@ -273,7 +277,7 @@ class LibraryViewModelTest {
                 }
             }
         )
-        val viewModel = LibraryViewModel(repository, context)
+        val viewModel = viewModels.track(LibraryViewModel(repository, context))
 
         viewModel.updateSearchKeyword("A")
         viewModel.refresh()

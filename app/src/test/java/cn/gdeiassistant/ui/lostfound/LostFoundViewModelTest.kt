@@ -1,5 +1,7 @@
 package cn.gdeiassistant.ui.lostfound
 
+import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -52,6 +54,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class LostFoundViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
     private lateinit var profileRepository: ProfileRepository
     private lateinit var profileApi: ProfileApi
@@ -67,6 +71,7 @@ class LostFoundViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -173,10 +178,10 @@ class LostFoundViewModelTest {
 
     @Test
     fun itemTypesModesAndStatesMatchBackendRangesTwelveAndTwo() = runTest {
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(fakeApi()),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -221,10 +226,10 @@ class LostFoundViewModelTest {
                 )
             }
         )
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == 3 } }
         }
@@ -256,10 +261,10 @@ class LostFoundViewModelTest {
             onGetLostItems = { throw IllegalStateException() },
             onGetFoundItems = { DataJsonResult(success = true, code = 200, data = emptyList()) }
         )
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -295,10 +300,10 @@ class LostFoundViewModelTest {
                 }
             }
         )
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -320,7 +325,7 @@ class LostFoundViewModelTest {
                 data = listOf(activeItem(101, "旧校园卡", LostFoundType.LOST, itemType = 1))
             )
         )
-        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(150) }
+        viewModel.awaitViewModelIdle()
 
         assertEquals(listOf("202"), viewModel.state.value.items.map { it.id })
         assertFalse(viewModel.state.value.isLoading)
@@ -352,11 +357,11 @@ class LostFoundViewModelTest {
                 JsonResult(success = true, code = 200)
             }
         )
-        val viewModel = LostFoundProfileViewModel(
+        val viewModel = viewModels.track(LostFoundProfileViewModel(
             context = context,
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
         }
@@ -409,10 +414,10 @@ class LostFoundViewModelTest {
                 DataJsonResult(success = true, code = 200, data = emptyList())
             }
         )
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE } }
         }
@@ -471,10 +476,10 @@ class LostFoundViewModelTest {
                 DataJsonResult(success = true, code = 200, data = if (start == 0) foundFirst else emptyList())
             }
         )
-        val viewModel = LostFoundViewModel(
+        val viewModel = viewModels.track(LostFoundViewModel(
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE * 2 } }
         }
@@ -522,10 +527,10 @@ class LostFoundViewModelTest {
 
         val imageA: Uri = mock()
         val imageB: Uri = mock()
-        val viewModel = LostFoundPublishViewModel(
+        val viewModel = viewModels.track(LostFoundPublishViewModel(
             context = context,
             lostFoundRepository = repository
-        )
+        ))
         val events = java.util.Collections.synchronizedList(mutableListOf<LostFoundPublishEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
@@ -588,11 +593,11 @@ class LostFoundViewModelTest {
                 }
             }
         )
-        val viewModel = LostFoundEditViewModel(
+        val viewModel = viewModels.track(LostFoundEditViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.LOST_FOUND_EDIT_ITEM_ID to "77")),
             context = context,
             lostFoundRepository = createRepository(api)
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.item != null } }
         }

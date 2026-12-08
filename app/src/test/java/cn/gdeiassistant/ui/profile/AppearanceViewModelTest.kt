@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.ui.cancelViewModelScope
@@ -27,6 +28,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppearanceViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private val testDispatcher = StandardTestDispatcher()
     private val workingDir: Path = Path.of(System.getProperty("user.dir")).toAbsolutePath()
 
@@ -52,12 +55,13 @@ class AppearanceViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
     @Test
     fun themeAndFontScaleOptionsApplyImmediatelyThroughViewModel() = runTest(testDispatcher) {
-        val viewModel = AppearanceViewModel(userPreferencesRepository, settingsRepository)
+        val viewModel = viewModels.track(AppearanceViewModel(userPreferencesRepository, settingsRepository))
         val collectJob = launch {
             viewModel.themeMode.collect {}
         }
@@ -111,7 +115,7 @@ class AppearanceViewModelTest {
             supportedLanguageOptions
         )
 
-        val viewModel = AppearanceViewModel(userPreferencesRepository, settingsRepository)
+        val viewModel = viewModels.track(AppearanceViewModel(userPreferencesRepository, settingsRepository))
         // The locale StateFlow only follows its source while it has a subscriber (WhileSubscribed),
         // exactly like the screen that collects it; first() alone would read the stale initial value.
         val localeJob = launch { viewModel.locale.collect {} }

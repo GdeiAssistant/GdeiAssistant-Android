@@ -63,6 +63,8 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 )
             }
         },
+        // Present only once the settings have loaded, so tests can wait on it before scrolling.
+        listModifier = if (state.isLoaded) Modifier.testTag("profile.privacy.list") else Modifier,
         showLoadingPlaceholder = state.isLoading && !state.isLoaded,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)

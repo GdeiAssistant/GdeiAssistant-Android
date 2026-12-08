@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.topic
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -42,6 +43,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class TopicViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
 
     @Before
@@ -53,6 +56,7 @@ class TopicViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -120,7 +124,7 @@ class TopicViewModelTest {
             onGetPosts = { _, _ -> DataJsonResult(success = true, code = 200, data = listOf(topicDto(1))) },
             onSearchPosts = { _, _, _ -> DataJsonResult(success = false, code = 500, message = "网络异常") }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
         }
@@ -144,7 +148,7 @@ class TopicViewModelTest {
             onGetPosts = { _, _ -> DataJsonResult(success = true, code = 200, data = listOf(topicDto(1))) },
             onSearchPosts = { _, _, _ -> DataJsonResult(success = true, code = 200, data = emptyList()) }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
         }
@@ -189,7 +193,7 @@ class TopicViewModelTest {
                 }
             }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
         }
@@ -235,7 +239,7 @@ class TopicViewModelTest {
                 }
             }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE } }
         }
@@ -281,12 +285,12 @@ class TopicViewModelTest {
                 JsonResult(success = true, code = 200)
             }
         )
-        val viewModel = TopicDetailViewModel(
+        val viewModel = viewModels.track(TopicDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Routes.TOPIC_POST_ID to "10")),
             context = context,
             topicRepository = createRepository(api),
             displayMapper = createMapper()
-        )
+        ))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
         }
@@ -318,7 +322,7 @@ class TopicViewModelTest {
                 }
             }
         )
-        val profileVm = TopicProfileViewModel(createRepository(api), createMapper())
+        val profileVm = viewModels.track(TopicProfileViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == 1 } }
         }
@@ -331,7 +335,7 @@ class TopicViewModelTest {
         val repository: TopicRepository = mock()
         whenever(repository.publish(any(), any())).thenReturn(Result.success(Unit))
         val imageUri: Uri = mock()
-        val publishVm = TopicPublishViewModel(context, repository)
+        val publishVm = viewModels.track(TopicPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<TopicPublishEvent>())
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             publishVm.events.collect { events.add(it) }
@@ -362,7 +366,7 @@ class TopicViewModelTest {
                 }
             }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
         }
@@ -406,7 +410,7 @@ class TopicViewModelTest {
         val api = fakeApi(
             onGetPosts = { _, _ -> DataJsonResult(success = true, code = 200, data = samePage) }
         )
-        val viewModel = TopicViewModel(createRepository(api), createMapper())
+        val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
         withContext(Dispatchers.Default) {
             withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE } }
         }

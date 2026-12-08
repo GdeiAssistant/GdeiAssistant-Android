@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.ProfileOptionsRepository
 import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.mapper.ProfileDisplayMapper
@@ -34,6 +35,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class BindContactViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: android.content.Context
     private lateinit var displayMapper: ProfileDisplayMapper
 
@@ -48,6 +51,7 @@ class BindContactViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -76,7 +80,7 @@ class BindContactViewModelTest {
             override suspend fun bindEmail(email: String, randomCode: String): JsonResult =
                 JsonResult(success = true, code = 200)
         }
-        val viewModel = BindEmailViewModel(context, repositoryFor(api), displayMapper)
+        val viewModel = viewModels.track(BindEmailViewModel(context, repositoryFor(api), displayMapper))
         try {
             withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
 
@@ -119,7 +123,7 @@ class BindContactViewModelTest {
             override suspend fun bindEmail(email: String, randomCode: String): JsonResult =
                 JsonResult(success = false, code = 400, message = "验证码错误")
         }
-        val viewModel = BindEmailViewModel(context, repositoryFor(api), displayMapper)
+        val viewModel = viewModels.track(BindEmailViewModel(context, repositoryFor(api), displayMapper))
         try {
             withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
 
@@ -164,7 +168,7 @@ class BindContactViewModelTest {
             override suspend fun bindPhone(code: Int, phone: String, randomCode: String): JsonResult =
                 JsonResult(success = true, code = 200)
         }
-        val viewModel = BindPhoneViewModel(context, repositoryFor(api), displayMapper)
+        val viewModel = viewModels.track(BindPhoneViewModel(context, repositoryFor(api), displayMapper))
         try {
             withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
 

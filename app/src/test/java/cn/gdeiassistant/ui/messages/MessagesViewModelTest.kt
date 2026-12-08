@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.messages
 
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.data.MessagesRepository
@@ -46,6 +47,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessagesViewModelTest {
 
+    private val viewModels = TrackedViewModels()
+
     private lateinit var context: Context
     private lateinit var unreadTotalFlow: MutableStateFlow<Int>
     private lateinit var sessionVersionFlow: MutableStateFlow<Long>
@@ -65,6 +68,7 @@ class MessagesViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.cancelAll()
         Dispatchers.resetMain()
     }
 
@@ -148,7 +152,7 @@ class MessagesViewModelTest {
     @Test
     fun tabSelectionUnreadCountsAndErrorVsRetryBannerBehaveCorrectly() = runTest {
         val calls = AtomicInteger(0)
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(
@@ -169,7 +173,7 @@ class MessagesViewModelTest {
             ),
             messagesRepository = MessagesRepository(context, fakeMessageApi()),
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
@@ -214,7 +218,7 @@ class MessagesViewModelTest {
         val staleFailStarted = CompletableDeferred<Unit>()
         val staleFailGate = CompletableDeferred<Unit>()
 
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(
@@ -252,7 +256,7 @@ class MessagesViewModelTest {
             ),
             messagesRepository = MessagesRepository(context, fakeMessageApi()),
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.announcementItems.firstOrNull()?.id == "init" } }
@@ -287,7 +291,7 @@ class MessagesViewModelTest {
         val inFlightStarted = CompletableDeferred<Unit>()
         val inFlightGate = CompletableDeferred<Unit>()
 
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(context, fakeAnnouncementApi()),
@@ -322,7 +326,7 @@ class MessagesViewModelTest {
                 )
             ),
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
@@ -364,7 +368,7 @@ class MessagesViewModelTest {
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<Unit>()
 
-        val viewModel = InteractionListViewModel(
+        val viewModel = viewModels.track(InteractionListViewModel(
             context = context,
             messagesRepository = MessagesRepository(
                 context,
@@ -395,7 +399,7 @@ class MessagesViewModelTest {
                     onUnreadCount = { DataJsonResult(success = true, code = 200, data = 1) }
                 )
             )
-        )
+        ))
         try {
         // The view model keeps a long-lived collector of the shared unread state: join only requests.
         withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
@@ -467,13 +471,13 @@ class MessagesViewModelTest {
     @Test
     fun messagesPageFollowsSharedUnreadCacheAfterMarkAllReadElsewhere() = runTest {
         val repository = MessagesRepository(context, fakeMessageApi())
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(context, fakeAnnouncementApi()),
             messagesRepository = repository,
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 1 } }
@@ -538,7 +542,7 @@ class MessagesViewModelTest {
                 onUnreadCount = { DataJsonResult(success = true, code = 200, data = 2) }
             )
         )
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(
                 context,
@@ -556,7 +560,7 @@ class MessagesViewModelTest {
             announcementRepository = AnnouncementRepository(context, fakeAnnouncementApi()),
             messagesRepository = repository,
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
@@ -592,13 +596,13 @@ class MessagesViewModelTest {
                 onUnreadCount = { DataJsonResult(success = true, code = 200, data = 2) }
             )
         )
-        val viewModel = MessagesViewModel(
+        val viewModel = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(context, fakeAnnouncementApi()),
             messagesRepository = repository,
             socialSessionCoordinator = socialSessionCoordinator
-        )
+        ))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
@@ -629,14 +633,14 @@ class MessagesViewModelTest {
                 onUnreadCount = { DataJsonResult(success = false, code = 500, message = "数量失败") }
             )
         )
-        val messages = MessagesViewModel(
+        val messages = viewModels.track(MessagesViewModel(
             context = context,
             newsRepository = NewsRepository(context, fakeNoticeApi()),
             announcementRepository = AnnouncementRepository(context, fakeAnnouncementApi()),
             messagesRepository = repository,
             socialSessionCoordinator = socialSessionCoordinator
-        )
-        val list = InteractionListViewModel(context, repository)
+        ))
+        val list = viewModels.track(InteractionListViewModel(context, repository))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { messages.state.first { !it.isLoading && it.interactionItems.size == 1 } }
