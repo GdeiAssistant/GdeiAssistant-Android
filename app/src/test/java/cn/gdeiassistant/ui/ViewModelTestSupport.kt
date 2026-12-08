@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Waits until every coroutine launched in [viewModelScope] has finished, including superseded
@@ -47,4 +49,17 @@ suspend fun ViewModel.awaitViewModelJobsExcept(baseline: Set<Job>, timeoutMs: Lo
  */
 fun ViewModel.cancelViewModelScope() {
     viewModelScope.coroutineContext[Job]?.cancel()
+}
+
+/**
+ * Cancels [viewModelScope] and waits until every coroutine in it has really finished, so nothing
+ * (for example an IO call returning on a background thread) can dispatch to Main after
+ * [kotlinx.coroutines.test.resetMain].
+ */
+suspend fun ViewModel.cancelAndJoinViewModelScope(timeoutMs: Long = 5_000) {
+    val scopeJob = viewModelScope.coroutineContext[Job] ?: return
+    scopeJob.cancel()
+    withContext(NonCancellable + Dispatchers.Default) {
+        withTimeoutOrNull(timeoutMs) { scopeJob.children.toList().joinAll() }
+    }
 }

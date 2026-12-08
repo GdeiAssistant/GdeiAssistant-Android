@@ -50,6 +50,7 @@ import org.mockito.kotlin.whenever
 class ProfileSettingsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val createdViewModels = mutableListOf<ProfileSettingsViewModel>()
     private lateinit var context: Context
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var campusCredentialRepository: CampusCredentialRepository
@@ -102,8 +103,16 @@ class ProfileSettingsViewModelTest {
         whenever(context.getString(R.string.load_failed)).thenReturn("加载失败")
     }
 
+    private fun trackViewModel(viewModel: ProfileSettingsViewModel): ProfileSettingsViewModel {
+        createdViewModels += viewModel
+        return viewModel
+    }
+
     @After
     fun tearDown() {
+        // The view model collects long-lived flows; stop them before Main goes away.
+        createdViewModels.forEach { it.cancelViewModelScope() }
+        createdViewModels.clear()
         setSyncMockModeEnabled(false)
         setSyncNetworkEnvironment(NetworkEnvironment.default())
         Dispatchers.resetMain()
@@ -111,7 +120,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun stateTracksFlowsAndLoadsCampusCredentialStatus() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
 
         assertEquals(false, viewModel.state.value.isMockModeEnabled)
@@ -131,7 +140,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun refreshesCampusCredentialStatusWhenBackendTargetFlowsChange() = runTest(testDispatcher) {
-        ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
 
         mockModeFlow.value = true
@@ -144,7 +153,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun setNetworkEnvironmentDelegatesToRepository() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
 
         viewModel.setNetworkEnvironment(NetworkEnvironment.PROD)
         advanceUntilIdle()
@@ -154,7 +163,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun backendTargetChangeBlocksCampusCredentialActionsUntilPersisted() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
 
         viewModel.setMockModeEnabled(true)
@@ -166,7 +175,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun campusCredentialActionBlocksBackendTargetChangesUntilFinished() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
 
         viewModel.revokeCampusCredentialConsent()
@@ -181,7 +190,7 @@ class ProfileSettingsViewModelTest {
     @Test
     fun setNetworkEnvironmentEmitsReadableFailureMessage() = runTest(testDispatcher) {
         doThrow(IllegalStateException("保存失败")).whenever(settingsRepository).setNetworkEnvironment(NetworkEnvironment.DEV)
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         val eventDeferred = async { viewModel.events.first() }
 
         viewModel.setNetworkEnvironment(NetworkEnvironment.DEV)
@@ -192,7 +201,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun revokeConsentUpdatesStatusAndShowsMessage() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
         val eventDeferred = async { viewModel.events.first() }
 
@@ -206,7 +215,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun deleteCredentialUpdatesStatusAndShowsMessage() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
         val eventDeferred = async { viewModel.events.first() }
 
@@ -220,7 +229,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun quickAuthDisableSuccessUpdatesStatusAndShowsMessage() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
         val eventDeferred = async { viewModel.events.first() }
 
@@ -233,7 +242,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun quickAuthOffKeepsConsentAndCredentialButEnablingStillNeedsActiveConsent() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         val baseline = viewModel.snapshotViewModelJobs()
         advanceUntilIdle()
         val before = viewModel.state.value.campusCredentialStatus
@@ -274,7 +283,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun quickAuthFailureUsesBackendMessage() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
         val eventDeferred = async { viewModel.events.first() }
 
@@ -287,7 +296,7 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun revokeAndDeleteClearMaskedAccountAndConsentedAtAndBlockQuickAuthReEnable() = runTest(testDispatcher) {
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository)
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, campusCredentialRepository))
         advanceUntilIdle()
 
         viewModel.revokeCampusCredentialConsent()
@@ -363,7 +372,7 @@ class ProfileSettingsViewModelTest {
             override suspend fun updateQuickAuth(body: CampusCredentialQuickAuthRequest): DataJsonResult<CampusCredentialStatusDto> =
                 DataJsonResult(success = true, code = 200, data = authorizedDto.copy(quickAuthEnabled = body.enabled))
         }
-        val viewModel = ProfileSettingsViewModel(context, settingsRepository, CampusCredentialRepository(fakeApi))
+        val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, CampusCredentialRepository(fakeApi)))
         try {
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) { viewModel.state.first { !it.isCampusCredentialLoading && it.campusCredentialStatus.hasActiveConsent } }

@@ -396,6 +396,7 @@ class MessagesViewModelTest {
                 )
             )
         )
+        try {
         // The view model keeps a long-lived collector of the shared unread state: join only requests.
         withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
         val persistentJobs = viewModel.snapshotViewModelJobs()
@@ -421,7 +422,9 @@ class MessagesViewModelTest {
         assertEquals(0, viewModel.state.value.unreadCount)
         assertTrue(viewModel.state.value.items.all { it.isRead })
         assertFalse(viewModel.state.value.isRefreshing)
-        viewModel.cancelViewModelScope()
+        } finally {
+            viewModel.cancelViewModelScope()
+        }
     }
 
     @Test

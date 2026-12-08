@@ -9,7 +9,6 @@ import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -113,16 +112,21 @@ class AppearanceViewModelTest {
         )
 
         val viewModel = AppearanceViewModel(userPreferencesRepository, settingsRepository)
+        // The locale StateFlow only follows its source while it has a subscriber (WhileSubscribed),
+        // exactly like the screen that collects it; first() alone would read the stale initial value.
+        val localeJob = launch { viewModel.locale.collect {} }
         try {
+            advanceUntilIdle()
             supportedLanguageOptions.forEach { option ->
                 viewModel.setLocale(option.code)
                 advanceUntilIdle()
                 verify(settingsRepository).setLocale(option.code)
                 localeFlow.value = option.code
                 advanceUntilIdle()
-                assertEquals(option.code, viewModel.locale.first())
+                assertEquals(option.code, viewModel.locale.value)
             }
         } finally {
+            localeJob.cancel()
             viewModel.cancelViewModelScope()
         }
     }

@@ -34,7 +34,7 @@ import cn.gdeiassistant.network.api.SocialUnreadDto
 import cn.gdeiassistant.network.api.SocialUserDto
 import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.awaitViewModelJobsExcept
-import cn.gdeiassistant.ui.cancelViewModelScope
+import cn.gdeiassistant.ui.cancelAndJoinViewModelScope
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.snapshotViewModelJobs
 import java.io.File
@@ -46,6 +46,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -254,8 +257,17 @@ class ChatViewModelTest {
         context = context
     )
 
+    /**
+     * The chat and conversation-list view models poll with delay(10s/30s) on Main. runTest drives
+     * Main's scheduler while the body waits in real time, which would fast-forward that polling
+     * into a busy loop that consumes the fake API's call sequence. A separate scheduler keeps the
+     * view-model coroutines running eagerly (Unconfined Main) but never advances their delays.
+     */
+    private fun runChatTest(body: suspend TestScope.() -> Unit) =
+        runTest(StandardTestDispatcher(TestCoroutineScheduler())) { body() }
+
     @Test
-    fun lateCannotSendAppliesAndLaterFailedRequestDoesNotUndoIt() = runTest {
+    fun lateCannotSendAppliesAndLaterFailedRequestDoesNotUndoIt() = runChatTest {
         val convCalls = AtomicInteger(0)
         val lateCannotSendStarted = CompletableDeferred<Unit>()
         val lateCannotSendGate = CompletableDeferred<Unit>()
@@ -338,12 +350,12 @@ class ChatViewModelTest {
             viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertFalse(viewModel.state.value.conversation?.canSend ?: true)
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun cannotSendAnswerAppliesBeforeMessageListAndBlocksRetry() = runTest {
+    fun cannotSendAnswerAppliesBeforeMessageListAndBlocksRetry() = runChatTest {
         val convCalls = AtomicInteger(0)
         val msgCalls = AtomicInteger(0)
         val sendCalls = AtomicInteger(0)
@@ -398,12 +410,12 @@ class ChatViewModelTest {
             viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertEquals(1, sendCalls.get())
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun bindingAnotherConversationClearsDraftAndKeepsPendingSelfIdLookup() = runTest {
+    fun bindingAnotherConversationClearsDraftAndKeepsPendingSelfIdLookup() = runChatTest {
         val meCalls = AtomicInteger(0)
         val meGate = CompletableDeferred<Unit>()
         val sentTo = java.util.Collections.synchronizedList(mutableListOf<String>())
@@ -452,7 +464,7 @@ class ChatViewModelTest {
             viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertEquals(listOf("conv-2"), sentTo.toList())
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
@@ -460,7 +472,7 @@ class ChatViewModelTest {
     // retried lookup succeeds. Without the continuation send() only fetches the id and returns, so
     // nothing is ever sent and the draft stays untouched.
     @Test
-    fun sendWithMissingSelfIdFetchesItAndThenSendsTheText() = runTest {
+    fun sendWithMissingSelfIdFetchesItAndThenSendsTheText() = runChatTest {
         val meCalls = AtomicInteger(0)
         val sentBodies = java.util.Collections.synchronizedList(mutableListOf<String>())
         val viewModel = createChatViewModel(
@@ -496,14 +508,14 @@ class ChatViewModelTest {
             assertEquals(listOf("补查后发送"), sentBodies.toList())
             assertEquals("", viewModel.state.value.draft)
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     // Review 4 (image): confirming a prepared image with a missing self id must upload it after the
     // lookup succeeds. Without the continuation sendImageMessage is never called.
     @Test
-    fun confirmImageWithMissingSelfIdFetchesItAndThenUploads() = runTest {
+    fun confirmImageWithMissingSelfIdFetchesItAndThenUploads() = runChatTest {
         val repository: SocialRepository = mock()
         val peer = SocialUser(id = "peer-1", nickname = "对方", relationship = SocialRelationship.MUTUAL, canMessage = true)
         whenever(repository.getMe()).thenReturn(
@@ -538,18 +550,32 @@ class ChatViewModelTest {
             assertEquals("self-1", viewModel.state.value.selfId)
             verify(repository, org.mockito.kotlin.times(1)).sendImageMessage(any(), any(), any(), any(), any())
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun failedTextSendRetriesWithSameClientIdAndPrivacyRestrictedDeniesLocally() = runTest {
+    fun failedTextSendRetriesWithSameClientIdAndPrivacyRestrictedDeniesLocally() = runChatTest {
         val sendCalls = AtomicInteger(0)
         val seenClientIds = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val serverRestricted = java.util.concurrent.atomic.AtomicBoolean(false)
         val viewModel = createChatViewModel(
             SocialRepository(
                 context,
                 fakeSocialApi(
+                    // Once the server rejects a send as PRIVACY_RESTRICTED, the refreshed
+                    // conversation it returns must say the same (a real server would).
+                    onGetConversation = {
+                        DataJsonResult(
+                            success = true,
+                            code = 200,
+                            data = if (serverRestricted.get()) {
+                                conversationDto(canSend = false, reason = "对方限制了私信")
+                            } else {
+                                conversationDto()
+                            }
+                        )
+                    },
                     onSendMessage = { _, body ->
                         seenClientIds.add(body.clientMessageId)
                         when (sendCalls.incrementAndGet()) {
@@ -564,12 +590,15 @@ class ChatViewModelTest {
                                     content = body.content
                                 )
                             )
-                            else -> DataJsonResult(
-                                success = false,
-                                code = 403,
-                                message = "对方限制了私信",
-                                errorCode = "PRIVACY_RESTRICTED"
-                            )
+                            else -> {
+                                serverRestricted.set(true)
+                                DataJsonResult(
+                                    success = false,
+                                    code = 403,
+                                    message = "对方限制了私信",
+                                    errorCode = "PRIVACY_RESTRICTED"
+                                )
+                            }
                         }
                     }
                 )
@@ -608,12 +637,12 @@ class ChatViewModelTest {
             viewModel.retry(restrictedFailed)
             assertEquals(callsBeforeBlockedRetry, sendCalls.get())
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun imagePickConfirmAndImageRetryAllCheckSendPermission() = runTest {
+    fun imagePickConfirmAndImageRetryAllCheckSendPermission() = runChatTest {
         val repository: SocialRepository = mock()
         val peer = SocialUser(id = "peer-1", nickname = "对方", relationship = SocialRelationship.MUTUAL, canMessage = true)
         val allowedConversation = Conversation(
@@ -678,12 +707,12 @@ class ChatViewModelTest {
             viewModel.retry(failedImage)
             verify(repository, never()).sendImageMessage(any(), any(), any(), any(), any())
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun conversationListLatestRequestWinsPreservesItemsAndClearsOnSessionSwitch() = runTest {
+    fun conversationListLatestRequestWinsPreservesItemsAndClearsOnSessionSwitch() = runChatTest {
         val calls = AtomicInteger(0)
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<Unit>()
@@ -754,12 +783,12 @@ class ChatViewModelTest {
             }
             assertEquals(0, viewModel.state.value.unreadTotal)
         } finally {
-            viewModel.cancelViewModelScope()
+            viewModel.cancelAndJoinViewModelScope()
         }
     }
 
     @Test
-    fun dmPrivacyRefreshWhileSavingCannotLeaveStaleValueAfterSaveConfirms() = runTest {
+    fun dmPrivacyRefreshWhileSavingCannotLeaveStaleValueAfterSaveConfirms() = runChatTest {
         val getCalls = AtomicInteger(0)
         val getReturned = CompletableDeferred<Unit>()
         val getGate = CompletableDeferred<Unit>()
@@ -782,6 +811,7 @@ class ChatViewModelTest {
             ),
             context = context
         )
+        try {
         viewModel.awaitViewModelIdle()
         assertTrue(viewModel.state.value.isLoaded)
 
@@ -794,10 +824,13 @@ class ChatViewModelTest {
 
         assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
         assertFalse(viewModel.state.value.isSaving)
+        } finally {
+            viewModel.cancelAndJoinViewModelScope()
+        }
     }
 
     @Test
-    fun dmPrivacyDefaultsNeverSavedAfterFailedLoadAndSaveInvalidatesInFlightQuery() = runTest {
+    fun dmPrivacyDefaultsNeverSavedAfterFailedLoadAndSaveInvalidatesInFlightQuery() = runChatTest {
         val getCalls = AtomicInteger(0)
         val updateCalls = AtomicInteger(0)
         val staleGetStarted = CompletableDeferred<Unit>()
@@ -826,6 +859,7 @@ class ChatViewModelTest {
             ),
             context = context
         )
+        try {
         viewModel.awaitViewModelIdle()
         assertFalse(viewModel.state.value.isLoaded)
 
@@ -855,5 +889,8 @@ class ChatViewModelTest {
 
         assertEquals(1, updateCalls.get())
         assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
+        } finally {
+            viewModel.cancelAndJoinViewModelScope()
+        }
     }
 }

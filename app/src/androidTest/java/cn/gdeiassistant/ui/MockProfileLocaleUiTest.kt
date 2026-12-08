@@ -52,7 +52,10 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
         waitForText(localized("zh-CN", R.string.social_dm_privacy_title))
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_dm_privacy_title)).assertIsDisplayed()
         composeRule.onNode(hasContentDescription(localized("zh-CN", R.string.back))).performClick()
-        waitForText(localized("zh-CN", R.string.profile_privacy_title))
+        // Back restores the privacy list scrolled down to the entries; its page header is the first
+        // lazy item and is not composed until scrolled back to, so wait on the restored entries.
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("profile.privacy.blocks"), 20_000)
+        scrollToText(localized("zh-CN", R.string.profile_privacy_title)).assertIsDisplayed()
         scrollToTag("profile.privacy.blocks").performClick()
         waitForText(localized("zh-CN", R.string.social_blocks_title))
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_blocks_title)).assertIsDisplayed()
