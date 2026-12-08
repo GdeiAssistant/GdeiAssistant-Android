@@ -26,12 +26,20 @@ class TopicRepository @Inject constructor(
     private val topicApi: TopicApi
 ) {
 
-    suspend fun getPosts(keyword: String? = null): Result<List<TopicPost>> = withContext(Dispatchers.IO) {
+    companion object {
+        const val PAGE_SIZE = 20
+    }
+
+    suspend fun getPosts(
+        keyword: String? = null,
+        start: Int = 0,
+        size: Int = PAGE_SIZE
+    ): Result<List<TopicPost>> = withContext(Dispatchers.IO) {
         val normalizedKeyword = keyword?.trim().orEmpty()
         val result = if (normalizedKeyword.isBlank()) {
-            safeApiCall { topicApi.getPosts(start = 0, size = 20) }
+            safeApiCall { topicApi.getPosts(start = start, size = size) }
         } else {
-            safeApiCall { topicApi.searchPosts(keyword = normalizedKeyword, start = 0, size = 20) }
+            safeApiCall { topicApi.searchPosts(keyword = normalizedKeyword, start = start, size = size) }
         }
         result
             .mapCatching { items ->
@@ -41,8 +49,11 @@ class TopicRepository @Inject constructor(
             }
     }
 
-    suspend fun getMyPosts(): Result<List<TopicPost>> = withContext(Dispatchers.IO) {
-        safeApiCall { topicApi.getMyPosts(start = 0, size = 50) }
+    suspend fun getMyPosts(
+        start: Int = 0,
+        size: Int = 50
+    ): Result<List<TopicPost>> = withContext(Dispatchers.IO) {
+        safeApiCall { topicApi.getMyPosts(start = start, size = size) }
             .mapCatching { items ->
                 items.orEmpty()
                     .map(::mapPost)

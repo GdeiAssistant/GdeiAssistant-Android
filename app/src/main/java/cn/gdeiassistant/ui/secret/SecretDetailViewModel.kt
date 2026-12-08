@@ -9,8 +9,9 @@ import cn.gdeiassistant.data.SecretRepository
 import cn.gdeiassistant.data.mapper.SecretDisplayMapper
 import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.ui.navigation.Routes
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,8 +27,27 @@ data class SecretDetailUiState(
     val isLoading: Boolean = true,
     val isSubmittingComment: Boolean = false,
     val isSubmittingLike: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    /** "No comments yet" is only true once a load finished without error; never while retrying. */
+    val showCommentsEmptyHint: Boolean
+        get() = detail != null && detail.comments.isEmpty() && !isLoading && !isErrorState
+
+    /** Falls back to the post's own count while the comment list is unknown (loading or failed). */
+    val commentsCount: Int
+        get() {
+            val current = detail ?: return 0
+            return if (current.comments.isEmpty() && (isLoading || isErrorState)) {
+                current.post.commentCount
+            } else {
+                current.comments.size
+            }
+        }
+}
 
 sealed interface SecretDetailEvent {
     data class ShowMessage(val message: String) : SecretDetailEvent
@@ -43,6 +63,19 @@ class SecretDetailViewModel @Inject constructor(
 
     private var postId: String = savedStateHandle.get<String>(Routes.SECRET_POST_ID).orEmpty()
 
+    private val _state = MutableStateFlow(SecretDetailUiState())
+    val state: StateFlow<SecretDetailUiState> = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<SecretDetailEvent>()
+    val events: SharedFlow<SecretDetailEvent> = _events.asSharedFlow()
+
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
+    init {
+        refresh()
+    }
+
     /**
      * Binds the ViewModel to a post at runtime; used by the two-pane layout, where the detail
      * ViewModel is hosted by the list entry and has no nav argument. Route-based screens get the
@@ -52,47 +85,69 @@ class SecretDetailViewModel @Inject constructor(
         val trimmed = id.trim()
         if (trimmed.isBlank() || trimmed == postId) return
         postId = trimmed
-        refresh()
-    }
-
-    private val _state = MutableStateFlow(SecretDetailUiState())
-    val state: StateFlow<SecretDetailUiState> = _state.asStateFlow()
-
-    private val _events = MutableSharedFlow<SecretDetailEvent>()
-    val events: SharedFlow<SecretDetailEvent> = _events.asSharedFlow()
-
-    init {
+        _state.update {
+            it.copy(
+                detail = null,
+                isLoading = true,
+                error = null,
+                hasError = false
+            )
+        }
         refresh()
     }
 
     fun refresh() {
         if (postId.isBlank()) {
-            _state.update { it.copy(isLoading = false, error = context.getString(R.string.secret_missing_id)) }
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    error = context.getString(R.string.secret_missing_id),
+                    hasError = true
+                )
+            }
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             secretRepository.getDetail(postId)
-                .map { displayMapper.applyDetailDefaults(it) }
-                .onSuccess { detail ->
-                    _state.update {
-                        it.copy(
+                .onSuccess { result ->
+                    if (generation != loadGeneration) return@onSuccess
+                    val incoming = displayMapper.applyDetailDefaults(result.detail)
+                    val commentsError = result.commentsError
+                    _state.update { current ->
+                        // A failed comments request must not look like "no comments": keep the
+                        // comments already shown for this post and surface the error for retry.
+                        val detail = if (commentsError == null) {
+                            incoming
+                        } else {
+                            incoming.copy(
+                                comments = current.detail
+                                    ?.takeIf { it.post.id == incoming.post.id }
+                                    ?.comments
+                                    .orEmpty()
+                            )
+                        }
+                        current.copy(
                             detail = detail,
                             isLoading = false,
                             isSubmittingComment = false,
                             isSubmittingLike = false,
-                            error = null
+                            error = commentsError?.message,
+                            hasError = commentsError != null
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
-                            detail = null,
                             isLoading = false,
                             isSubmittingComment = false,
                             isSubmittingLike = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true
                         )
                     }
                 }

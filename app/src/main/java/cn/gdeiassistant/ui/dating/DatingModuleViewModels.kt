@@ -17,6 +17,7 @@ import cn.gdeiassistant.model.ProfileFormSupport
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,17 +30,34 @@ import javax.inject.Inject
 
 data class DatingFeedUiState(
     val selectedArea: DatingArea = DatingArea.GIRL,
+    val loadedArea: DatingArea = DatingArea.GIRL,
     val profiles: List<DatingProfileCard> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+}
 
 data class DatingDetailUiState(
     val detail: DatingProfileDetail? = null,
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 data class DatingPublishUiState(
     val facultyOptions: List<String> = ProfileFormSupport.defaultOptions.facultyOptions,
@@ -61,6 +79,10 @@ class DatingFeedViewModel @Inject constructor(
     private val _state = MutableStateFlow(DatingFeedUiState())
     val state: StateFlow<DatingFeedUiState> = _state.asStateFlow()
 
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -73,25 +95,108 @@ class DatingFeedViewModel @Inject constructor(
         refresh()
     }
 
+    // The previous load is not cancelled: its result is dropped by the generation checks below.
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            datingRepository.getProfiles(_state.value.selectedArea)
-                .onSuccess { profiles ->
+        val generation = ++loadGeneration
+        loadMoreJob?.cancel()
+        val area = _state.value.selectedArea
+        val areaChanged = area != _state.value.loadedArea
+        loadJob = viewModelScope.launch {
+            _state.update { current ->
+                if (areaChanged) {
+                    current.copy(
+                        loadedArea = area,
+                        profiles = emptyList(),
+                        isLoading = true,
+                        isLoadingMore = false,
+                        nextStart = 0,
+                        hasMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                } else {
+                    current.copy(
+                        isLoading = true,
+                        isLoadingMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                }
+            }
+            datingRepository.getProfilesPage(area = area, start = 0)
+                .map { page -> page.copy(items = datingDisplayMapper.applyCardDefaults(page.items)) }
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
                     _state.update {
                         it.copy(
-                            profiles = datingDisplayMapper.applyCardDefaults(profiles),
+                            loadedArea = area,
+                            profiles = page.items.distinctBy { card -> card.id },
                             isLoading = false,
-                            error = null
+                            isLoadingMore = false,
+                            nextStart = page.nextStart,
+                            hasMore = page.hasMore,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
-                            profiles = emptyList(),
                             isLoading = false,
-                            error = error.message
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val area = current.selectedArea
+        val start = current.nextStart
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            datingRepository.getProfilesPage(area = area, start = start)
+                .map { page -> page.copy(items = datingDisplayMapper.applyCardDefaults(page.items)) }
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            profiles = (existing.profiles + page.items).distinctBy { card -> card.id },
+                            isLoadingMore = false,
+                            nextStart = page.nextStart,
+                            hasMore = page.hasMore,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
                         )
                     }
                 }
@@ -115,6 +220,9 @@ class DatingDetailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<DatingModuleEvent>()
     val events: SharedFlow<DatingModuleEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -124,23 +232,35 @@ class DatingDetailViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    error = context.getString(R.string.dating_detail_missing)
+                    error = context.getString(R.string.dating_detail_missing),
+                    hasError = true
                 )
             }
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             datingRepository.getProfileDetail(profileId)
                 .onSuccess { detail ->
-                    _state.update { it.copy(detail = datingDisplayMapper.applyDetailDefaults(detail), isLoading = false, error = null) }
-                }
-                .onFailure { error ->
+                    if (generation != loadGeneration) return@onSuccess
                     _state.update {
                         it.copy(
-                            detail = null,
+                            detail = datingDisplayMapper.applyDetailDefaults(detail),
                             isLoading = false,
-                            error = context.getString(R.string.dating_detail_load_failed)
+                            error = null,
+                            hasError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.message ?: context.getString(R.string.dating_detail_load_failed),
+                            hasError = true
                         )
                     }
                 }
@@ -154,16 +274,16 @@ class DatingDetailViewModel @Inject constructor(
             normalizedContent.length > 50 -> emitMessage(context.getString(R.string.dating_pick_too_long))
             else -> {
                 viewModelScope.launch {
-                    _state.update { it.copy(isSubmitting = true, error = null) }
+                    _state.update { it.copy(isSubmitting = true) }
                     datingRepository.submitPick(profileId = profileId, content = normalizedContent)
                         .onSuccess {
-                            _state.update { it.copy(isSubmitting = false, error = null) }
+                            _state.update { it.copy(isSubmitting = false) }
                             _events.emit(DatingModuleEvent.ShowMessage(context.getString(R.string.dating_pick_success)))
                             refresh()
                         }
                         .onFailure { _ ->
                             val msg = context.getString(R.string.dating_pick_failed)
-                            _state.update { it.copy(isSubmitting = false, error = msg) }
+                            _state.update { it.copy(isSubmitting = false) }
                             emitMessage(msg)
                         }
                 }
@@ -248,7 +368,7 @@ class DatingPublishViewModel @Inject constructor(
                         _state.update { it.copy(isSubmitting = false, error = null) }
                         _events.emit(DatingModuleEvent.ShowMessage(context.getString(R.string.dating_publish_success)))
                         _events.emit(DatingModuleEvent.Submitted)
-                    }.onFailure { error ->
+                    }.onFailure { _ ->
                         val msg = context.getString(R.string.dating_publish_failed)
                         _state.update { it.copy(isSubmitting = false, error = msg) }
                         emitMessage(msg)

@@ -15,6 +15,7 @@ import cn.gdeiassistant.model.ExpressPostDetail
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,11 +29,33 @@ import javax.inject.Inject
 
 data class ExpressUiState(
     val query: String = "",
+    val activeQuery: String = "",
     val posts: List<ExpressPost> = emptyList(),
     val myPosts: List<ExpressPost> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false
+) {
+    val hasActiveFilter: Boolean
+        get() = activeQuery.isNotBlank()
+
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+
+    val isNoResultsState: Boolean
+        get() = !isLoading && !isErrorState && posts.isEmpty() && hasActiveFilter
+
+    val isEmptyState: Boolean
+        get() = !isLoading && !isErrorState && posts.isEmpty() && !hasActiveFilter
+}
 
 data class ExpressDetailUiState(
     val detail: ExpressPostDetail? = null,
@@ -41,14 +64,30 @@ data class ExpressDetailUiState(
     val isSubmittingComment: Boolean = false,
     val isSubmittingLike: Boolean = false,
     val isSubmittingGuess: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 data class ExpressProfileUiState(
     val items: List<ExpressPost> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+}
 
 data class ExpressPublishUiState(
     val isSubmitting: Boolean = false,
@@ -70,8 +109,13 @@ class ExpressViewModel @Inject constructor(
     private val displayMapper: ExpressDisplayMapper
 ) : ViewModel() {
 
+    private val pageSize = ExpressRepository.PAGE_SIZE
     private val _state = MutableStateFlow(ExpressUiState())
     val state: StateFlow<ExpressUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
 
     init {
         refresh()
@@ -81,28 +125,133 @@ class ExpressViewModel @Inject constructor(
         _state.update { it.copy(query = value) }
     }
 
-    fun clearQuery() {
-        _state.update { it.copy(query = "") }
-        refresh()
+    fun submitSearch() {
+        load(_state.value.query.trim())
     }
 
+    fun clearQuery() {
+        _state.update { it.copy(query = "") }
+        load("")
+    }
+
+    /** Reloads the submitted search (activeQuery), never the text still being typed. */
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val keyword = _state.value.query.trim().takeIf { it.isNotBlank() }
-            val postsDeferred = async { expressRepository.getPosts(keyword = keyword) }
+        load(_state.value.activeQuery)
+    }
+
+    // The previous load is not cancelled: its result is dropped by the generation checks below.
+    private fun load(requestedKeyword: String) {
+        val generation = ++loadGeneration
+        loadMoreJob?.cancel()
+        val scopeChanged = requestedKeyword != _state.value.activeQuery
+        loadJob = viewModelScope.launch {
+            _state.update { current ->
+                if (scopeChanged) {
+                    current.copy(
+                        activeQuery = requestedKeyword,
+                        posts = emptyList(),
+                        isLoading = true,
+                        isLoadingMore = false,
+                        nextStart = 0,
+                        hasMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                } else {
+                    current.copy(
+                        isLoading = true,
+                        isLoadingMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                }
+            }
+            val keywordParam = requestedKeyword.takeIf { it.isNotBlank() }
+            val postsDeferred = async {
+                expressRepository.getPosts(keyword = keywordParam, start = 0, size = pageSize)
+            }
             val mineDeferred = async { expressRepository.getMyPosts() }
             val postsResult = postsDeferred.await().map { displayMapper.applyPostDefaults(it) }
             val myPostsResult = mineDeferred.await().map { displayMapper.applyPostDefaults(it) }
-            val error = postsResult.exceptionOrNull()?.message ?: myPostsResult.exceptionOrNull()?.message
+            val updatedMyPosts = myPostsResult.getOrNull()
+            postsResult
+                .onSuccess { posts ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { current ->
+                        current.copy(
+                            activeQuery = requestedKeyword,
+                            posts = posts.distinctBy { it.id },
+                            myPosts = updatedMyPosts ?: current.myPosts,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            nextStart = posts.size,
+                            hasMore = posts.size >= pageSize,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { current ->
+                        current.copy(
+                            myPosts = updatedMyPosts ?: current.myPosts,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val start = current.nextStart
+        val keywordParam = current.activeQuery.takeIf { it.isNotBlank() }
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
             _state.update {
                 it.copy(
-                    posts = postsResult.getOrDefault(emptyList()),
-                    myPosts = myPostsResult.getOrDefault(emptyList()),
-                    isLoading = false,
-                    error = error
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
                 )
             }
+            expressRepository.getPosts(keyword = keywordParam, start = start, size = pageSize)
+                .map { displayMapper.applyPostDefaults(it) }
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            posts = (existing.posts + page).distinctBy { it.id },
+                            isLoadingMore = false,
+                            nextStart = start + page.size,
+                            hasMore = page.size >= pageSize,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
+                        )
+                    }
+                }
         }
     }
 }
@@ -123,45 +272,60 @@ class ExpressDetailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<ExpressDetailEvent>()
     val events: SharedFlow<ExpressDetailEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
         if (postId.isBlank()) {
-            _state.update { it.copy(isLoading = false, error = context.getString(R.string.express_missing_id)) }
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    error = context.getString(R.string.express_missing_id),
+                    hasError = true
+                )
+            }
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             val detailDeferred = async { expressRepository.getDetail(postId) }
             val commentsDeferred = async { expressRepository.getComments(postId) }
             val detailResult = detailDeferred.await().map { displayMapper.applyDetailDefaults(it) }
             val commentsResult = commentsDeferred.await().map { displayMapper.applyCommentDefaults(it) }
+            if (generation != loadGeneration) return@launch
             detailResult
                 .onSuccess { detail ->
-                    _state.update {
-                        it.copy(
+                    if (generation != loadGeneration) return@onSuccess
+                    val commentsError = commentsResult.exceptionOrNull()
+                    _state.update { current ->
+                        current.copy(
                             detail = detail,
-                            comments = commentsResult.getOrDefault(emptyList()),
+                            comments = commentsResult.getOrElse { current.comments },
                             isLoading = false,
                             isSubmittingComment = false,
                             isSubmittingLike = false,
                             isSubmittingGuess = false,
-                            error = commentsResult.exceptionOrNull()?.message
+                            error = commentsError?.message,
+                            hasError = commentsError != null
                         )
                     }
                 }
                 .onFailure { error ->
-                    _state.update {
-                        it.copy(
-                            detail = null,
-                            comments = emptyList(),
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { current ->
+                        current.copy(
                             isLoading = false,
                             isSubmittingComment = false,
                             isSubmittingLike = false,
                             isSubmittingGuess = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true
                         )
                     }
                 }
@@ -251,23 +415,103 @@ class ExpressProfileViewModel @Inject constructor(
     private val displayMapper: ExpressDisplayMapper
 ) : ViewModel() {
 
+    private val pageSize = ExpressRepository.PAGE_SIZE
     private val _state = MutableStateFlow(ExpressProfileUiState())
     val state: StateFlow<ExpressProfileUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
 
     init {
         refresh()
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            expressRepository.getMyPosts()
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadMoreJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoading = true,
+                    isLoadingMore = false,
+                    error = null,
+                    hasError = false,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            expressRepository.getMyPosts(start = 0, size = pageSize)
                 .map { displayMapper.applyPostDefaults(it) }
                 .onSuccess { items ->
-                    _state.update { it.copy(items = items, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update {
+                        it.copy(
+                            items = items.distinctBy { post -> post.id },
+                            isLoading = false,
+                            isLoadingMore = false,
+                            nextStart = items.size,
+                            hasMore = items.size >= pageSize,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
                 }
                 .onFailure { error ->
-                    _state.update { it.copy(items = emptyList(), isLoading = false, error = error.message) }
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val start = current.nextStart
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            expressRepository.getMyPosts(start = start, size = pageSize)
+                .map { displayMapper.applyPostDefaults(it) }
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            items = (existing.items + page).distinctBy { post -> post.id },
+                            isLoadingMore = false,
+                            nextStart = start + page.size,
+                            hasMore = page.size >= pageSize,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
+                        )
+                    }
                 }
         }
     }

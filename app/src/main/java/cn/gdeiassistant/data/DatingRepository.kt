@@ -29,6 +29,12 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class DatingProfilesPage(
+    val items: List<DatingProfileCard>,
+    val nextStart: Int,
+    val hasMore: Boolean
+)
+
 @Singleton
 class DatingRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -38,13 +44,38 @@ class DatingRepository @Inject constructor(
     // Note: Context is retained only for Uri/ContentResolver operations (toPart, queryDisplayName).
     // All display-text formatting has been moved to DatingDisplayMapper.
 
-    suspend fun getProfiles(area: DatingArea): Result<List<DatingProfileCard>> = withContext(Dispatchers.IO) {
-        safeApiCall { datingApi.getProfiles(area = area.remoteValue, start = 0) }
-            .map { items ->
-                items.orEmpty()
-                    .map(::mapProfileCard)
-                    .filterNot { it.isMine }
+    companion object {
+        const val PAGE_SIZE = 10
+        const val MAX_FILTERED_PAGE_SCANS = 5
+    }
+
+    suspend fun getProfiles(area: DatingArea, start: Int = 0): Result<List<DatingProfileCard>> =
+        getProfilesPage(area = area, start = start).map { it.items }
+
+    /**
+     * The viewer's own profile is filtered out, so a raw page can have no visible card while more
+     * pages exist. Keep reading (bounded) until a card is visible or the list ends; if the bound is
+     * hit, hasMore stays true and the UI offers load-more instead of an empty state.
+     */
+    suspend fun getProfilesPage(area: DatingArea, start: Int = 0): Result<DatingProfilesPage> = withContext(Dispatchers.IO) {
+        var cursor = start
+        var hasMore = true
+        var attempts = 0
+        while (hasMore && attempts < MAX_FILTERED_PAGE_SCANS) {
+            attempts++
+            val raw = safeApiCall { datingApi.getProfiles(area = area.remoteValue, start = cursor) }
+                .getOrElse { return@withContext Result.failure(it) }
+                .orEmpty()
+            cursor += raw.size
+            hasMore = raw.size >= PAGE_SIZE
+            val items = raw
+                .map(::mapProfileCard)
+                .filterNot { it.isMine }
+            if (items.isNotEmpty()) {
+                return@withContext Result.success(DatingProfilesPage(items, cursor, hasMore))
             }
+        }
+        Result.success(DatingProfilesPage(emptyList(), cursor, hasMore))
     }
 
     suspend fun getProfileDetail(id: String): Result<DatingProfileDetail> = withContext(Dispatchers.IO) {

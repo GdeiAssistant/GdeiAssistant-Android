@@ -14,6 +14,7 @@ import cn.gdeiassistant.model.SecretPost
 import cn.gdeiassistant.model.SecretVoiceDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,8 +30,20 @@ data class SecretUiState(
     val posts: List<SecretPost> = emptyList(),
     val myPosts: List<SecretPost> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+}
 
 data class SecretPublishUiState(
     val isSubmitting: Boolean = false,
@@ -48,29 +61,112 @@ class SecretViewModel @Inject constructor(
     private val displayMapper: SecretDisplayMapper
 ) : ViewModel() {
 
+    private val pageSize = SecretRepository.PAGE_SIZE
     private val _state = MutableStateFlow(SecretUiState())
     val state: StateFlow<SecretUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
 
     init {
         refresh()
     }
 
+    // The previous load is not cancelled: its result is dropped by the generation checks below.
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val postsDeferred = async { secretRepository.getPosts() }
-            val mineDeferred = async { secretRepository.getMyPosts() }
-            val postsResult = postsDeferred.await().map { displayMapper.applyPostDefaults(it) }
-            val myPostsResult = mineDeferred.await().map { displayMapper.applyPostDefaults(it) }
-            val error = postsResult.exceptionOrNull()?.message ?: myPostsResult.exceptionOrNull()?.message
+        val generation = ++loadGeneration
+        loadMoreJob?.cancel()
+        loadJob = viewModelScope.launch {
             _state.update {
                 it.copy(
-                    posts = postsResult.getOrDefault(emptyList()),
-                    myPosts = myPostsResult.getOrDefault(emptyList()),
-                    isLoading = false,
-                    error = error
+                    isLoading = true,
+                    isLoadingMore = false,
+                    error = null,
+                    hasError = false,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
                 )
             }
+            val postsDeferred = async { secretRepository.getPostsPage(start = 0, size = pageSize) }
+            val mineDeferred = async { secretRepository.getMyPosts(start = 0, size = pageSize) }
+            val postsResult = postsDeferred.await().map { page ->
+                page.copy(items = displayMapper.applyPostDefaults(page.items))
+            }
+            val myPostsResult = mineDeferred.await().map { displayMapper.applyPostDefaults(it) }
+            val updatedMyPosts = myPostsResult.getOrNull()
+            postsResult
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { current ->
+                        current.copy(
+                            posts = page.items.distinctBy { it.id },
+                            myPosts = updatedMyPosts ?: current.myPosts,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            nextStart = page.nextStart,
+                            hasMore = page.hasMore,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { current ->
+                        current.copy(
+                            myPosts = updatedMyPosts ?: current.myPosts,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val start = current.nextStart
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            secretRepository.getPostsPage(start = start, size = pageSize)
+                .map { page -> page.copy(items = displayMapper.applyPostDefaults(page.items)) }
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            posts = (existing.posts + page.items).distinctBy { it.id },
+                            isLoadingMore = false,
+                            nextStart = page.nextStart,
+                            hasMore = page.hasMore,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
+                        )
+                    }
+                }
         }
     }
 }

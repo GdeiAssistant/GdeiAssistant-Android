@@ -1634,4 +1634,25 @@
     <string name="lost_found_load_more">さらに読み込む</string>
     <string name="lost_found_loading_more">読み込み中…</string>
     <string name="lost_found_no_matches_loaded_yet">読み込み済みの投稿に一致する項目はありません。さらに読み込んで探せます</string>
+
+    <!-- Mobile design v4: campus social -->
+    <string name="social_v4_retry">再読み込み</string>
+    <string name="social_v4_load_more">さらに読み込む</string>
+    <string name="social_v4_loading_more">読み込み中…</string>
+    <string name="social_v4_remove_image">写真を削除</string>
+    <string name="topic_v4_eyebrow">キャンパス討論・話題</string>
+    <string name="topic_no_results">一致する話題が見つかりません</string>
+    <string name="topic_publish_photos_label">写真（任意・最大4枚）</string>
+    <string name="express_v4_eyebrow">匿名告白・名前当て</string>
+    <string name="express_no_results">一致する告白が見つかりません</string>
+    <string name="secret_v4_eyebrow">匿名投稿・木にだけ打ち明ける</string>
+    <string name="secret_publish_mode_label">投稿形式</string>
+    <string name="dating_v4_eyebrow">キャンパス交流・ルームメイト紹介</string>
+    <string name="dating_publish_photo_label">写真（任意・1枚まで）</string>
+    <string name="photograph_v4_eyebrow">キャンパスの風景・日々の暮らし</string>
+    <string name="photograph_publish_photos_label">作品写真（1〜4枚必須）</string>
+    <string name="photograph_publish_category_label">カテゴリ</string>
+    <string name="photograph_no_results">このカテゴリに一致する作品はありません</string>
+    <string name="photograph_clear_filter">すべての作品を見る</string>
+    <string name="photograph_like_count_short">%1$d いいね</string>
 </resources>

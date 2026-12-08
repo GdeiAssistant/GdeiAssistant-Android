@@ -21,12 +21,20 @@ class ExpressRepository @Inject constructor(
     private val expressApi: ExpressApi
 ) {
 
-    suspend fun getPosts(keyword: String? = null): Result<List<ExpressPost>> = withContext(Dispatchers.IO) {
+    companion object {
+        const val PAGE_SIZE = 20
+    }
+
+    suspend fun getPosts(
+        keyword: String? = null,
+        start: Int = 0,
+        size: Int = PAGE_SIZE
+    ): Result<List<ExpressPost>> = withContext(Dispatchers.IO) {
         val normalizedKeyword = keyword?.trim().orEmpty()
         val result = if (normalizedKeyword.isBlank()) {
-            safeApiCall { expressApi.getPosts(start = 0, size = 20) }
+            safeApiCall { expressApi.getPosts(start = start, size = size) }
         } else {
-            safeApiCall { expressApi.searchPosts(keyword = normalizedKeyword, start = 0, size = 20) }
+            safeApiCall { expressApi.searchPosts(keyword = normalizedKeyword, start = start, size = size) }
         }
         result
             .mapCatching { items ->
@@ -36,8 +44,11 @@ class ExpressRepository @Inject constructor(
             }
     }
 
-    suspend fun getMyPosts(): Result<List<ExpressPost>> = withContext(Dispatchers.IO) {
-        safeApiCall { expressApi.getMyPosts(start = 0, size = 50) }
+    suspend fun getMyPosts(
+        start: Int = 0,
+        size: Int = 50
+    ): Result<List<ExpressPost>> = withContext(Dispatchers.IO) {
+        safeApiCall { expressApi.getMyPosts(start = start, size = size) }
             .mapCatching { items ->
                 items.orEmpty()
                     .map(::mapPost)

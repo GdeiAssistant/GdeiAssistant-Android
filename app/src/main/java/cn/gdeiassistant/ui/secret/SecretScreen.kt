@@ -1,7 +1,6 @@
 package cn.gdeiassistant.ui.secret
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,61 +11,80 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.model.SecretComment
 import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.model.SecretPost
-import cn.gdeiassistant.ui.components.EditorialPullQuote
-import cn.gdeiassistant.ui.components.EditorialTag
+import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.ActionTile
-import cn.gdeiassistant.ui.components.BadgePill
-import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.MetricChip
+import cn.gdeiassistant.ui.components.showEmptyState
+import cn.gdeiassistant.ui.components.GhostButton
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.NativeAudioPlayerCard
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.SocialActionMetric
+import cn.gdeiassistant.ui.components.SocialCommentRow
+import cn.gdeiassistant.ui.components.SocialLoadMoreFooter
+import cn.gdeiassistant.ui.components.SocialPublishFab
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeLoadingPane
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TwoPaneScreen
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.GdeiWindowWidthClass
 import cn.gdeiassistant.ui.util.rememberGdeiWindowWidthClass
 import kotlinx.coroutines.flow.collectLatest
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SecretScreen(navController: NavHostController) {
     val viewModel: SecretViewModel = hiltViewModel()
@@ -95,44 +113,105 @@ fun SecretScreen(navController: NavHostController) {
                 navController.navigate(Routes.secretDetail(pendingPostId))
             }
         }
-        LazyScreen(
-            title = stringResource(R.string.secret_title),
-            onBack = navController::popBackStack,
-            actions = {
-                IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.secret_refresh))
-                }
-            }
-        ) {
-            secretListItems(
-                state = state,
-                onOpenProfile = { navController.navigate(Routes.SECRET_PROFILE) },
-                onOpenPublish = { navController.navigate(Routes.SECRET_PUBLISH) },
-                onOpenPost = { postId -> navController.navigate(Routes.secretDetail(postId)) }
-            )
-        }
-    } else {
-        val detailViewModel: SecretDetailViewModel = hiltViewModel()
-        TwoPaneScreen(
-            title = stringResource(R.string.secret_title),
-            onBack = navController::popBackStack,
-            actions = {
-                IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.secret_refresh))
-                }
+        val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                AppTopBar(
+                    title = "",
+                    onBackClick = navController::popBackStack,
+                    actions = {
+                        TextButton(onClick = { navController.navigate(Routes.SECRET_PROFILE) }) {
+                            Text(
+                                text = stringResource(R.string.secret_my_posts_title),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.secret_refresh),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    scrollBehavior = scrollBehavior
+                )
             },
-            listPane = {
+            floatingActionButton = {
+                SocialPublishFab(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.secret_publish_title),
+                    onClick = { navController.navigate(Routes.SECRET_PUBLISH) }
+                )
+            }
+        ) { innerPadding ->
+            PullToRefreshBox(
+                isRefreshing = state.isLoading && state.posts.isNotEmpty(),
+                onRefresh = viewModel::refresh,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     secretListItems(
                         state = state,
-                        onOpenProfile = { navController.navigate(Routes.SECRET_PROFILE) },
-                        onOpenPublish = { navController.navigate(Routes.SECRET_PUBLISH) },
-                        onOpenPost = { postId -> selectedPostId = postId }
+                        onRetry = viewModel::refresh,
+                        onLoadMore = viewModel::loadMore,
+                        onOpenPost = { postId -> navController.navigate(Routes.secretDetail(postId)) }
                     )
+                }
+            }
+        }
+    } else {
+        val detailViewModel: SecretDetailViewModel = hiltViewModel()
+        TwoPaneScreen(
+            title = "",
+            onBack = navController::popBackStack,
+            actions = {
+                TextButton(onClick = { navController.navigate(Routes.SECRET_PROFILE) }) {
+                    Text(
+                        text = stringResource(R.string.secret_my_posts_title),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                TextButton(onClick = { navController.navigate(Routes.SECRET_PUBLISH) }) {
+                    Text(
+                        text = stringResource(R.string.secret_publish_title),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.secret_refresh),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            listPane = {
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading && state.posts.isNotEmpty(),
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        secretListItems(
+                            state = state,
+                            onRetry = viewModel::refresh,
+                            onLoadMore = viewModel::loadMore,
+                            onOpenPost = { postId -> selectedPostId = postId }
+                        )
+                    }
                 }
             },
             detailPane = {
@@ -154,72 +233,87 @@ fun SecretScreen(navController: NavHostController) {
 
 private fun LazyListScope.secretListItems(
     state: SecretUiState,
-    onOpenProfile: () -> Unit,
-    onOpenPublish: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onOpenPost: (String) -> Unit
 ) {
     item {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile(
-                title = stringResource(R.string.secret_my_posts_title),
-                subtitle = stringResource(R.string.secret_my_posts_subtitle),
-                icon = Icons.Rounded.Person,
-                onClick = onOpenProfile,
-                tint = MaterialTheme.colorScheme.primary,
-                emphasized = true,
-                modifier = Modifier.weight(1f)
-            )
-            ActionTile(
-                title = stringResource(R.string.secret_publish_title),
-                subtitle = stringResource(R.string.secret_publish_subtitle),
-                icon = Icons.AutoMirrored.Rounded.NoteAdd,
-                onClick = onOpenPublish,
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-    if (!state.error.isNullOrBlank()) {
-        item {
-            StatusBanner(
-                title = stringResource(R.string.load_failed),
-                body = state.error.orEmpty(),
-                icon = Icons.Rounded.AutoStories,
-            )
-        }
+        LingnanPageHeader(
+            subtitle = stringResource(R.string.secret_v4_eyebrow),
+            title = stringResource(R.string.secret_title)
+        )
     }
     when {
-        state.isLoading && state.posts.isEmpty() -> item { SecretLoadingPane() }
-        state.posts.isEmpty() -> item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp)
-            ) {
-                EmptyState(
-                    icon = Icons.Rounded.AutoStories,
-                    category = EmptyCategory.Community,
-                    message = stringResource(R.string.secret_empty),
-                    modifier = Modifier.fillMaxSize()
+        state.isLoading && state.posts.isEmpty() -> {
+            item { TradeLoadingPane() }
+        }
+        state.isErrorState && state.posts.isEmpty() -> {
+            item {
+                TradeErrorState(
+                    message = state.error,
+                    retryLabel = stringResource(R.string.social_v4_retry),
+                    onRetry = onRetry,
+                    icon = Icons.Rounded.AutoStories
                 )
             }
         }
+        showEmptyState(state.posts, state.hasMore, state.isLoading, state.isErrorState) -> {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.AutoStories,
+                        category = EmptyCategory.Community,
+                        message = stringResource(R.string.secret_empty),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
         else -> {
+            if (state.isErrorState) {
+                item(key = "secret_retry_banner") {
+                    TradeRetryBanner(
+                        message = state.error,
+                        retryLabel = stringResource(R.string.social_v4_retry),
+                        onRetry = onRetry
+                    )
+                }
+            }
             items(state.posts, key = { it.id }) { post ->
-                SecretPostCard(
+                SecretNoteCard(
                     post = post,
                     onClick = { onOpenPost(post.id) }
                 )
+            }
+            if (state.hasMore || state.isLoadMoreErrorState) {
+                item(key = "secret_load_more") {
+                    SocialLoadMoreFooter(
+                        hasMore = state.hasMore,
+                        isLoadingMore = state.isLoadingMore,
+                        hasError = state.isLoadMoreErrorState,
+                        errorMessage = state.loadMoreError,
+                        loadMoreLabel = stringResource(R.string.social_v4_load_more),
+                        loadingMoreLabel = stringResource(R.string.social_v4_loading_more),
+                        retryLabel = stringResource(R.string.social_v4_retry),
+                        onLoadMore = onLoadMore
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SecretDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: SecretDetailViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var commentText by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(viewModel) {
@@ -232,21 +326,40 @@ fun SecretDetailScreen(navController: NavHostController) {
         }
     }
 
-    LazyScreen(
-        title = stringResource(R.string.secret_detail_title),
-        onBack = navController::popBackStack,
-        actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.secret_refresh))
-            }
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AppTopBar(
+                title = "",
+                onBackClick = navController::popBackStack,
+                actions = {
+                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.secret_refresh),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
         }
-    ) {
-        secretDetailItems(
-            state = state,
-            viewModel = viewModel,
-            commentText = commentText,
-            onCommentChange = { commentText = it }
-        )
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            secretDetailItems(
+                state = state,
+                viewModel = viewModel,
+                commentText = commentText,
+                onCommentChange = { commentText = it }
+            )
+        }
     }
 }
 
@@ -256,15 +369,25 @@ private fun SecretDetailPane(
     viewModel: SecretDetailViewModel,
     postId: String
 ) {
+    val context = LocalContext.current
     LaunchedEffect(postId) {
         viewModel.bindPost(postId)
     }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collectLatest { event ->
+            when (event) {
+                is SecretDetailEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var commentText by rememberSaveable { mutableStateOf("") }
+    var commentText by rememberSaveable(postId) { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         secretDetailItems(
             state = state,
@@ -281,32 +404,48 @@ private fun LazyListScope.secretDetailItems(
     commentText: String,
     onCommentChange: (String) -> Unit
 ) {
+    val detail = state.detail
     when {
-        state.isLoading -> item { SecretLoadingPane() }
-        !state.error.isNullOrBlank() -> item {
-            StatusBanner(
-                title = stringResource(R.string.load_failed),
-                body = state.error.orEmpty(),
-                icon = Icons.Rounded.AutoStories,
-            )
+        state.isLoading && detail == null -> {
+            item { TradeLoadingPane() }
         }
-        state.detail == null -> item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp)
-            ) {
-                EmptyState(
-                    icon = Icons.Rounded.AutoStories,
-                    category = EmptyCategory.LoadError,
-                    message = stringResource(R.string.secret_detail_missing),
-                    modifier = Modifier.fillMaxSize()
+        state.isErrorState && detail == null -> {
+            item {
+                TradeErrorState(
+                    message = state.error,
+                    retryLabel = stringResource(R.string.social_v4_retry),
+                    onRetry = viewModel::refresh,
+                    icon = Icons.Rounded.AutoStories
                 )
             }
         }
+        detail == null -> {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(260.dp)
+                ) {
+                    EmptyState(
+                        icon = Icons.Rounded.AutoStories,
+                        category = EmptyCategory.LoadError,
+                        message = stringResource(R.string.secret_detail_missing),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
         else -> {
-            val detail = requireNotNull(state.detail)
-            item { SecretDetailHero(detail = detail) }
+            if (state.isErrorState) {
+                item(key = "secret_detail_retry_banner") {
+                    TradeRetryBanner(
+                        message = state.error,
+                        retryLabel = stringResource(R.string.social_v4_retry),
+                        onRetry = viewModel::refresh
+                    )
+                }
+            }
+            item { SecretDetailHeader(detail = detail) }
             if (!detail.post.voiceUrl.isNullOrBlank()) {
                 item {
                     NativeAudioPlayerCard(
@@ -317,85 +456,213 @@ private fun LazyListScope.secretDetailItems(
                 }
             }
             item {
-                ActionTile(
-                    title = if (detail.post.isLiked) {
-                        stringResource(R.string.secret_unlike_action)
-                    } else {
-                        stringResource(R.string.secret_like_action)
-                    },
-                    subtitle = stringResource(
-                        R.string.secret_like_count_value,
-                        detail.post.likeCount
-                    ),
-                    icon = Icons.Rounded.Favorite,
-                    onClick = viewModel::toggleLike,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    emphasized = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.secret_content_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(14.dp))
+                SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    LingnanSectionTitle(title = stringResource(R.string.secret_content_title))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = detail.content,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 16.sp,
+                            lineHeight = 28.sp
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.secret_comment_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                if (detail.post.isLiked) {
+                    GhostButton(
+                        text = "${stringResource(R.string.secret_unlike_action)} · ${stringResource(R.string.secret_like_count_value, detail.post.likeCount)}",
+                        icon = Icons.Rounded.Favorite,
+                        onClick = viewModel::toggleLike,
+                        enabled = !state.isSubmittingLike,
+                        borderColor = MaterialTheme.extendedColors.warmAccent,
+                        contentColor = MaterialTheme.extendedColors.warmAccent,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(14.dp))
+                } else {
+                    TintButton(
+                        text = "${stringResource(R.string.secret_like_action)} · ${stringResource(R.string.secret_like_count_value, detail.post.likeCount)}",
+                        icon = Icons.Rounded.FavoriteBorder,
+                        onClick = viewModel::toggleLike,
+                        enabled = !state.isSubmittingLike,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            item {
+                SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    LingnanSectionTitle(title = stringResource(R.string.secret_comment_title))
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = commentText,
                         onValueChange = onCommentChange,
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 4,
+                        shape = LingnanFieldShape,
+                        colors = lingnanTextFieldColors(),
                         placeholder = {
                             Text(text = stringResource(R.string.secret_comment_placeholder))
                         }
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(12.dp))
-                    Button(
+                    Spacer(modifier = Modifier.height(10.dp))
+                    TintButton(
+                        text = stringResource(R.string.secret_comment_send),
                         onClick = {
                             viewModel.submitComment(commentText)
                             onCommentChange("")
                         },
-                        enabled = !state.isSubmittingComment && commentText.isNotBlank()
-                    ) {
-                        Text(text = stringResource(R.string.secret_comment_send))
-                    }
+                        enabled = !state.isSubmittingComment && commentText.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.secret_comment_list_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    LingnanSectionTitle(
+                        title = stringResource(R.string.secret_comment_list_title),
+                        meta = state.commentsCount.toString()
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(14.dp))
-                    if (detail.comments.isEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (detail.comments.isEmpty() && !state.showCommentsEmptyHint) {
+                        // Comments failed to load or are reloading: no empty hint.
+                    } else if (detail.comments.isEmpty()) {
                         Text(
                             text = stringResource(R.string.secret_comment_empty),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
-                        detail.comments.forEach { comment ->
-                            SecretCommentRow(comment = comment)
+                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                        detail.comments.forEachIndexed { index, comment ->
+                            SocialCommentRow(
+                                author = comment.authorName,
+                                content = comment.content,
+                                timestamp = comment.createdAt,
+                                showBottomDivider = index < detail.comments.lastIndex
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SecretProfileScreen(navController: NavHostController) {
+    val viewModel: SecretProfileViewModel = hiltViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AppTopBar(
+                title = "",
+                onBackClick = navController::popBackStack,
+                actions = {
+                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.secret_refresh),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        }
+    ) { innerPadding ->
+        PullToRefreshBox(
+            isRefreshing = state.isLoading && state.items.isNotEmpty(),
+            onRefresh = viewModel::refresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    LingnanPageHeader(
+                        subtitle = stringResource(R.string.secret_title),
+                        title = stringResource(R.string.secret_profile_title)
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.secret_profile_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                when {
+                    state.isLoading && state.items.isEmpty() -> {
+                        item { TradeLoadingPane() }
+                    }
+                    state.isErrorState && state.items.isEmpty() -> {
+                        item {
+                            TradeErrorState(
+                                message = state.error,
+                                retryLabel = stringResource(R.string.social_v4_retry),
+                                onRetry = viewModel::refresh,
+                                icon = Icons.Rounded.Person
+                            )
+                        }
+                    }
+                    showEmptyState(state.items, state.hasMore, state.isLoading, state.isErrorState) -> {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(240.dp)
+                            ) {
+                                EmptyState(
+                                    icon = Icons.Rounded.Person,
+                                    category = EmptyCategory.Community,
+                                    message = stringResource(R.string.secret_profile_empty),
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        if (state.isErrorState) {
+                            item(key = "secret_profile_retry_banner") {
+                                TradeRetryBanner(
+                                    message = state.error,
+                                    retryLabel = stringResource(R.string.social_v4_retry),
+                                    onRetry = viewModel::refresh
+                                )
+                            }
+                        }
+                        items(state.items, key = { it.id }) { post ->
+                            SecretNoteCard(
+                                post = post,
+                                onClick = { navController.navigate(Routes.secretDetail(post.id)) }
+                            )
+                        }
+                        if (state.hasMore || state.isLoadMoreErrorState) {
+                            item(key = "secret_profile_load_more") {
+                                SocialLoadMoreFooter(
+                                    hasMore = state.hasMore,
+                                    isLoadingMore = state.isLoadingMore,
+                                    hasError = state.isLoadMoreErrorState,
+                                    errorMessage = state.loadMoreError,
+                                    loadMoreLabel = stringResource(R.string.social_v4_load_more),
+                                    loadingMoreLabel = stringResource(R.string.social_v4_loading_more),
+                                    retryLabel = stringResource(R.string.social_v4_retry),
+                                    onLoadMore = viewModel::loadMore
+                                )
+                            }
                         }
                     }
                 }
@@ -405,196 +672,133 @@ private fun LazyListScope.secretDetailItems(
 }
 
 @Composable
-fun SecretProfileScreen(navController: NavHostController) {
-    val viewModel: SecretProfileViewModel = hiltViewModel()
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LazyScreen(
-        title = stringResource(R.string.secret_profile_title),
-        onBack = navController::popBackStack,
-        actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.secret_refresh))
-            }
-        }
-    ) {
-        when {
-            state.isLoading && state.items.isEmpty() -> item { SecretLoadingPane() }
-            !state.error.isNullOrBlank() -> item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.Person,
-                )
-            }
-            state.items.isEmpty() -> item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
-                ) {
-                    EmptyState(
-                        icon = Icons.Rounded.Person,
-                        category = EmptyCategory.Community,
-                        message = stringResource(R.string.secret_profile_empty),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            else -> {
-                item {
-                    SectionCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.secret_profile_subtitle),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-                items(state.items, key = { it.id }) { post ->
-                    SecretPostCard(
-                        post = post,
-                        onClick = { navController.navigate(Routes.secretDetail(post.id)) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SecretDetailHero(detail: SecretDetail) {
-    SectionCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        EditorialTag(
-            text = if (detail.post.isVoice) {
-                stringResource(R.string.secret_voice_badge)
-            } else {
-                stringResource(R.string.secret_text_badge)
-            },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            borderColor = MaterialTheme.colorScheme.outlineVariant
-        )
-        Spacer(modifier = Modifier.size(16.dp))
-        Text(
-            text = detail.post.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricChip(
-                label = stringResource(R.string.secret_like_metric),
-                value = detail.post.likeCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            MetricChip(
-                label = stringResource(R.string.secret_comment_metric),
-                value = detail.post.commentCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SecretPostCard(
-    post: SecretPost,
-    onClick: () -> Unit
-) {
+private fun SecretDetailHeader(detail: SecretDetail) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                EditorialTag(
-                    text = if (post.isVoice) {
-                        stringResource(R.string.secret_voice_badge)
-                    } else {
-                        stringResource(R.string.secret_text_badge)
-                    }
-                )
-                secretTimerText(post)?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            EditorialPullQuote(
-                text = post.summary,
-                accentColor = MaterialTheme.colorScheme.primary,
-                maxLines = 3
-            )
-            Text(
-                text = "${post.createdAt} · ${stringResource(R.string.secret_like_count_value, post.likeCount)} · ${stringResource(R.string.secret_comment_count_value, post.commentCount)}",
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun SecretCommentRow(comment: SecretComment) {
-    androidx.compose.foundation.layout.Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LingnanStatusTag(
+                    text = if (detail.post.isVoice) {
+                        stringResource(R.string.secret_voice_badge)
+                    } else {
+                        stringResource(R.string.secret_text_badge)
+                    },
+                    tone = LingnanTagTone.PRIMARY
+                )
+                secretTimerText(detail.post)?.let { timer ->
+                    LingnanStatusTag(
+                        text = timer,
+                        tone = LingnanTagTone.KAPOK
+                    )
+                }
+            }
             Text(
-                text = comment.authorName,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = comment.createdAt,
-                style = MaterialTheme.typography.bodySmall,
+                text = detail.post.createdAt,
+                style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(6.dp))
         Text(
-            text = comment.content,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = detail.post.title,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp,
+                lineHeight = 30.sp
+            ),
+            color = MaterialTheme.colorScheme.onBackground
         )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SocialActionMetric(
+                icon = if (detail.post.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                text = "${stringResource(R.string.secret_like_metric)} ${detail.post.likeCount}",
+                tint = if (detail.post.isLiked) MaterialTheme.extendedColors.warmAccent else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SocialActionMetric(
+                icon = Icons.Rounded.ChatBubbleOutline,
+                text = "${stringResource(R.string.secret_comment_metric)} ${detail.post.commentCount}"
+            )
+        }
     }
 }
 
 @Composable
-private fun SecretLoadingPane() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp),
-        contentAlignment = Alignment.Center
+private fun SecretNoteCard(
+    post: SecretPost,
+    onClick: () -> Unit
+) {
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
     ) {
-        androidx.compose.material3.CircularProgressIndicator()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LingnanStatusTag(
+                text = if (post.isVoice) {
+                    stringResource(R.string.secret_voice_badge)
+                } else {
+                    stringResource(R.string.secret_text_badge)
+                },
+                tone = if (post.isVoice) LingnanTagTone.PRIMARY else LingnanTagTone.NEUTRAL
+            )
+            secretTimerText(post)?.let { timer ->
+                Text(
+                    text = timer,
+                    style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
+                    color = MaterialTheme.extendedColors.warmAccent
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = post.summary,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = FontFamily.Serif,
+                fontSize = 16.sp,
+                lineHeight = 27.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = post.createdAt,
+                style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SocialActionMetric(
+                    icon = if (post.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    text = post.likeCount.toString(),
+                    tint = if (post.isLiked) MaterialTheme.extendedColors.warmAccent else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SocialActionMetric(
+                    icon = Icons.Rounded.ChatBubbleOutline,
+                    text = post.commentCount.toString()
+                )
+            }
+        }
     }
 }
 
