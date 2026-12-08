@@ -6,13 +6,17 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -20,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,19 +38,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SecretDraftMode
-import cn.gdeiassistant.ui.components.BadgePill
-import cn.gdeiassistant.ui.components.HeroCard
+import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.SectionCard
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.SocialFormFieldLabel
+import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.runtime.mutableIntStateOf
 
 @Composable
 fun SecretPublishScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: SecretPublishViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val fieldColors = lingnanTextFieldColors()
     var content by rememberSaveable { mutableStateOf("") }
     var themeId by rememberSaveable { mutableIntStateOf(1) }
     var timerEnabled by rememberSaveable { mutableStateOf(false) }
@@ -74,72 +84,91 @@ fun SecretPublishScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.secret_publish_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            HeroCard(
-                modifier = Modifier.fillMaxWidth()
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.secret_title),
+                title = stringResource(R.string.secret_publish_title)
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.secret_publish_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                BadgePill(text = stringResource(R.string.secret_publish_title), onGradient = true)
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.secret_publish_subtitle),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
+                SocialFormFieldLabel(text = stringResource(R.string.secret_publish_mode_label))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LingnanPillChip(
+                        text = stringResource(R.string.secret_publish_mode_text),
+                        selected = mode == SecretDraftMode.TEXT,
+                        onClick = { modeRaw = SecretDraftMode.TEXT.name },
+                        surfaceUnselected = true
+                    )
+                    LingnanPillChip(
+                        text = stringResource(R.string.secret_publish_mode_voice),
+                        selected = mode == SecretDraftMode.VOICE,
+                        onClick = { modeRaw = SecretDraftMode.VOICE.name },
+                        surfaceUnselected = true
+                    )
+                }
             }
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.secret_publish_theme_label),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SocialFormFieldLabel(text = stringResource(R.string.secret_publish_theme_label))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     (1..4).forEach { id ->
-                        FilterChip(
+                        LingnanPillChip(
+                            text = secretThemeLabel(id),
                             selected = themeId == id,
                             onClick = { themeId = id },
-                            label = { Text(text = secretThemeLabel(id)) }
+                            surfaceUnselected = true
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.secret_publish_mode_text),
-                    style = MaterialTheme.typography.titleSmall
+            }
+        }
+        item {
+            if (mode == SecretDraftMode.TEXT) {
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(text = stringResource(R.string.secret_publish_content_label)) },
+                    minLines = 5,
+                    shape = LingnanFieldShape,
+                    colors = fieldColors
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = mode == SecretDraftMode.TEXT,
-                        onClick = { modeRaw = SecretDraftMode.TEXT.name },
-                        label = { Text(text = stringResource(R.string.secret_publish_mode_text)) }
-                    )
-                    FilterChip(
-                        selected = mode == SecretDraftMode.VOICE,
-                        onClick = { modeRaw = SecretDraftMode.VOICE.name },
-                        label = { Text(text = stringResource(R.string.secret_publish_mode_voice)) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                if (mode == SecretDraftMode.TEXT) {
-                    OutlinedTextField(
-                        value = content,
-                        onValueChange = { content = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(text = stringResource(R.string.secret_publish_content_label)) },
-                        minLines = 4
-                    )
-                } else {
-                    Button(
+            } else {
+                SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    GhostButton(
+                        text = stringResource(R.string.secret_publish_pick_voice),
+                        icon = Icons.Rounded.GraphicEq,
                         onClick = { voicePicker.launch(arrayOf("audio/*")) },
+                        enabled = !state.isSubmitting,
+                        borderColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(text = stringResource(R.string.secret_publish_pick_voice))
-                    }
+                    )
                     if (voiceName.isNotBlank()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -149,7 +178,13 @@ fun SecretPublishScreen(navController: NavHostController) {
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+        item {
+            SurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -157,30 +192,31 @@ fun SecretPublishScreen(navController: NavHostController) {
                 ) {
                     Text(
                         text = stringResource(R.string.secret_publish_timer_label),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Switch(
                         checked = timerEnabled,
                         onCheckedChange = { timerEnabled = it }
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        viewModel.submit(
-                            content = content,
-                            themeId = themeId,
-                            timerEnabled = timerEnabled,
-                            mode = mode,
-                            voiceUri = voiceUri
-                        )
-                    },
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(R.string.secret_publish_submit_action))
-                }
             }
+        }
+        item {
+            TintButton(
+                text = stringResource(R.string.secret_publish_submit_action),
+                onClick = {
+                    viewModel.submit(
+                        content = content,
+                        themeId = themeId,
+                        timerEnabled = timerEnabled,
+                        mode = mode,
+                        voiceUri = voiceUri
+                    )
+                },
+                enabled = !state.isSubmitting,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

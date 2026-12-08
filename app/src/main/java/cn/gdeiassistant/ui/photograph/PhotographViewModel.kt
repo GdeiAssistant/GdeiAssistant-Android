@@ -16,6 +16,8 @@ import cn.gdeiassistant.model.SelectedLocalImage
 import cn.gdeiassistant.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -30,28 +32,71 @@ private const val PHOTOGRAPH_CONTENT_MAX_LENGTH = 50
 
 data class PhotographUiState(
     val selectedCategory: PhotographCategory = PhotographCategory.CAMPUS,
+    val loadedCategory: PhotographCategory = PhotographCategory.CAMPUS,
     val stats: PhotographStats = PhotographStats(0, 0, 0),
     val posts: List<PhotographPost> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false,
+    val statsError: String? = null,
+    val hasStatsError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+
+    val isStatsErrorState: Boolean
+        get() = hasStatsError || !statsError.isNullOrBlank()
+}
 
 data class PhotographDetailUiState(
     val detail: PhotographPostDetail? = null,
     val comments: List<PhotographCommentItem> = emptyList(),
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
-    val error: String? = null
-)
+    val error: String? = null,
+    val hasError: Boolean = false
+) {
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+}
 
 data class PhotographProfileUiState(
     val items: List<PhotographPost> = emptyList(),
     val selectedCategory: PhotographCategory? = null,
     val isLoading: Boolean = true,
-    val error: String? = null
+    val isLoadingMore: Boolean = false,
+    val nextStart: Int = 0,
+    val hasMore: Boolean = false,
+    val error: String? = null,
+    val hasError: Boolean = false,
+    val loadMoreError: String? = null,
+    val hasLoadMoreError: Boolean = false
 ) {
     val visibleItems: List<PhotographPost>
         get() = selectedCategory?.let { category -> items.filter { it.category == category } } ?: items
+
+    val hasActiveFilter: Boolean
+        get() = selectedCategory != null
+
+    val isErrorState: Boolean
+        get() = hasError || !error.isNullOrBlank()
+
+    val isLoadMoreErrorState: Boolean
+        get() = hasLoadMoreError || !loadMoreError.isNullOrBlank()
+
+    val isNoResultsState: Boolean
+        get() = !isLoading && !isErrorState && visibleItems.isEmpty() && hasActiveFilter && !hasMore
+
+    val isEmptyState: Boolean
+        get() = !isLoading && !isErrorState && visibleItems.isEmpty() && !hasActiveFilter
 }
 
 data class PhotographPublishUiState(
@@ -69,8 +114,13 @@ class PhotographViewModel @Inject constructor(
     private val photographRepository: PhotographRepository
 ) : ViewModel() {
 
+    private val pageSize = PhotographRepository.PAGE_SIZE
     private val _state = MutableStateFlow(PhotographUiState())
     val state: StateFlow<PhotographUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
 
     init {
         refresh()
@@ -82,20 +132,129 @@ class PhotographViewModel @Inject constructor(
         refresh()
     }
 
+    /** Stats-banner retry: ignored while a load is already in flight. */
+    fun retryStats() {
+        if (loadJob?.isActive == true) return
+        refresh()
+    }
+
+    // The previous load is not cancelled: its result is dropped by the generation checks below.
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val category = _state.value.selectedCategory
-            val statsResult = photographRepository.getStats()
-            val postsResult = photographRepository.getPosts(category)
+        val generation = ++loadGeneration
+        loadMoreJob?.cancel()
+        val category = _state.value.selectedCategory
+        val categoryChanged = category != _state.value.loadedCategory
+        loadJob = viewModelScope.launch {
+            _state.update { current ->
+                if (categoryChanged) {
+                    current.copy(
+                        loadedCategory = category,
+                        posts = emptyList(),
+                        isLoading = true,
+                        isLoadingMore = false,
+                        nextStart = 0,
+                        hasMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                } else {
+                    current.copy(
+                        isLoading = true,
+                        isLoadingMore = false,
+                        error = null,
+                        hasError = false,
+                        loadMoreError = null,
+                        hasLoadMoreError = false
+                    )
+                }
+            }
+            val statsDeferred = async { photographRepository.getStats() }
+            val postsDeferred = async {
+                photographRepository.getPosts(category = category, start = 0, size = pageSize)
+            }
+            val statsResult = statsDeferred.await()
+            val postsResult = postsDeferred.await()
+            val updatedStats = statsResult.getOrNull()
+            val statsFailure = statsResult.exceptionOrNull()
+            postsResult
+                .onSuccess { posts ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { current ->
+                        current.copy(
+                            loadedCategory = category,
+                            stats = updatedStats ?: current.stats,
+                            statsError = statsFailure?.message,
+                            hasStatsError = statsFailure != null,
+                            posts = posts.distinctBy { it.id },
+                            isLoading = false,
+                            isLoadingMore = false,
+                            nextStart = posts.size,
+                            hasMore = posts.size >= pageSize,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update { current ->
+                        current.copy(
+                            stats = updatedStats ?: current.stats,
+                            statsError = statsFailure?.message,
+                            hasStatsError = statsFailure != null,
+                            isLoading = false,
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val category = current.selectedCategory
+        val start = current.nextStart
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
             _state.update {
                 it.copy(
-                    stats = statsResult.getOrDefault(PhotographStats(0, 0, 0)),
-                    posts = postsResult.getOrDefault(emptyList()),
-                    isLoading = false,
-                    error = postsResult.exceptionOrNull()?.message ?: statsResult.exceptionOrNull()?.message
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
                 )
             }
+            photographRepository.getPosts(category = category, start = start, size = pageSize)
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            posts = (existing.posts + page).distinctBy { it.id },
+                            isLoadingMore = false,
+                            nextStart = start + page.size,
+                            hasMore = page.size >= pageSize,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
+                        )
+                    }
+                }
         }
     }
 }
@@ -115,42 +274,57 @@ class PhotographDetailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<PhotographEvent>()
     val events: SharedFlow<PhotographEvent> = _events.asSharedFlow()
 
+    private var loadJob: Job? = null
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
         if (postId.isBlank()) {
-            _state.update { it.copy(isLoading = false, error = context.getString(R.string.photograph_missing_id)) }
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    error = context.getString(R.string.photograph_missing_id),
+                    hasError = true
+                )
+            }
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null, hasError = false) }
             photographRepository.getDetail(postId)
                 .onSuccess { detail ->
-                    val comments = if (detail.comments.isNotEmpty()) {
-                        detail.comments
+                    if (generation != loadGeneration) return@onSuccess
+                    val commentsResult = if (detail.comments.isNotEmpty()) {
+                        Result.success(detail.comments)
                     } else {
-                        photographRepository.getComments(postId).getOrDefault(emptyList())
+                        photographRepository.getComments(postId)
                     }
-                    _state.update {
-                        it.copy(
+                    if (generation != loadGeneration) return@onSuccess
+                    val commentsError = commentsResult.exceptionOrNull()
+                    _state.update { current ->
+                        current.copy(
                             detail = detail,
-                            comments = comments,
+                            comments = commentsResult.getOrElse { current.comments },
                             isLoading = false,
                             isSubmitting = false,
-                            error = null
+                            error = commentsError?.message,
+                            hasError = commentsError != null
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update {
                         it.copy(
-                            detail = null,
-                            comments = emptyList(),
                             isLoading = false,
                             isSubmitting = false,
-                            error = error.message
+                            error = error.message,
+                            hasError = true
                         )
                     }
                 }
@@ -206,8 +380,13 @@ class PhotographProfileViewModel @Inject constructor(
     private val photographRepository: PhotographRepository
 ) : ViewModel() {
 
+    private val pageSize = PhotographRepository.PAGE_SIZE
     private val _state = MutableStateFlow(PhotographProfileUiState())
     val state: StateFlow<PhotographProfileUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var loadGeneration = 0L
 
     init {
         refresh()
@@ -217,15 +396,93 @@ class PhotographProfileViewModel @Inject constructor(
         _state.update { it.copy(selectedCategory = category) }
     }
 
+    fun clearFilter() {
+        _state.update { it.copy(selectedCategory = null) }
+    }
+
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            photographRepository.getMyPosts()
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadMoreJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoading = true,
+                    isLoadingMore = false,
+                    error = null,
+                    hasError = false,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            photographRepository.getMyPosts(start = 0, size = pageSize)
                 .onSuccess { items ->
-                    _state.update { it.copy(items = items, isLoading = false, error = null) }
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update {
+                        it.copy(
+                            items = items.distinctBy { post -> post.id },
+                            isLoading = false,
+                            isLoadingMore = false,
+                            nextStart = items.size,
+                            hasMore = items.size >= pageSize,
+                            error = null,
+                            hasError = false,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
                 }
                 .onFailure { error ->
-                    _state.update { it.copy(items = emptyList(), isLoading = false, error = error.message) }
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            isLoadingMore = false,
+                            error = error.message,
+                            hasError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMore() {
+        val current = _state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        val generation = loadGeneration
+        val start = current.nextStart
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoadingMore = true,
+                    loadMoreError = null,
+                    hasLoadMoreError = false
+                )
+            }
+            photographRepository.getMyPosts(start = start, size = pageSize)
+                .onSuccess { page ->
+                    if (generation != loadGeneration) return@onSuccess
+                    _state.update { existing ->
+                        existing.copy(
+                            items = (existing.items + page).distinctBy { post -> post.id },
+                            isLoadingMore = false,
+                            nextStart = start + page.size,
+                            hasMore = page.size >= pageSize,
+                            loadMoreError = null,
+                            hasLoadMoreError = false
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            loadMoreError = error.message,
+                            hasLoadMoreError = true
+                        )
+                    }
                 }
         }
     }
@@ -244,7 +501,22 @@ class PhotographPublishViewModel @Inject constructor(
     val events: SharedFlow<PhotographEvent> = _events.asSharedFlow()
 
     fun setImages(images: List<SelectedLocalImage>) {
-        _state.update { it.copy(images = images.take(4)) }
+        _state.update { it.copy(images = images.distinctBy { img -> img.uri }.take(4)) }
+    }
+
+    fun addImages(added: List<SelectedLocalImage>) {
+        if (added.isEmpty()) return
+        _state.update { current ->
+            val existingUris = current.images.map { it.uri }.toSet()
+            val merged = (current.images + added.filterNot { it.uri in existingUris }).take(4)
+            current.copy(images = merged)
+        }
+    }
+
+    fun removeImage(uri: Uri) {
+        _state.update { current ->
+            current.copy(images = current.images.filterNot { it.uri == uri })
+        }
     }
 
     fun publish(

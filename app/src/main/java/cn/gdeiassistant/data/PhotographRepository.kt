@@ -39,16 +39,25 @@ class PhotographRepository @Inject constructor(
                 val commentsDeferred = async { safeApiCall { photographApi.getCommentCount() } }
                 val likesDeferred = async { safeApiCall { photographApi.getLikeCount() } }
                 PhotographStats(
-                    photoCount = photosDeferred.await().getOrNull() ?: 0,
-                    commentCount = commentsDeferred.await().getOrNull() ?: 0,
-                    likeCount = likesDeferred.await().getOrNull() ?: 0
+                    // A failed sub-request fails the whole call; it must not read as a real zero.
+                    photoCount = photosDeferred.await().getOrThrow() ?: 0,
+                    commentCount = commentsDeferred.await().getOrThrow() ?: 0,
+                    likeCount = likesDeferred.await().getOrThrow() ?: 0
                 )
             }
         }
     }
 
-    suspend fun getPosts(category: PhotographCategory): Result<List<PhotographPost>> = withContext(Dispatchers.IO) {
-        safeApiCall { photographApi.getPosts(type = category.rawValue, start = 0, size = 20) }
+    companion object {
+        const val PAGE_SIZE = 20
+    }
+
+    suspend fun getPosts(
+        category: PhotographCategory,
+        start: Int = 0,
+        size: Int = PAGE_SIZE
+    ): Result<List<PhotographPost>> = withContext(Dispatchers.IO) {
+        safeApiCall { photographApi.getPosts(type = category.rawValue, start = start, size = size) }
             .mapCatching { items ->
                 items.orEmpty()
                     .map(::mapPost)
@@ -56,8 +65,11 @@ class PhotographRepository @Inject constructor(
             }
     }
 
-    suspend fun getMyPosts(): Result<List<PhotographPost>> = withContext(Dispatchers.IO) {
-        safeApiCall { photographApi.getMyPosts(start = 0, size = 50) }
+    suspend fun getMyPosts(
+        start: Int = 0,
+        size: Int = 50
+    ): Result<List<PhotographPost>> = withContext(Dispatchers.IO) {
+        safeApiCall { photographApi.getMyPosts(start = start, size = size) }
             .mapCatching { items ->
                 items.orEmpty()
                     .map(::mapPost)

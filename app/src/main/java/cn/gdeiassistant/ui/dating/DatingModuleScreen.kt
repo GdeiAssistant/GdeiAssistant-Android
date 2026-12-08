@@ -16,70 +16,100 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.NoteAdd
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.model.LocalizedProfileCatalog
 import cn.gdeiassistant.model.DatingArea
 import cn.gdeiassistant.model.DatingProfileCard
 import cn.gdeiassistant.model.DatingProfileDetail
+import cn.gdeiassistant.model.LocalizedProfileCatalog
 import cn.gdeiassistant.model.ProfileFormSupport
-import cn.gdeiassistant.ui.components.ActionTile
-import cn.gdeiassistant.ui.components.BadgePill
+import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.GhostButton
+import cn.gdeiassistant.ui.components.showEmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.NativeImageGallery
-import cn.gdeiassistant.ui.components.RemoteThumbnail
-import cn.gdeiassistant.ui.components.SectionCard
-import cn.gdeiassistant.ui.components.SelectionPill
-import cn.gdeiassistant.ui.components.StatusBanner
+import cn.gdeiassistant.ui.components.LingnanFieldShape
+import cn.gdeiassistant.ui.components.LingnanInfoRow
+import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanPillChip
+import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.LingnanStatusTag
+import cn.gdeiassistant.ui.components.LingnanTagShape
+import cn.gdeiassistant.ui.components.LingnanTagTone
+import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
+import cn.gdeiassistant.ui.components.SocialFormFieldLabel
+import cn.gdeiassistant.ui.components.SocialLoadMoreFooter
+import cn.gdeiassistant.ui.components.SocialPublishFab
+import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.TradeErrorState
+import cn.gdeiassistant.ui.components.TradeHeroImageGallery
+import cn.gdeiassistant.ui.components.TradeImagePreviewDialog
+import cn.gdeiassistant.ui.components.TradeLoadingPane
+import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.TradeSelectedPhotoStrip
+import cn.gdeiassistant.ui.components.TradeThumbnailBox
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.runtime.mutableIntStateOf
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatingScreen(navController: NavHostController) {
-    val context = LocalContext.current
     val viewModel: DatingFeedViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     LaunchedEffect(savedStateHandle) {
         savedStateHandle?.getStateFlow(Routes.DATING_REFRESH_FLAG, false)?.collectLatest { needsRefresh ->
@@ -90,105 +120,150 @@ fun DatingScreen(navController: NavHostController) {
         }
     }
 
-    LazyScreen(
-        title = stringResource(R.string.dating_title),
-        onBack = navController::popBackStack,
-        actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.dating_feed_refresh))
-            }
+    val areaEntries = DatingArea.entries
+    val areaLabels = areaEntries.map { datingAreaLabel(it) }
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AppTopBar(
+                title = "",
+                onBackClick = navController::popBackStack,
+                actions = {
+                    TextButton(onClick = { navController.navigate(Routes.datingCenter()) }) {
+                        Text(
+                            text = stringResource(R.string.dating_center_entry_title),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.dating_feed_refresh),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        },
+        floatingActionButton = {
+            SocialPublishFab(
+                icon = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.dating_publish_title),
+                onClick = { navController.navigate(Routes.DATING_PUBLISH) }
+            )
         }
-    ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile(
-                    title = stringResource(R.string.dating_center_entry_title),
-                    subtitle = stringResource(R.string.dating_center_entry_subtitle),
-                    icon = Icons.Rounded.ChatBubbleOutline,
-                    onClick = { navController.navigate(Routes.datingCenter()) },
-                    tint = MaterialTheme.colorScheme.primary,
-                    emphasized = true,
-                    modifier = Modifier.weight(1f)
-                )
-                ActionTile(
-                    title = stringResource(R.string.dating_publish_title),
-                    subtitle = stringResource(R.string.dating_publish_subtitle),
-                    icon = Icons.AutoMirrored.Rounded.NoteAdd,
-                    onClick = { navController.navigate(Routes.DATING_PUBLISH) },
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        item {
-            SectionCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
+    ) { innerPadding ->
+        PullToRefreshBox(
+            isRefreshing = state.isLoading && state.profiles.isNotEmpty(),
+            onRefresh = viewModel::refresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.dating_feed_subtitle),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        item {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                DatingArea.entries.forEach { area ->
-                    SelectionPill(
-                        text = datingAreaLabel(area),
-                        selected = state.selectedArea == area,
-                        onClick = { viewModel.selectArea(area) }
+                item {
+                    LingnanPageHeader(
+                        subtitle = stringResource(R.string.dating_v4_eyebrow),
+                        title = stringResource(R.string.dating_title)
                     )
                 }
-            }
-        }
-        if (!state.error.isNullOrBlank()) {
-            item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.People
-                )
-            }
-        }
-        when {
-            state.isLoading && state.profiles.isEmpty() -> item { DatingModuleLoadingPane() }
-            state.profiles.isEmpty() -> item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
-                ) {
-                    EmptyState(
-                        icon = Icons.Rounded.People,
-                        category = EmptyCategory.Community,
-                        message = stringResource(R.string.dating_feed_empty),
-                        modifier = Modifier.fillMaxSize()
+                item {
+                    Text(
+                        text = stringResource(R.string.dating_feed_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-            else -> {
-                items(state.profiles, key = { it.id }) { item ->
-                    DatingFeedCard(
-                        item = item,
-                        onClick = { navController.navigate(Routes.datingDetail(item.id)) }
+                item {
+                    LingnanUnderlineTabs(
+                        labels = areaLabels,
+                        selectedIndex = areaEntries.indexOf(state.selectedArea).coerceAtLeast(0),
+                        onSelect = { index -> viewModel.selectArea(areaEntries[index]) }
                     )
+                }
+                when {
+                    state.isLoading && state.profiles.isEmpty() -> {
+                        item { TradeLoadingPane() }
+                    }
+                    state.isErrorState && state.profiles.isEmpty() -> {
+                        item {
+                            TradeErrorState(
+                                message = state.error,
+                                retryLabel = stringResource(R.string.social_v4_retry),
+                                onRetry = viewModel::refresh,
+                                icon = Icons.Rounded.People
+                            )
+                        }
+                    }
+                    showEmptyState(state.profiles, state.hasMore, state.isLoading, state.isErrorState) -> {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(240.dp)
+                            ) {
+                                EmptyState(
+                                    icon = Icons.Rounded.People,
+                                    category = EmptyCategory.Community,
+                                    message = stringResource(R.string.dating_feed_empty),
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        if (state.isErrorState) {
+                            item(key = "dating_feed_retry_banner") {
+                                TradeRetryBanner(
+                                    message = state.error,
+                                    retryLabel = stringResource(R.string.social_v4_retry),
+                                    onRetry = viewModel::refresh
+                                )
+                            }
+                        }
+                        items(state.profiles, key = { it.id }) { item ->
+                            DatingFeedCard(
+                                item = item,
+                                onClick = { navController.navigate(Routes.datingDetail(item.id)) }
+                            )
+                        }
+                        if (state.hasMore || state.isLoadMoreErrorState) {
+                            item(key = "dating_feed_load_more") {
+                                SocialLoadMoreFooter(
+                                    hasMore = state.hasMore,
+                                    isLoadingMore = state.isLoadingMore,
+                                    hasError = state.isLoadMoreErrorState,
+                                    errorMessage = state.loadMoreError,
+                                    loadMoreLabel = stringResource(R.string.social_v4_load_more),
+                                    loadingMoreLabel = stringResource(R.string.social_v4_loading_more),
+                                    retryLabel = stringResource(R.string.social_v4_retry),
+                                    onLoadMore = viewModel::loadMore
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatingDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: DatingDetailViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var pickContent by rememberSaveable { mutableStateOf("") }
+    var previewImageUrl by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
@@ -201,79 +276,127 @@ fun DatingDetailScreen(navController: NavHostController) {
         }
     }
 
-    LazyScreen(
-        title = stringResource(R.string.dating_detail_title),
-        onBack = navController::popBackStack,
-        actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.dating_feed_refresh))
-            }
+    val detail = state.detail
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AppTopBar(
+                title = "",
+                onBackClick = navController::popBackStack,
+                actions = {
+                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.dating_feed_refresh),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
         }
-    ) {
-        when {
-            state.isLoading -> item { DatingModuleLoadingPane() }
-            !state.error.isNullOrBlank() && state.detail == null -> item {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.error.orEmpty(),
-                    icon = Icons.Rounded.People
-                )
-            }
-            state.detail == null -> item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
-                ) {
-                    EmptyState(
-                        icon = Icons.Rounded.People,
-                        category = EmptyCategory.LoadError,
-                        message = stringResource(R.string.dating_detail_missing),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            else -> {
-                val detail = requireNotNull(state.detail)
-                item {
-                    DatingDetailHero(
-                        detail = detail,
-                        onPublisherClick = detail.profile.authorId?.let { authorId ->
-                            { navController.navigate(Routes.socialUser(authorId)) }
-                        }
-                    )
-                }
-                detail.profile.imageUrl?.takeIf { it.isNotBlank() }?.let { imageUrl ->
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            when {
+                state.isLoading && detail == null -> {
                     item {
-                        SectionCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = stringResource(R.string.dating_detail_gallery_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.size(14.dp))
-                            NativeImageGallery(
-                                imageUrls = listOf(imageUrl),
-                                modifier = Modifier.fillMaxWidth()
+                        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            TradeLoadingPane()
+                        }
+                    }
+                }
+                state.isErrorState && detail == null -> {
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            TradeErrorState(
+                                message = state.error,
+                                retryLabel = stringResource(R.string.social_v4_retry),
+                                onRetry = viewModel::refresh,
+                                icon = Icons.Rounded.People
                             )
                         }
                     }
                 }
-                item {
-                    DatingContactCard(detail = detail)
+                detail == null -> {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp)
+                                .padding(horizontal = 20.dp)
+                        ) {
+                            EmptyState(
+                                icon = Icons.Rounded.People,
+                                category = EmptyCategory.LoadError,
+                                message = stringResource(R.string.dating_detail_missing),
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                 }
-                item {
-                    DatingPickCard(
-                        detail = detail,
-                        content = pickContent,
-                        onContentChange = { pickContent = it },
-                        onSubmit = { viewModel.submitPick(pickContent) },
-                        isSubmitting = state.isSubmitting
-                    )
+                else -> {
+                    if (state.isErrorState) {
+                        item(key = "dating_detail_retry_banner") {
+                            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                                TradeRetryBanner(
+                                    message = state.error,
+                                    retryLabel = stringResource(R.string.social_v4_retry),
+                                    onRetry = viewModel::refresh
+                                )
+                            }
+                        }
+                    }
+                    detail.profile.imageUrl?.takeIf { it.isNotBlank() }?.let { imageUrl ->
+                        item {
+                            TradeHeroImageGallery(
+                                imageUrls = listOf(imageUrl),
+                                contentDescription = detail.profile.nickname,
+                                onImageClick = { url -> previewImageUrl = url }
+                            )
+                        }
+                    }
+                    item {
+                        DatingDetailBody(
+                            detail = detail,
+                            onPublisherClick = detail.profile.authorId?.let { authorId ->
+                                { navController.navigate(Routes.socialUser(authorId)) }
+                            }
+                        )
+                    }
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            DatingContactCard(detail = detail)
+                        }
+                    }
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            DatingPickCard(
+                                detail = detail,
+                                content = pickContent,
+                                onContentChange = { pickContent = it },
+                                onSubmit = { viewModel.submitPick(pickContent) },
+                                isSubmitting = state.isSubmitting
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+
+    TradeImagePreviewDialog(
+        imageUrl = previewImageUrl,
+        contentDescription = detail?.profile?.nickname.orEmpty(),
+        onDismiss = { previewImageUrl = null }
+    )
 }
 
 @Composable
@@ -281,6 +404,7 @@ fun DatingPublishScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: DatingPublishViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val fieldColors = lingnanTextFieldColors()
     var nickname by rememberSaveable { mutableStateOf("") }
     var hometown by rememberSaveable { mutableStateOf("") }
     var qq by rememberSaveable { mutableStateOf("") }
@@ -294,7 +418,9 @@ fun DatingPublishScreen(navController: NavHostController) {
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        selectedImage = uri
+        if (uri != null) {
+            selectedImage = uri
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -314,138 +440,141 @@ fun DatingPublishScreen(navController: NavHostController) {
     }
 
     LazyScreen(
-        title = stringResource(R.string.dating_publish_title),
-        onBack = navController::popBackStack
+        title = "",
+        onBack = navController::popBackStack,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            SectionCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f)
+            LingnanPageHeader(
+                subtitle = stringResource(R.string.dating_title),
+                title = stringResource(R.string.dating_publish_title)
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.dating_publish_page_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        item {
+            DatingSelectionSection(
+                title = stringResource(R.string.dating_publish_area_label)
             ) {
-                BadgePill(text = stringResource(R.string.dating_publish_title))
-                Spacer(modifier = Modifier.size(16.dp))
-                Text(
-                    text = stringResource(R.string.dating_publish_page_subtitle),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
+                DatingArea.entries.forEach { area ->
+                    LingnanPillChip(
+                        text = datingAreaLabel(area),
+                        selected = selectedArea == area,
+                        onClick = { selectedArea = area },
+                        surfaceUnselected = true
+                    )
+                }
             }
         }
         item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
+            DatingSelectionSection(
+                title = stringResource(R.string.dating_publish_grade_label)
+            ) {
+                (1..4).forEach { grade ->
+                    LingnanPillChip(
+                        text = datingGradeLabel(grade),
+                        selected = selectedGrade == grade,
+                        onClick = { selectedGrade = grade },
+                        surfaceUnselected = true
+                    )
+                }
+            }
+        }
+        item {
+            DatingSelectionSection(
+                title = stringResource(R.string.dating_publish_faculty_label)
+            ) {
+                state.facultyOptions.forEach { faculty ->
+                    LingnanPillChip(
+                        text = LocalizedProfileCatalog.localizeFacultyName(faculty),
+                        selected = selectedFaculty == faculty,
+                        onClick = { selectedFaculty = faculty },
+                        surfaceUnselected = true
+                    )
+                }
+            }
+        }
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = nickname,
                     onValueChange = { nickname = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = stringResource(R.string.dating_publish_nickname_label)) },
-                    singleLine = true
+                    singleLine = true,
+                    shape = LingnanFieldShape,
+                    colors = fieldColors,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                DatingSelectionSection(
-                    title = stringResource(R.string.dating_publish_grade_label)
-                ) {
-                    (1..4).forEach { grade ->
-                        SelectionPill(
-                            text = datingGradeLabel(grade),
-                            selected = selectedGrade == grade,
-                            onClick = { selectedGrade = grade }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                DatingSelectionSection(
-                    title = stringResource(R.string.dating_publish_area_label)
-                ) {
-                    DatingArea.entries.forEach { area ->
-                        SelectionPill(
-                            text = datingAreaLabel(area),
-                            selected = selectedArea == area,
-                            onClick = { selectedArea = area }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                DatingSelectionSection(
-                    title = stringResource(R.string.dating_publish_faculty_label)
-                ) {
-                    state.facultyOptions.forEach { faculty ->
-                        SelectionPill(
-                            text = LocalizedProfileCatalog.localizeFacultyName(faculty),
-                            selected = selectedFaculty == faculty,
-                            onClick = { selectedFaculty = faculty }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = hometown,
                     onValueChange = { hometown = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = stringResource(R.string.dating_publish_hometown_label)) },
-                    singleLine = true
+                    singleLine = true,
+                    shape = LingnanFieldShape,
+                    colors = fieldColors,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = qq,
                     onValueChange = { qq = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = stringResource(R.string.dating_publish_qq_label)) },
-                    singleLine = true
+                    singleLine = true,
+                    shape = LingnanFieldShape,
+                    colors = fieldColors,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = wechat,
                     onValueChange = { wechat = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = stringResource(R.string.dating_publish_wechat_label)) },
-                    singleLine = true
+                    singleLine = true,
+                    shape = LingnanFieldShape,
+                    colors = fieldColors,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4,
-                    label = { Text(text = stringResource(R.string.dating_publish_content_label)) }
+                    label = { Text(text = stringResource(R.string.dating_publish_content_label)) },
+                    shape = LingnanFieldShape,
+                    colors = fieldColors
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GhostButton(
-                        text = stringResource(R.string.dating_publish_pick_image),
-                        icon = Icons.Rounded.PhotoLibrary,
-                        onClick = {
-                            imagePicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        enabled = !state.isSubmitting,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TintButton(
-                        text = if (state.isSubmitting) {
-                            stringResource(R.string.dating_publish_submitting)
-                        } else {
-                            stringResource(R.string.dating_publish_submit)
-                        },
-                        onClick = {
-                            viewModel.submit(
-                                nickname = nickname,
-                                grade = selectedGrade,
-                                area = selectedArea,
-                                faculty = selectedFaculty,
-                                hometown = hometown,
-                                qq = qq,
-                                wechat = wechat,
-                                content = content,
-                                image = selectedImage
-                            )
-                        },
-                        enabled = !state.isSubmitting,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(modifier = Modifier.height(14.dp))
+            }
+        }
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SocialFormFieldLabel(text = stringResource(R.string.dating_publish_photo_label))
+                TradeSelectedPhotoStrip(
+                    uris = listOfNotNull(selectedImage),
+                    maxCount = 1,
+                    enabled = !state.isSubmitting,
+                    addContentDescription = stringResource(R.string.dating_publish_pick_image),
+                    removeContentDescription = stringResource(R.string.social_v4_remove_image),
+                    onAddClick = {
+                        imagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onRemove = { selectedImage = null }
+                )
                 AnimatedContent(
                     targetState = selectedImage,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -460,6 +589,30 @@ fun DatingPublishScreen(navController: NavHostController) {
                 }
             }
         }
+        item {
+            TintButton(
+                text = if (state.isSubmitting) {
+                    stringResource(R.string.dating_publish_submitting)
+                } else {
+                    stringResource(R.string.dating_publish_submit)
+                },
+                onClick = {
+                    viewModel.submit(
+                        nickname = nickname,
+                        grade = selectedGrade,
+                        area = selectedArea,
+                        faculty = selectedFaculty,
+                        hometown = hometown,
+                        qq = qq,
+                        wechat = wechat,
+                        content = content,
+                        image = selectedImage
+                    )
+                },
+                enabled = !state.isSubmitting,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -468,48 +621,68 @@ private fun DatingFeedCard(
     item: DatingProfileCard,
     onClick: () -> Unit
 ) {
-    SectionCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(188.dp)
-            .clickable(onClick = onClick)
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            RemoteThumbnail(
+            TradeThumbnailBox(
                 imageModel = item.imageUrl,
-                fallbackLabel = item.nickname,
-                width = 92.dp,
-                height = 120.dp,
-                tint = MaterialTheme.colorScheme.tertiary
+                contentDescription = item.nickname,
+                width = 84.dp,
+                height = 104.dp,
+                shape = LingnanTagShape
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = item.nickname,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = item.nickname,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LingnanStatusTag(
+                        text = datingAreaLabel(item.area),
+                        tone = LingnanTagTone.PRIMARY
+                    )
+                }
                 Text(
                     text = "${item.grade} · ${LocalizedProfileCatalog.localizeFacultyName(item.faculty)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = stringResource(R.string.dating_hometown_prefix, item.hometown),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = item.content,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -517,64 +690,90 @@ private fun DatingFeedCard(
 }
 
 @Composable
-private fun DatingDetailHero(
+private fun DatingDetailBody(
     detail: DatingProfileDetail,
-    onPublisherClick: (() -> Unit)? = null
+    onPublisherClick: (() -> Unit)?
 ) {
-    SectionCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        BadgePill(text = datingAreaLabel(detail.profile.area))
-        Spacer(modifier = Modifier.size(16.dp))
+        LingnanStatusTag(
+            text = datingAreaLabel(detail.profile.area),
+            tone = LingnanTagTone.PRIMARY
+        )
         Text(
             text = detail.profile.nickname,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 23.sp,
+                lineHeight = 31.sp
+            ),
+            color = MaterialTheme.colorScheme.onBackground
         )
-        Spacer(modifier = Modifier.size(8.dp))
         Text(
             text = "${detail.profile.grade} · ${LocalizedProfileCatalog.localizeFacultyName(detail.profile.faculty)} · ${stringResource(R.string.dating_hometown_prefix, detail.profile.hometown)}",
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.size(12.dp))
         Text(
             text = detail.profile.content,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 26.sp),
+            color = MaterialTheme.colorScheme.onSurface
         )
         if (onPublisherClick != null) {
-            Spacer(modifier = Modifier.size(8.dp))
-            TextButton(onClick = onPublisherClick) {
-                Text(text = stringResource(R.string.dating_view_publisher))
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onPublisherClick)
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.dating_view_publisher),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(18.dp)
+                )
             }
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
 
 @Composable
 private fun DatingContactCard(detail: DatingProfileDetail) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.dating_detail_contact_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.size(12.dp))
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        LingnanSectionTitle(title = stringResource(R.string.dating_detail_contact_title))
+        Spacer(modifier = Modifier.height(8.dp))
         if (detail.isContactVisible) {
-            detail.qq?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = stringResource(R.string.dating_contact_qq, it),
-                    style = MaterialTheme.typography.bodyMedium
+            val qq = detail.qq?.takeIf { it.isNotBlank() }
+            val wechat = detail.wechat?.takeIf { it.isNotBlank() }
+            if (qq != null) {
+                LingnanInfoRow(
+                    label = "QQ",
+                    value = qq,
+                    showBottomDivider = wechat != null
                 )
             }
-            detail.wechat?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = stringResource(R.string.dating_contact_wechat, it),
-                    style = MaterialTheme.typography.bodyMedium
+            if (wechat != null) {
+                LingnanInfoRow(
+                    label = stringResource(R.string.dating_publish_wechat_label),
+                    value = wechat,
+                    showBottomDivider = false
                 )
             }
-            if (detail.qq.isNullOrBlank() && detail.wechat.isNullOrBlank()) {
+            if (qq == null && wechat == null) {
                 Text(
                     text = stringResource(R.string.dating_detail_contact_empty),
                     style = MaterialTheme.typography.bodySmall,
@@ -599,13 +798,9 @@ private fun DatingPickCard(
     onSubmit: () -> Unit,
     isSubmitting: Boolean
 ) {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.dating_pick_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.size(12.dp))
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        LingnanSectionTitle(title = stringResource(R.string.dating_pick_title))
+        Spacer(modifier = Modifier.height(10.dp))
         when {
             detail.profile.isMine -> {
                 Text(
@@ -634,9 +829,11 @@ private fun DatingPickCard(
                     onValueChange = onContentChange,
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
-                    label = { Text(text = stringResource(R.string.dating_pick_label)) }
+                    label = { Text(text = stringResource(R.string.dating_pick_label)) },
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors()
                 )
-                Spacer(modifier = Modifier.size(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 TintButton(
                     text = if (isSubmitting) {
                         stringResource(R.string.dating_pick_submitting)
@@ -645,7 +842,6 @@ private fun DatingPickCard(
                     },
                     onClick = onSubmit,
                     enabled = !isSubmitting,
-                    tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -658,34 +854,19 @@ private fun DatingSelectionSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold
-    )
-    Spacer(modifier = Modifier.height(10.dp))
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        content()
-    }
-}
-
-@Composable
-private fun DatingModuleLoadingPane() {
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.dating_loading_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.dating_loading_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        SocialFormFieldLabel(text = title)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            content()
+        }
     }
 }
 

@@ -1625,17 +1625,25 @@ object MockCommunityProvider {
 
     fun mockTopicPostList(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockTopicPosts
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toTopicPayload(locale) }
         return MockUtils.successDataJson(items)
     }
 
     fun mockTopicMyPosts(request: Request): String {
         val locale = request.requestLocale()
+        val start = request.pathValueAfter("start")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val size = request.pathValueAfter("size")?.toIntOrNull()?.coerceIn(1, 50) ?: 20
         val items = mockTopicPosts
             .filter { it.username == MockUtils.MOCK_CURRENT_USERNAME }
             .sortedByDescending { it.publishTime }
+            .drop(start)
+            .take(size)
             .map { it.toTopicPayload(locale) }
         return MockUtils.successDataJson(items)
     }

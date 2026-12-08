@@ -1633,4 +1633,25 @@
     <string name="lost_found_load_more">加载更多</string>
     <string name="lost_found_loading_more">正在加载更多…</string>
     <string name="lost_found_no_matches_loaded_yet">当前已加载的记录中暂无匹配项，可加载更多继续查找</string>
+
+    <!-- Mobile design v4: campus social -->
+    <string name="social_v4_retry">重新加载</string>
+    <string name="social_v4_load_more">加载更多</string>
+    <string name="social_v4_loading_more">正在加载更多…</string>
+    <string name="social_v4_remove_image">移除图片</string>
+    <string name="topic_v4_eyebrow">校园讨论 · 话题交流</string>
+    <string name="topic_no_results">没有找到相关话题</string>
+    <string name="topic_publish_photos_label">配图（选填，最多 4 张）</string>
+    <string name="express_v4_eyebrow">匿名表白 · 猜名互动</string>
+    <string name="express_no_results">没有找到相关表白</string>
+    <string name="secret_v4_eyebrow">匿名发布 · 只说给树听</string>
+    <string name="secret_publish_mode_label">发布形式</string>
+    <string name="dating_v4_eyebrow">校园交友 · 室友推荐</string>
+    <string name="dating_publish_photo_label">配图（选填，最多 1 张）</string>
+    <string name="photograph_v4_eyebrow">最美校园 · 最美生活</string>
+    <string name="photograph_publish_photos_label">作品照片（至少 1 张，最多 4 张）</string>
+    <string name="photograph_publish_category_label">作品分区</string>
+    <string name="photograph_no_results">当前分区还没有符合条件的作品</string>
+    <string name="photograph_clear_filter">查看全部作品</string>
+    <string name="photograph_like_count_short">%1$d 赞</string>
 </resources>

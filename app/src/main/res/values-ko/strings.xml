@@ -1634,4 +1634,25 @@
     <string name="lost_found_load_more">더 불러오기</string>
     <string name="lost_found_loading_more">더 불러오는 중…</string>
     <string name="lost_found_no_matches_loaded_yet">불러온 게시글에 일치하는 항목이 아직 없습니다. 더 불러와서 계속 찾아보세요.</string>
+
+    <!-- Mobile design v4: campus social -->
+    <string name="social_v4_retry">다시 불러오기</string>
+    <string name="social_v4_load_more">더 불러오기</string>
+    <string name="social_v4_loading_more">더 불러오는 중…</string>
+    <string name="social_v4_remove_image">사진 삭제</string>
+    <string name="topic_v4_eyebrow">캠퍼스 토론 · 토픽</string>
+    <string name="topic_no_results">일치하는 토픽을 찾을 수 없습니다</string>
+    <string name="topic_publish_photos_label">사진 (선택, 최대 4장)</string>
+    <string name="express_v4_eyebrow">익명 고백 · 이름 맞히기</string>
+    <string name="express_no_results">일치하는 고백 글을 찾을 수 없습니다</string>
+    <string name="secret_v4_eyebrow">익명 게시 · 비밀을 나누는 곳</string>
+    <string name="secret_publish_mode_label">게시 형식</string>
+    <string name="dating_v4_eyebrow">캠퍼스 교류 · 룸메이트 소개</string>
+    <string name="dating_publish_photo_label">사진 (선택, 최대 1장)</string>
+    <string name="photograph_v4_eyebrow">아름다운 캠퍼스 · 아름다운 일상</string>
+    <string name="photograph_publish_photos_label">작품 사진 (1~4장 필수)</string>
+    <string name="photograph_publish_category_label">카테고리</string>
+    <string name="photograph_no_results">이 카테고리에 일치하는 작품이 없습니다</string>
+    <string name="photograph_clear_filter">전체 작품 보기</string>
+    <string name="photograph_like_count_short">좋아요 %1$d</string>
 </resources>

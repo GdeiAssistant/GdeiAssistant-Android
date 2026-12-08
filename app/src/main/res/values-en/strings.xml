@@ -1634,4 +1634,25 @@
     <string name="lost_found_load_more">Load more</string>
     <string name="lost_found_loading_more">Loading more…</string>
     <string name="lost_found_no_matches_loaded_yet">No matches in loaded posts yet. Load more to keep searching.</string>
+
+    <!-- Mobile design v4: campus social -->
+    <string name="social_v4_retry">Retry</string>
+    <string name="social_v4_load_more">Load more</string>
+    <string name="social_v4_loading_more">Loading more…</string>
+    <string name="social_v4_remove_image">Remove photo</string>
+    <string name="topic_v4_eyebrow">Campus Discussions · Topics</string>
+    <string name="topic_no_results">No matching topics found</string>
+    <string name="topic_publish_photos_label">Photos (optional, up to 4)</string>
+    <string name="express_v4_eyebrow">Anonymous Confessions · Guess Who</string>
+    <string name="express_no_results">No matching confessions found</string>
+    <string name="secret_v4_eyebrow">Anonymous · Spoken to the Tree</string>
+    <string name="secret_publish_mode_label">Post format</string>
+    <string name="dating_v4_eyebrow">Campus Match · Roommate Picks</string>
+    <string name="dating_publish_photo_label">Photo (optional, up to 1)</string>
+    <string name="photograph_v4_eyebrow">Best of Campus · Best of Life</string>
+    <string name="photograph_publish_photos_label">Photos (1–4 required)</string>
+    <string name="photograph_publish_category_label">Category</string>
+    <string name="photograph_no_results">No matching photos in this category</string>
+    <string name="photograph_clear_filter">Show all photos</string>
+    <string name="photograph_like_count_short">%1$d likes</string>
 </resources>
