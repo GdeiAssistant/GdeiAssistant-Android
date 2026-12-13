@@ -3,7 +3,8 @@ name: Structural ratchet
 on:
   pull_request:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   ratchet:
