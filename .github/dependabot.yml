@@ -1,41 +1,37 @@
 version: 2
 updates:
-  - package-ecosystem: "gradle"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore"
-    ignore:
-      # Hilt 2.59.2 does not support Kotlin 2.4 metadata yet.
-      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
-        versions:
-          - ">= 2.4.0, < 2.5.0"
-    groups:
-      gradle-minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:30"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore"
-    groups:
-      actions:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+- package-ecosystem: gradle
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+    time: 09:00
+    timezone: Asia/Shanghai
+  open-pull-requests-limit: 5
+  commit-message:
+    prefix: chore
+  ignore:
+  - dependency-name: org.jetbrains.kotlin.plugin.compose
+    versions:
+    - '>= 2.4.0, < 2.5.0'
+  groups:
+    gradle-minor-and-patch:
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+    time: 09:30
+    timezone: Asia/Shanghai
+  open-pull-requests-limit: 5
+  commit-message:
+    prefix: chore
+  groups:
+    actions:
+      patterns:
+      - '*'
