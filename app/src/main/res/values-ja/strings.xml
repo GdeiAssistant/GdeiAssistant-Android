@@ -1578,6 +1578,10 @@
     <string name="schedule_week_view_action">週間表示</string>
     <string name="schedule_day_view_action">日別表示</string>
     <string name="schedule_first_section_time">最初の授業 %1$s</string>
+    <string name="schedule_all_weeks">全週</string>
+    <string name="schedule_week_unknown_badge">現在の週は不明</string>
+    <string name="schedule_empty_all_weeks">授業の予定はありません</string>
+    <string name="schedule_stacked_title">同じ時間帯のほかの授業</string>
     <string name="spare_room_status_free">空き</string>
     <string name="pe_title">体力測定</string>
     <string name="feature_pe_subtitle">WeChatで体力測定の成績を確認</string>

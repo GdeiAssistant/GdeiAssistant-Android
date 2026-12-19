@@ -1578,6 +1578,10 @@
     <string name="schedule_week_view_action">주간 보기</string>
     <string name="schedule_day_view_action">일간 보기</string>
     <string name="schedule_first_section_time">첫 수업 %1$s</string>
+    <string name="schedule_all_weeks">전체 주차</string>
+    <string name="schedule_week_unknown_badge">현재 주차 미확인</string>
+    <string name="schedule_empty_all_weeks">수업 일정이 없습니다</string>
+    <string name="schedule_stacked_title">같은 시간대의 다른 수업</string>
     <string name="spare_room_status_free">이용 가능</string>
     <string name="pe_title">체력 측정</string>
     <string name="feature_pe_subtitle">WeChat에서 학교 체력 측정 결과 확인</string>

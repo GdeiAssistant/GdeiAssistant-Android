@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +37,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Image as ImageIcon
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -104,7 +101,12 @@ import cn.gdeiassistant.ui.home.courseStartClockText
 import cn.gdeiassistant.ui.home.selectNextTodayClass
 import cn.gdeiassistant.ui.schedule.presentation.EmptyDayKind
 import cn.gdeiassistant.ui.schedule.presentation.emptyDayKind
+import cn.gdeiassistant.ui.schedule.presentation.emptyScheduleTextRes
+import cn.gdeiassistant.ui.schedule.presentation.firstSelectableWeek
+import cn.gdeiassistant.ui.schedule.presentation.isAllWeeks
+import cn.gdeiassistant.ui.schedule.presentation.scheduleGridLayout
 import cn.gdeiassistant.ui.schedule.presentation.sectionDisplay
+import cn.gdeiassistant.ui.schedule.presentation.weekBadgeRes
 import cn.gdeiassistant.ui.schedule.presentation.weekDates
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
@@ -250,10 +252,8 @@ private fun ScheduleContent(
     }
     val weekSubtitle = stringResource(
         R.string.schedule_week_header_subtitle,
-        stringResource(R.string.schedule_week_nth, state.selectedWeek),
-        stringResource(
-            if (isLiveCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
-        )
+        weekTitle(state.selectedWeek),
+        stringResource(weekBadgeRes(state.showsAllWeeks, isLiveCurrentWeek))
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -296,7 +296,8 @@ private fun ScheduleContent(
                     selectedWeek = state.selectedWeek,
                     maxWeeks = state.maxWeeks,
                     isCurrentWeek = isLiveCurrentWeek,
-                    onPrevious = { onWeekChange((state.selectedWeek - 1).coerceAtLeast(1)) },
+                    minWeek = firstSelectableWeek(state.weekUnknown),
+                    onPrevious = { onWeekChange(state.selectedWeek - 1) },
                     onNext = { onWeekChange((state.selectedWeek + 1).coerceAtMost(state.maxWeeks)) },
                     onOpenPicker = { showWeekPicker = true }
                 )
@@ -359,7 +360,8 @@ private fun ScheduleContent(
                                     sectionTimes = state.sectionTimes,
                                     isCurrentWeek = isLiveCurrentWeek,
                                     isToday = currentDayIndex == selectedDay,
-                                    onCourseClick = { selectedCourse = it }
+                                    onCourseClick = { selectedCourse = it },
+                                    showsAllWeeks = state.showsAllWeeks
                                 )
                                 if (selectedDay < dayLabels.lastIndex) {
                                     val nextDayIndex = selectedDay + 1
@@ -402,7 +404,8 @@ private fun ScheduleContent(
             selectedWeek = state.selectedWeek,
             maxWeeks = state.maxWeeks,
             onDismiss = { showWeekPicker = false },
-            onWeekSelected = { showWeekPicker = false; onWeekChange(it) }
+            onWeekSelected = { showWeekPicker = false; onWeekChange(it) },
+            includeAllWeeks = state.weekUnknown
         )
     }
     if (showBackgroundDialog) {
@@ -425,7 +428,8 @@ internal fun WeekHeaderCard(
     isCurrentWeek: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onOpenPicker: () -> Unit
+    onOpenPicker: () -> Unit,
+    minWeek: Int = 1
 ) {
     SurfaceCard(
         modifier = Modifier.fillMaxWidth(),
@@ -438,7 +442,7 @@ internal fun WeekHeaderCard(
         ) {
             WeekStepButton(
                 icon = Icons.Rounded.ChevronLeft,
-                enabled = selectedWeek > 1,
+                enabled = selectedWeek > minWeek,
                 contentDescription = stringResource(R.string.schedule_previous_week),
                 onClick = onPrevious
             )
@@ -455,14 +459,12 @@ internal fun WeekHeaderCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.schedule_week_nth, selectedWeek),
+                        text = weekTitle(selectedWeek),
                         style = LingnanTypography.sectionTitle.withTabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     LingnanStatusTag(
-                        text = stringResource(
-                            if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
-                        ),
+                        text = stringResource(weekBadgeRes(isAllWeeks(selectedWeek), isCurrentWeek)),
                         tone = if (isCurrentWeek) LingnanTagTone.PRIMARY else LingnanTagTone.NEUTRAL
                     )
                 }
@@ -595,7 +597,8 @@ internal fun SelectedDaySection(
     sectionTimes: SectionTimesResult?,
     isCurrentWeek: Boolean,
     isToday: Boolean,
-    onCourseClick: (Schedule) -> Unit
+    onCourseClick: (Schedule) -> Unit,
+    showsAllWeeks: Boolean = false
 ) {
     val heading = if (dateLabel != null) "$dateLabel · $dayLabel" else dayLabel
     val countMeta = if (courses.isNotEmpty()) {
@@ -610,7 +613,7 @@ internal fun SelectedDaySection(
     ) {
         LingnanSectionTitle(title = heading, meta = countMeta)
         if (courses.isEmpty()) {
-            val emptyText = when (emptyDayKind(isToday = isToday, isCurrentWeek = isCurrentWeek)) {
+            val emptyText = when (emptyDayKind(isToday = isToday, isCurrentWeek = isCurrentWeek, showsAllWeeks = showsAllWeeks)) {
                 EmptyDayKind.TODAY -> R.string.schedule_focus_empty_current
                 EmptyDayKind.SELECTED_DAY -> R.string.schedule_focus_empty_day
                 EmptyDayKind.WEEK -> R.string.schedule_focus_empty_other
@@ -630,6 +633,7 @@ internal fun SelectedDaySection(
                         sectionTimes = sectionTimes,
                         isFirstToday = isToday && index == 0,
                         isHighlighted = highlightedCourse != null && course == highlightedCourse,
+                        weeks = if (showsAllWeeks) knownCourseWeeksText(course) else null,
                         onClick = { onCourseClick(course) }
                     )
                 }
@@ -644,6 +648,7 @@ private fun V4DayCourseRow(
     sectionTimes: SectionTimesResult?,
     isFirstToday: Boolean,
     isHighlighted: Boolean,
+    weeks: String?,
     onClick: () -> Unit
 ) {
     val sectionUnit = stringResource(R.string.home_section_unit)
@@ -665,7 +670,8 @@ private fun V4DayCourseRow(
     }
     val meta = listOfNotNull(
         course.scheduleLocation?.trim()?.takeIf(String::isNotEmpty),
-        course.scheduleTeacher?.trim()?.takeIf(String::isNotEmpty)
+        course.scheduleTeacher?.trim()?.takeIf(String::isNotEmpty),
+        weeks
     ).joinToString(" · ")
 
     Row(
@@ -830,6 +836,9 @@ internal fun ScheduleGridCard(
     val courseFallback = MaterialTheme.colorScheme.primary
     val courseBase = MaterialTheme.colorScheme.surface
     val courseFillAlpha = if (MaterialTheme.extendedColors.isDark) 0.24f else 0.14f
+    val gridLayout = remember(state.scheduleList, state.totalSections, dayLabels.size) {
+        scheduleGridLayout(state.scheduleList, state.totalSections, dayLabels.size)
+    }
 
     SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         LingnanSectionTitle(title = stringResource(R.string.schedule_grid_title))
@@ -939,14 +948,7 @@ internal fun ScheduleGridCard(
                                     }
                                 }
                             }
-                            state.scheduleList.mapNotNull { course ->
-                                val row = course.row ?: return@mapNotNull null
-                                val column = course.column ?: return@mapNotNull null
-                                if (row !in 0 until state.totalSections || column !in dayLabels.indices) return@mapNotNull null
-                                val length = (course.scheduleLength ?: 1).coerceAtLeast(1).coerceAtMost(state.totalSections - row)
-                                if (length <= 0) return@mapNotNull null
-                                SchedulePlacement(course, row, column, length)
-                            }.forEach { placement ->
+                            gridLayout.placed.forEach { placement ->
                                 val accent = courseColor(placement.course.colorCode, courseFallback)
                                 Row(
                                     modifier = Modifier
@@ -993,7 +995,7 @@ internal fun ScheduleGridCard(
                             if (state.scheduleList.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
-                                        text = stringResource(R.string.schedule_empty_grid),
+                                        text = stringResource(emptyScheduleTextRes(state.showsAllWeeks)),
                                         style = HomeScheduleType.body,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
@@ -1006,10 +1008,9 @@ internal fun ScheduleGridCard(
                 }
             }
         }
+        StackedCourseList(gridLayout.stacked, dayLabels, onCourseClick)
     }
 }
-
-private data class SchedulePlacement(val course: Schedule, val row: Int, val column: Int, val length: Int)
 
 @Composable
 internal fun ScheduleListCard(
@@ -1025,7 +1026,7 @@ internal fun ScheduleListCard(
         if (state.scheduleList.isEmpty()) {
             SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(R.string.schedule_empty_grid),
+                    text = stringResource(emptyScheduleTextRes(state.showsAllWeeks)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -1048,11 +1049,7 @@ internal fun ScheduleListCard(
                                     course.sectionDisplayText(),
                                     course.scheduleLocation ?: stringResource(R.string.schedule_location_pending),
                                     course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending),
-                                    course.scheduleWeek ?: stringResource(
-                                        R.string.schedule_week_range,
-                                        course.minScheduleWeek ?: 1,
-                                        course.maxScheduleWeek ?: 1
-                                    )
+                                    courseWeeksText(course)
                                 ).joinToString(" · ")
                                 HairlineListRow(
                                     title = course.scheduleName ?: stringResource(R.string.schedule_course_unnamed),
@@ -1065,90 +1062,6 @@ internal fun ScheduleListCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun WeekPickerDialog(
-    selectedWeek: Int,
-    maxWeeks: Int,
-    onDismiss: () -> Unit,
-    onWeekSelected: (Int) -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.schedule_select_week_title)) },
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                items((1..maxWeeks).toList()) { week ->
-                    Text(
-                        text = stringResource(R.string.schedule_week_nth, week),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onWeekSelected(week) }
-                            .padding(vertical = 12.dp),
-                        color = if (week == selectedWeek) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = if (week == selectedWeek) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) } }
-    )
-}
-
-@Composable
-private fun BackgroundDialog(
-    hasBackground: Boolean,
-    onDismiss: () -> Unit,
-    onSelect: () -> Unit,
-    onClear: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.schedule_background_dialog_title)) },
-        text = { Text(stringResource(R.string.schedule_background_dialog_message)) },
-        confirmButton = {
-            TextButton(onClick = onSelect) { Text(stringResource(R.string.schedule_background_choose)) }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (hasBackground) {
-                    TextButton(onClick = onClear) { Text(stringResource(R.string.schedule_background_clear)) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
-            }
-        }
-    )
-}
-
-@Composable
-internal fun CourseDetailDialog(course: Schedule, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(course.scheduleName ?: stringResource(R.string.schedule_course_unnamed)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DetailRow(stringResource(R.string.schedule_detail_type), course.scheduleType ?: "\u2014")
-                DetailRow(stringResource(R.string.schedule_detail_lesson), course.scheduleLesson ?: "\u2014")
-                DetailRow(stringResource(R.string.schedule_detail_teacher), course.scheduleTeacher ?: stringResource(R.string.schedule_teacher_pending))
-                DetailRow(stringResource(R.string.schedule_detail_location), course.scheduleLocation ?: stringResource(R.string.schedule_location_pending))
-                DetailRow(
-                    stringResource(R.string.schedule_detail_weeks),
-                    course.scheduleWeek ?: stringResource(R.string.schedule_week_range, course.minScheduleWeek ?: 1, course.maxScheduleWeek ?: 1)
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.schedule_dialog_close)) } }
-    )
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 

@@ -118,10 +118,11 @@ object MockAcademicProvider {
 
     fun mockSchedule(request: Request): String {
         val locale = request.requestLocale()
-        val week = request.url.queryParameter("week")
+        val requestedWeek = request.url.queryParameter("week")
             ?.toIntOrNull()
             ?: request.formFields()["week"]?.toIntOrNull()
-            ?: 1
+        if (MockAllWeeksSchedule.matches(request)) return MockAllWeeksSchedule.mockSchedule(request, requestedWeek)
+        val week = requestedWeek ?: 1
         return """
         {"success":true,"code":200,"message":"","data":{
             "week":$week,

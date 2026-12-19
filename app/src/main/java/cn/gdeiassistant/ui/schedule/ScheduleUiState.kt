@@ -2,6 +2,7 @@ package cn.gdeiassistant.ui.schedule
 
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.SectionTimesResult
+import cn.gdeiassistant.ui.schedule.presentation.isAllWeeks
 import java.time.LocalDate
 
 /**
@@ -17,6 +18,11 @@ data class ScheduleUiState(
     val selectedWeek: Int = 1,
     /** 后端返回的当前教学周；尚未取得时为 null */
     val currentWeek: Int? = null,
+    /**
+     * A request without a week returned `week = 0`: the school calendar is unknown, so the picker
+     * offers "All weeks" and [selectedWeek] may be ALL_WEEKS (0), which shows every course.
+     */
+    val weekUnknown: Boolean = false,
     /** 取得 currentWeek 时记录的北京周一；跨周后用于隐藏过期日期与“今天”高亮 */
     val currentWeekMonday: LocalDate? = null,
     /** 最大周数（如 20） */
@@ -30,6 +36,10 @@ data class ScheduleUiState(
 ) {
     val hasCustomBackground: Boolean
         get() = !backgroundImageUri.isNullOrBlank()
+
+    /** Showing every course of the term, not one week. */
+    val showsAllWeeks: Boolean
+        get() = isAllWeeks(selectedWeek)
 
     val totalCourses: Int
         get() = scheduleList.size

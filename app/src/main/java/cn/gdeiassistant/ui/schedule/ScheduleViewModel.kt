@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
+import cn.gdeiassistant.ui.schedule.presentation.ALL_WEEKS
 import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
+import cn.gdeiassistant.ui.schedule.presentation.resolveWeekSelection
+import cn.gdeiassistant.ui.schedule.presentation.scheduleRequestWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -75,14 +78,18 @@ class ScheduleViewModel @Inject constructor(
                     if (generation != loadGeneration) return@fold
                     val list = result?.scheduleList.orEmpty()
                     val maxRow = list.maxOfOrNull { (it.row ?: 0) + (it.scheduleLength ?: 1).coerceAtLeast(1) - 1 } ?: 0
-                    val serverCurrentWeek = result?.week?.takeIf { w -> w > 0 }
+                    val serverWeek = result?.week
+                    val serverCurrentWeek = serverWeek?.takeIf { w -> w > 0 }
                     _state.update {
                         val currentWeek = if (week == null) serverCurrentWeek else it.currentWeek
                         it.copy(
                             isLoading = false,
                             scheduleList = list,
-                            selectedWeek = result?.week ?: week ?: it.selectedWeek,
+                            // Without a requested week, `week = 0` selects "All weeks"; an explicit
+                            // week is never replaced by 0.
+                            selectedWeek = if (week == null) serverWeek ?: it.selectedWeek else serverCurrentWeek ?: week,
                             currentWeek = currentWeek,
+                            weekUnknown = if (week == null) serverWeek == ALL_WEEKS else it.weekUnknown,
                             currentWeekMonday = if (week == null) {
                                 currentWeek?.let { campusWeekMonday() }
                             } else {
@@ -102,9 +109,11 @@ class ScheduleViewModel @Inject constructor(
         }
     }
 
+    /** Week 1..maxWeeks requests that week; [ALL_WEEKS] (only while the week is unknown) requests every course. */
     fun setWeek(week: Int) {
-        _state.update { it.copy(selectedWeek = week.coerceIn(1, it.maxWeeks)) }
-        loadSchedule(week.coerceIn(1, _state.value.maxWeeks))
+        val selection = _state.value.let { resolveWeekSelection(week, it.maxWeeks, it.weekUnknown) }
+        _state.update { it.copy(selectedWeek = selection) }
+        loadSchedule(scheduleRequestWeek(selection))
     }
 
     fun refresh() {
