@@ -1,11 +1,8 @@
 package cn.gdeiassistant.network
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.data.SessionManager
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
@@ -13,6 +10,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import java.util.logging.Handler
@@ -30,7 +28,7 @@ import java.util.logging.LogRecord
 class NetworkLoggingInterceptorTest {
 
     private val server = MockWebServer()
-    private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule()
 
     // Capture java.util.logging records emitted by NetworkLoggingInterceptor
     private val capturedMessages = mutableListOf<String>()
@@ -45,7 +43,6 @@ class NetworkLoggingInterceptorTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         server.start()
         capturedMessages.clear()
         networkLogger.addHandler(logHandler)
@@ -60,7 +57,7 @@ class NetworkLoggingInterceptorTest {
     @After
     fun tearDown() {
         networkLogger.removeHandler(logHandler)
-        Dispatchers.resetMain()
+        if (::client.isInitialized) client.connectionPool.evictAll()
         server.shutdown()
     }
 

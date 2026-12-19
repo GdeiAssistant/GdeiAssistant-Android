@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.lostfound
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
@@ -25,17 +26,15 @@ import cn.gdeiassistant.network.api.ProfileApi
 import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -45,6 +44,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -54,6 +54,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class LostFoundViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
@@ -62,7 +64,6 @@ class LostFoundViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
         profileRepository = mock()
@@ -72,7 +73,6 @@ class LostFoundViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun activeItem(
@@ -182,9 +182,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(fakeApi()),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         val itemTypes = viewModel.state.value.itemTypeOptions
         val expectedTypes = ProfileFormSupport.defaultOptions.lostFoundItemTypes
@@ -230,9 +228,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == 3 } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.size == 3 }
 
         viewModel.selectFilter(LostFoundFilter.LOST)
         assertEquals(setOf("1", "2"), viewModel.state.value.visibleItems.map { it.id }.toSet())
@@ -265,9 +261,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         viewModel.updateQuery("钥匙")
         viewModel.selectItemType(5)
@@ -283,7 +277,7 @@ class LostFoundViewModelTest {
     fun earlierRefreshFinishingLateDoesNotOverwriteNewerRefresh() = runTest {
         val calls = AtomicInteger(0)
         val staleStarted = CompletableDeferred<Unit>()
-        val staleGate = CompletableDeferred<DataJsonResult<List<LostFoundItemDto>>>()
+        val staleGate = CompletableDeferred<DataJsonResult<List<LostFoundItemDto>>>(backgroundScope.coroutineContext[Job])
         val api = fakeApi(
             onGetLostItems = {
                 when (calls.incrementAndGet()) {
@@ -304,19 +298,13 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { staleStarted.await() }
-        }
+        staleStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("202") } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("202") }
 
         staleGate.complete(
             DataJsonResult(
@@ -362,9 +350,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.summary != null }
 
         assertEquals(listOf("5101"), viewModel.state.value.visibleItems.map { it.id })
         viewModel.selectTab(LostFoundProfileTab.FOUND)
@@ -373,9 +359,7 @@ class LostFoundViewModelTest {
         assertEquals(listOf("5103"), viewModel.state.value.visibleItems.map { it.id })
 
         viewModel.markDidFound("5101")
-        val recorded = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { markedId.await() }
-        }
+        val recorded = markedId.await()
 
         assertEquals("5101", recorded)
     }
@@ -418,9 +402,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE }
 
         viewModel.selectItemType(5)
         viewModel.updateQuery("钥匙")
@@ -432,9 +414,7 @@ class LostFoundViewModelTest {
         assertTrue(beforeLoadMore.hasUnloadedMatchesCandidate)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.items.size == LostFoundRepository.PAGE_SIZE + 1 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.items.size == LostFoundRepository.PAGE_SIZE + 1 }
 
         val afterLoadMore = viewModel.state.value
         assertEquals(listOf(0, LostFoundRepository.PAGE_SIZE), requestedLostStarts)
@@ -450,7 +430,7 @@ class LostFoundViewModelTest {
         val requestedLostStarts = java.util.Collections.synchronizedList(mutableListOf<Int>())
         val requestedFoundStarts = java.util.Collections.synchronizedList(mutableListOf<Int>())
         val lostSecondStarted = CompletableDeferred<Unit>()
-        val lostSecondGate = CompletableDeferred<Unit>()
+        val lostSecondGate = CompletableDeferred<Unit>(backgroundScope.coroutineContext[Job])
         val lostSecondCalls = AtomicInteger(0)
         val lostFirst = (1..LostFoundRepository.PAGE_SIZE).map {
             activeItem(it, "丢失物品 $it", LostFoundType.LOST, itemType = 1)
@@ -480,22 +460,18 @@ class LostFoundViewModelTest {
             lostFoundRepository = createRepository(api),
             displayMapper = LostFoundDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE * 2 } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.size == LostFoundRepository.PAGE_SIZE * 2 }
 
         // Load more on the lost tab, then switch to found while that request is still in flight.
         viewModel.selectFilter(LostFoundFilter.LOST)
         viewModel.loadMore()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { lostSecondStarted.await() } }
+        lostSecondStarted.await()
         viewModel.selectFilter(LostFoundFilter.FOUND)
         assertFalse(viewModel.state.value.isLoadingMore)
 
         // The lost request fails: only the lost tab records the error.
         lostSecondGate.complete(Unit)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.lostMore.hasError } }
-        }
+        viewModel.state.first { it.lostMore.hasError }
         val foundState = viewModel.state.value
         assertFalse(foundState.hasLoadMoreError)
         assertFalse(foundState.isLoadMoreErrorState)
@@ -509,9 +485,7 @@ class LostFoundViewModelTest {
 
         // Retry on the lost tab requests the lost page again, not the found page.
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.lostMore.isLoading && !it.lostMore.hasError } }
-        }
+        viewModel.state.first { !it.lostMore.isLoading && !it.lostMore.hasError }
         assertEquals(listOf(0, LostFoundRepository.PAGE_SIZE, LostFoundRepository.PAGE_SIZE), requestedLostStarts)
         assertEquals(listOf(0), requestedFoundStarts)
         assertFalse(viewModel.state.value.hasLoadMoreError)
@@ -532,7 +506,7 @@ class LostFoundViewModelTest {
             lostFoundRepository = repository
         ))
         val events = java.util.Collections.synchronizedList(mutableListOf<LostFoundPublishEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
         }
 
@@ -548,6 +522,7 @@ class LostFoundViewModelTest {
             images = listOf(imageA, imageB)
         )
 
+        runCurrent()
         verify(repository).publish(
             draft = LostFoundDraft(
                 title = "白色蓝牙耳机",
@@ -598,13 +573,11 @@ class LostFoundViewModelTest {
             context = context,
             lostFoundRepository = createRepository(api)
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.item != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.item != null }
 
         val failedToast = CompletableDeferred<String>()
         val submitted = CompletableDeferred<Unit>()
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { event ->
                 when (event) {
                     is LostFoundEditEvent.ShowMessage -> {
@@ -628,12 +601,8 @@ class LostFoundViewModelTest {
             wechat = " new_wx ",
             phone = " 13700137001 "
         )
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isSubmitting && it.submitError != null }
-                failedToast.await()
-            }
-        }
+        viewModel.state.first { !it.isSubmitting && it.submitError != null }
+        failedToast.await()
         val failedState = viewModel.state.value
         assertNotNull(failedState.item)
         assertFalse(failedState.isErrorState)
@@ -650,6 +619,7 @@ class LostFoundViewModelTest {
             wechat = " new_wx ",
             phone = " 13700137001 "
         )
+        runCurrent()
         assertEquals("default", viewModel.state.value.submitError)
         assertEquals(1, recordedCalls.size)
 
@@ -664,9 +634,7 @@ class LostFoundViewModelTest {
             wechat = " new_wx ",
             phone = " 13700137001 "
         )
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { submitted.await() }
-        }
+        submitted.await()
 
         assertNull(viewModel.state.value.submitError)
         assertEquals(2, recordedCalls.size)

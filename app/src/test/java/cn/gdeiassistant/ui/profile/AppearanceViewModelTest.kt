@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.UserPreferencesRepository
@@ -7,19 +8,17 @@ import cn.gdeiassistant.ui.cancelViewModelScope
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -31,6 +30,7 @@ class AppearanceViewModelTest {
     private val viewModels = TrackedViewModels()
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private val workingDir: Path = Path.of(System.getProperty("user.dir")).toAbsolutePath()
 
     private lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -41,7 +41,6 @@ class AppearanceViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         themeModeFlow = MutableStateFlow(UserPreferencesRepository.THEME_SYSTEM)
         fontScaleFlow = MutableStateFlow(1)
         localeFlow = MutableStateFlow("zh-CN")
@@ -56,7 +55,6 @@ class AppearanceViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     @Test

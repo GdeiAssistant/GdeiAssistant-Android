@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.delivery
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
@@ -16,18 +17,12 @@ import cn.gdeiassistant.network.api.DeliveryOrderDto
 import cn.gdeiassistant.network.api.DeliveryPublishDto
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -36,17 +31,13 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryViewModelRefreshTest {
 
-    private val viewModels = TrackedViewModels()
+    @get:Rule val mainDispatcher = MainDispatcherRule()
 
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
+    private val viewModels = TrackedViewModels()
 
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun publishedOrder(id: Int) = DeliveryOrderDto(
@@ -88,8 +79,12 @@ class DeliveryViewModelRefreshTest {
         whenever(context.getString(any())).thenReturn("default")
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<DataJsonResult<DeliveryMineDto>>()
-        // The hall list follows the same calls: only the newest refresh sees order 7.
-        val api = fakeApi(onGetOrders = { call -> if (call >= 3) listOf(publishedOrder(7)) else emptyList() }) { call ->
+        // Orders and mine are independent IO calls. Both must start before the newer refresh.
+        val staleOrders = CompletableDeferred<Unit>()
+        val api = fakeApi(onGetOrders = { call ->
+            if (call == 2) staleOrders.complete(Unit)
+            if (call >= 3) listOf(publishedOrder(7)) else emptyList()
+        }) { call ->
             when (call) {
                 1 -> DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
                 // Manual refresh started before publishing: it read the list without the new order.
@@ -108,20 +103,15 @@ class DeliveryViewModelRefreshTest {
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { staleStarted.await() }
-        }
+        staleStarted.await()
+        staleOrders.await()
 
         // Back from publishing: the automatic refresh sees the new order.
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.mine.published.isNotEmpty() && !it.isLoading } }
-        }
+        viewModel.state.first { it.mine.published.isNotEmpty() && !it.isLoading }
 
         // The earlier response arrives last; it must not replace the newer list.
         staleGate.complete(
@@ -156,14 +146,10 @@ class DeliveryViewModelRefreshTest {
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { initialStarted.await() }
-        }
+        initialStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.mine.published.isNotEmpty() && !it.isLoading } }
-        }
+        viewModel.state.first { it.mine.published.isNotEmpty() && !it.isLoading }
 
         initialGate.complete(
             DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))
@@ -195,14 +181,10 @@ class DeliveryViewModelRefreshTest {
             DeliveryRepository(api),
             DeliveryDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { initialStarted.await() }
-        }
+        initialStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.summary.published.isNotEmpty() && !it.isLoading } }
-        }
+        viewModel.state.first { it.summary.published.isNotEmpty() && !it.isLoading }
 
         initialGate.complete(
             DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList()))

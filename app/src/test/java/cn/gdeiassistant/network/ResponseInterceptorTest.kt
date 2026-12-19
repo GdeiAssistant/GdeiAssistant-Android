@@ -1,11 +1,8 @@
 package cn.gdeiassistant.network
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.data.SessionManager
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import okhttp3.Interceptor
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -25,8 +22,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -50,13 +49,10 @@ class ResponseInterceptorTest {
     private lateinit var sessionManager: SessionManager
     private lateinit var client: OkHttpClient
 
-    private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule()
 
     @Before
     fun setUp() {
-        // Provide a main dispatcher so GlobalEventManager.emit() can dispatch its coroutine
-        // without crashing the test thread.
-        Dispatchers.setMain(testDispatcher)
         server.start()
         sessionManager = mock()
         client = OkHttpClient.Builder()
@@ -66,7 +62,7 @@ class ResponseInterceptorTest {
 
     @After
     fun tearDown() {
-        Dispatchers.resetMain()
+        if (::client.isInitialized) client.connectionPool.evictAll()
         server.shutdown()
     }
 
@@ -76,8 +72,7 @@ class ResponseInterceptorTest {
 
         val response = client.newCall(Request.Builder().url(server.url("/api/test")).build()).execute()
 
-        assertEquals(200, response.code)
-        response.close()
+        response.use { assertEquals(200, it.code) }
         verify(sessionManager, never()).clearTokens()
     }
 
@@ -179,11 +174,11 @@ class ResponseInterceptorTest {
         whenever(chain.request()).thenReturn(request)
         whenever(chain.proceed(any())).thenReturn(rawResponse)
 
-        val result = ResponseInterceptor(sessionManager).intercept(chain)
-
-        assertSame(rawResponse, result)
-        assertEquals(101, result.code)
-        assertFalse("101 response body must stay open for WebSocket", body.closed)
+        ResponseInterceptor(sessionManager).intercept(chain).use { result ->
+            assertSame(rawResponse, result)
+            assertEquals(101, result.code)
+            assertFalse("101 response body must stay open for WebSocket", body.closed)
+        }
         verify(sessionManager, never()).clearTokens()
         verify(sessionManager, never()).clearTokensIfCurrent(org.mockito.kotlin.anyOrNull())
     }
@@ -208,10 +203,10 @@ class ResponseInterceptorTest {
         whenever(chain.proceed(any())).thenReturn(rawResponse)
         whenever(sessionManager.clearTokensIfCurrent("expired-token")).thenReturn(true)
 
-        val caught = runCatching { ResponseInterceptor(sessionManager).intercept(chain) }.exceptionOrNull()
-
-        assertTrue("Expected AppException for 401 WebSocket handshake", caught is AppException)
-        assertEquals(401, (caught as AppException).code)
+        val caught = assertThrows("Expected AppException for 401 WebSocket handshake", AppException::class.java) {
+            ResponseInterceptor(sessionManager).intercept(chain)
+        }
+        assertEquals(401, caught.code)
         assertEquals("登录已过期", caught.message)
         assertTrue("401 response body must be closed", body.closed)
         verify(sessionManager).clearTokensIfCurrent("expired-token")

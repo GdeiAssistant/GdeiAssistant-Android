@@ -1,5 +1,7 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.MainDispatcherRule
+import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.CampusCredentialRepository
@@ -16,20 +18,14 @@ import cn.gdeiassistant.ui.cancelViewModelScope
 import cn.gdeiassistant.ui.snapshotViewModelJobs
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import java.lang.reflect.Field
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,6 +34,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
@@ -50,7 +47,8 @@ import org.mockito.kotlin.whenever
 class ProfileSettingsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val createdViewModels = mutableListOf<ProfileSettingsViewModel>()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
+    private val viewModels = TrackedViewModels()
     private lateinit var context: Context
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var campusCredentialRepository: CampusCredentialRepository
@@ -67,7 +65,6 @@ class ProfileSettingsViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         context = mock()
         settingsRepository = mock()
         campusCredentialRepository = mock()
@@ -104,18 +101,18 @@ class ProfileSettingsViewModelTest {
     }
 
     private fun trackViewModel(viewModel: ProfileSettingsViewModel): ProfileSettingsViewModel {
-        createdViewModels += viewModel
-        return viewModel
+        return viewModels.track(viewModel)
     }
 
     @After
     fun tearDown() {
         // The view model collects long-lived flows; stop them before Main goes away.
-        createdViewModels.forEach { it.cancelViewModelScope() }
-        createdViewModels.clear()
-        setSyncMockModeEnabled(false)
-        setSyncNetworkEnvironment(NetworkEnvironment.default())
-        Dispatchers.resetMain()
+        try {
+            viewModels.cancelAll()
+        } finally {
+            setSyncMockModeEnabled(false)
+            setSyncNetworkEnvironment(NetworkEnvironment.default())
+        }
     }
 
     @Test
@@ -329,7 +326,6 @@ class ProfileSettingsViewModelTest {
 
     @Test
     fun inFlightRefreshCannotRestoreAuthorizedStateAfterRevoke() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         val statusCalls = AtomicInteger(0)
         val staleRefreshStarted = CompletableDeferred<Unit>()
         val staleRefreshGate = CompletableDeferred<Unit>()
@@ -374,20 +370,16 @@ class ProfileSettingsViewModelTest {
         }
         val viewModel = trackViewModel(ProfileSettingsViewModel(context, settingsRepository, CampusCredentialRepository(fakeApi)))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isCampusCredentialLoading && it.campusCredentialStatus.hasActiveConsent } }
-            }
+            viewModel.state.first { !it.isCampusCredentialLoading && it.campusCredentialStatus.hasActiveConsent }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             // Start an in-flight refresh that will resolve with stale authorized status.
             viewModel.refreshCampusCredentialStatus()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { staleRefreshStarted.await() } }
+            staleRefreshStarted.await()
 
             // Revoke consent while that refresh is in flight.
             viewModel.revokeCampusCredentialConsent()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isCampusCredentialActionRunning && !it.campusCredentialStatus.hasActiveConsent } }
-            }
+            viewModel.state.first { !it.isCampusCredentialActionRunning && !it.campusCredentialStatus.hasActiveConsent }
 
             // Release the stale refresh: it must NOT restore authorized state!
             staleRefreshGate.complete(Unit)

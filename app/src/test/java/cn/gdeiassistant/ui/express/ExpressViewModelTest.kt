@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.express
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -17,22 +18,19 @@ import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -42,13 +40,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpressViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
     }
@@ -56,7 +55,6 @@ class ExpressViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun expressDto(id: Int, target: String = "小周$id", liked: Boolean = false, canGuess: Boolean = true) =
@@ -164,38 +162,30 @@ class ExpressViewModelTest {
             }
         )
         val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
 
         viewModel.updateQuery("fail")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertTrue(viewModel.state.value.isErrorState)
         assertFalse(viewModel.state.value.isNoResultsState)
 
         viewModel.updateQuery("none")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isNoResultsState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isNoResultsState }
         assertTrue(viewModel.state.value.isNoResultsState)
 
         viewModel.updateQuery("stale-ok")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleOkStarted.await() } }
+        staleOkStarted.await()
 
         viewModel.updateQuery("stale-fail")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleFailStarted.await() } }
+        staleFailStarted.await()
 
         viewModel.updateQuery("latest")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") }
 
         staleOkGate.complete(Unit)
         staleFailGate.complete(Unit)
@@ -224,22 +214,16 @@ class ExpressViewModelTest {
             }
         )
         val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == ExpressRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == ExpressRepository.PAGE_SIZE }
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 }
         assertEquals(21, viewModel.state.value.posts.size)
         assertEquals(ExpressRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertEquals(21, viewModel.state.value.posts.size)
         assertEquals(ExpressRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
@@ -286,29 +270,19 @@ class ExpressViewModelTest {
             expressRepository = ExpressRepository(api),
             displayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
 
         viewModel.like()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSubmittingLike && it.detail?.post?.isLiked == true } }
-        }
+        viewModel.state.first { !it.isSubmittingLike && it.detail?.post?.isLiked == true }
         viewModel.submitComment(" 祝福你们 ")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSubmittingComment && commented.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isSubmittingComment && commented.isNotEmpty() }
         viewModel.guess(" 林同学 ")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSubmittingGuess && guessed.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isSubmittingGuess && guessed.isNotEmpty() }
         assertEquals(listOf("祝福你们"), commented)
         assertEquals(listOf("林同学"), guessed)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertNotNull(viewModel.state.value.detail)
         assertEquals("刷新表白失败", viewModel.state.value.error)
     }
@@ -319,7 +293,7 @@ class ExpressViewModelTest {
         whenever(repository.publish(any())).thenReturn(Result.success(Unit))
         val viewModel = viewModels.track(ExpressPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<ExpressPublishEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
         }
 
@@ -332,6 +306,7 @@ class ExpressViewModelTest {
             targetGender = ExpressGender.FEMALE
         )
 
+        runCurrent()
         verify(repository).publish(
             ExpressDraft(
                 nickname = "晚风",
@@ -363,26 +338,18 @@ class ExpressViewModelTest {
             }
         )
         val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         viewModel.updateQuery("A")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == ExpressRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == ExpressRepository.PAGE_SIZE }
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 }
 
         // Typed but never submitted: pull-to-refresh must still reload "A".
         viewModel.updateQuery("B")
         failSearch.set(true)
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         val failed = viewModel.state.value
         assertEquals("B", failed.query)
         assertEquals("A", failed.activeQuery)
@@ -392,9 +359,7 @@ class ExpressViewModelTest {
 
         failSearch.set(false)
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && !it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && !it.isErrorState }
         assertEquals("A", viewModel.state.value.activeQuery)
         assertEquals(ExpressRepository.PAGE_SIZE, viewModel.state.value.posts.size)
         assertTrue(requested.all { it.startsWith("A@") })
@@ -418,16 +383,12 @@ class ExpressViewModelTest {
             }
         )
         val viewModel = viewModels.track(ExpressViewModel(ExpressRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.isNotEmpty() }
         assertEquals(listOf("10"), viewModel.state.value.myPosts.map { it.id })
         assertFalse(viewModel.state.value.isErrorState)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         // New posts are kept, the previous myPosts stay, and the failure is not hidden.
         assertEquals(listOf("2"), viewModel.state.value.posts.map { it.id })
         assertEquals(listOf("10"), viewModel.state.value.myPosts.map { it.id })

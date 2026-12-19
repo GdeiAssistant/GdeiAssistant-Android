@@ -1,6 +1,8 @@
 package cn.gdeiassistant.ui.home
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
 import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.data.CardRepository
@@ -32,18 +34,11 @@ import cn.gdeiassistant.network.api.DeliveryPublishDto
 import cn.gdeiassistant.network.api.ScheduleApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
@@ -53,6 +48,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -66,6 +62,7 @@ class HomeViewModelTest {
 
     private val defaultTestDate = LocalDate.of(2026, 10, 12)
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var scheduleRepository: ScheduleRepository
     private lateinit var cardRepository: CardRepository
     private lateinit var announcementRepository: AnnouncementRepository
@@ -76,7 +73,6 @@ class HomeViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         scheduleRepository = mock()
         cardRepository = mock()
         announcementRepository = mock()
@@ -92,7 +88,6 @@ class HomeViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun viewModel(todayProvider: () -> LocalDate = { defaultTestDate }) = viewModels.track(HomeViewModel(
@@ -326,8 +321,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun overlappingChecklistRefreshCancelsStaleLoadSoLatestServerStateWins() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun overlappingChecklistRefreshCancelsStaleLoadSoLatestServerStateWins() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("alice")
         whenever(scheduleRepository.loadTodayScheduleSnapshot(defaultTestDate)).thenReturn(
             Result.success(TodayScheduleSnapshot(courses = emptyList(), week = 8))
@@ -371,20 +365,13 @@ class HomeViewModelTest {
         )
 
         val viewModel = viewModel()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isLoading }
-            }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
         assertEquals(3, viewModel.state.value.interactionUnread)
 
         // Start a checklist refresh that reads 3 unread, then blocks waiting on deliveryRepository.getMine().
         viewModel.refreshChecklist()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                firstRefreshStarted.await()
-            }
-        }
+        firstRefreshStarted.await()
 
         // User marks everything read while the earlier checklist load is still in flight and returns home.
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
@@ -394,13 +381,9 @@ class HomeViewModelTest {
         whenever(announcementRepository.getUnreadCount()).thenReturn(Result.success(0))
 
         viewModel.refreshChecklist()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                firstRefreshCancelled.await()
-                firstRefreshGate.complete(DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList())))
-                viewModel.state.first { it.interactionUnread == 0 && it.deliveryPending == 1 }
-            }
-        }
+        firstRefreshCancelled.await()
+        firstRefreshGate.complete(DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList())))
+        viewModel.awaitViewModelIdle()
 
         val updated = viewModel.state.value
         assertEquals(0, updated.interactionUnread)
@@ -410,8 +393,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun checklistRefreshRequestedDuringFullRefreshRerunsAfterFullRefreshCompletes() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun checklistRefreshRequestedDuringFullRefreshRerunsAfterFullRefreshCompletes() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("alice")
         whenever(scheduleRepository.loadTodayScheduleSnapshot(defaultTestDate)).thenReturn(
             Result.success(TodayScheduleSnapshot(courses = emptyList(), week = 8))
@@ -440,11 +422,7 @@ class HomeViewModelTest {
         )
 
         val viewModel = viewModel()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                initialDeliveryStarted.await()
-            }
-        }
+        initialDeliveryStarted.await()
 
         // Server state changes and refreshChecklist() arrives while initial full refresh is still running.
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
@@ -455,11 +433,8 @@ class HomeViewModelTest {
         viewModel.refreshChecklist()
 
         initialDeliveryGate.complete(DataJsonResult(success = true, code = 200, data = DeliveryMineDto(emptyList(), emptyList())))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isLoading && it.interactionUnread == 0 && it.announcementUnread == 0 }
-            }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
 
         assertEquals(0, viewModel.state.value.interactionUnread)
         assertEquals(0, viewModel.state.value.serviceUnread)
@@ -752,8 +727,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun resumeOnNewDayWhileFullRefreshRunningCancelsOldJobAndLoadsNewDay() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun resumeOnNewDayWhileFullRefreshRunningCancelsOldJobAndLoadsNewDay() = runTest(testDispatcher) {
         val sunday = LocalDate.of(2026, 10, 18)
         val monday = LocalDate.of(2026, 10, 19)
         val sundayCourse = Schedule(
@@ -815,20 +789,12 @@ class HomeViewModelTest {
         )
 
         val viewModel = viewModel(todayProvider = { sunday })
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                firstRequestStarted.await()
-            }
-        }
+        firstRequestStarted.await()
 
         // Resume on Monday while Sunday's initial full refresh is still running.
         viewModel.onHomeResumed(monday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                firstRequestCancelled.await()
-                secondRequestStarted.await()
-            }
-        }
+        firstRequestCancelled.await()
+        secondRequestStarted.await()
 
         // Complete the old request gate after cancellation; its result must never be applied.
         firstRequestGate.complete(DataJsonResult(success = true, code = 200, data = week1Raw))
@@ -843,11 +809,7 @@ class HomeViewModelTest {
         assertNull(loadingState.greetingCourseCountFor(monday))
 
         secondRequestGate.complete(DataJsonResult(success = true, code = 200, data = week2Raw))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isLoading }
-            }
-        }
+        viewModel.awaitViewModelIdle()
 
         val finalState = viewModel.state.value
         assertFalse(finalState.isLoading)
@@ -864,8 +826,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun resumeOnNewDayWhileScheduleRefreshRunningCancelsOldJobAndLoadsNewDay() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun resumeOnNewDayWhileScheduleRefreshRunningCancelsOldJobAndLoadsNewDay() = runTest(testDispatcher) {
         val week1Monday = LocalDate.of(2026, 10, 12)
         val week2Monday = LocalDate.of(2026, 10, 19)
         val week2Tuesday = LocalDate.of(2026, 10, 20)
@@ -941,29 +902,18 @@ class HomeViewModelTest {
 
         val viewModel = viewModel(todayProvider = { week1Monday })
         viewModel.onHomeResumed(week1Monday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isLoading }
-            }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
         assertEquals(listOf("mon1"), viewModel.state.value.todayCourses.map { it.id })
 
         // Cross-week resume starts a schedule-only refresh for week2Monday.
         viewModel.onHomeResumed(week2Monday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                week2MondayStarted.await()
-            }
-        }
+        week2MondayStarted.await()
 
         // Resume on week2Tuesday while week2Monday's schedule refresh is still running.
         viewModel.onHomeResumed(week2Tuesday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                week2MondayCancelled.await()
-                week2TuesdayStarted.await()
-            }
-        }
+        week2MondayCancelled.await()
+        week2TuesdayStarted.await()
 
         week2MondayGate.complete(DataJsonResult(success = true, code = 200, data = week2MondayOnlyRaw))
 
@@ -978,11 +928,7 @@ class HomeViewModelTest {
         assertNull(loadingState.greetingCourseCountFor(week2Tuesday))
 
         week2TuesdayGate.complete(DataJsonResult(success = true, code = 200, data = week2TuesdayRaw))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isScheduleLoading }
-            }
-        }
+        viewModel.awaitViewModelIdle()
 
         val finalState = viewModel.state.value
         assertFalse(finalState.isLoading)
@@ -999,8 +945,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun delayedSundayResponseAcrossMidnightIsLabelledWithRequestDateAndMondayLoadsNewWeek() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun delayedSundayResponseAcrossMidnightIsLabelledWithRequestDateAndMondayLoadsNewWeek() = runTest(testDispatcher) {
         val week1Monday = LocalDate.of(2026, 10, 12)
         val sunday = LocalDate.of(2026, 10, 18)
         val nextMonday = LocalDate.of(2026, 10, 19)
@@ -1059,20 +1004,14 @@ class HomeViewModelTest {
         var currentCampusDate = sunday
         val viewModel = viewModel(todayProvider = { currentCampusDate })
         viewModel.onHomeResumed(sunday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                sundayRequestStarted.await()
-            }
-        }
+        sundayRequestStarted.await()
 
         // Midnight passes to Monday before Sunday's week-1 response arrives.
         currentCampusDate = nextMonday
         sundayRequestGate.complete(DataJsonResult(success = true, code = 200, data = week1Raw))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isLoading }
-            }
-        }
+        // isLoading clears before the full refresh releases its job. Resume only after it returns.
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
 
         // Delayed response stays labelled with its request date (Sunday / week 1), never Monday.
         val afterDelayedSunday = viewModel.state.value
@@ -1087,11 +1026,7 @@ class HomeViewModelTest {
 
         // Resuming on Monday sees the week-1 label does not match Monday's week and loads week 2.
         viewModel.onHomeResumed(nextMonday)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                mondayRequestStarted.await()
-            }
-        }
+        mondayRequestStarted.await()
 
         val loadingMonday = viewModel.state.value
         assertFalse(loadingMonday.isLoading)
@@ -1104,11 +1039,7 @@ class HomeViewModelTest {
         assertNull(loadingMonday.greetingCourseCountFor(nextMonday))
 
         mondayRequestGate.complete(DataJsonResult(success = true, code = 200, data = week2Raw))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isScheduleLoading }
-            }
-        }
+        viewModel.awaitViewModelIdle()
 
         val mondayState = viewModel.state.value
         assertFalse(mondayState.isLoading)

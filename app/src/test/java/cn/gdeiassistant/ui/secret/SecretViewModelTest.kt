@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.secret
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -17,16 +18,12 @@ import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -35,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -44,13 +42,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class SecretViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
     }
@@ -58,7 +57,6 @@ class SecretViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun secretDto(id: Int, liked: Boolean = false, state: Int = 1) = SecretPostDto(
@@ -143,24 +141,18 @@ class SecretViewModelTest {
             }
         )
         val profileVm = viewModels.track(SecretProfileViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == SecretRepository.PAGE_SIZE } }
-        }
+        profileVm.state.first { !it.isLoading && it.items.size == SecretRepository.PAGE_SIZE }
         assertTrue(profileVm.state.value.hasMore)
 
         profileVm.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoadingMore && it.items.size == 21 } }
-        }
+        profileVm.state.first { !it.isLoadingMore && it.items.size == 21 }
         assertEquals(21, profileVm.state.value.items.size)
         assertEquals(21, profileVm.state.value.items.map { it.id }.distinct().size)
         assertEquals(SecretRepository.PAGE_SIZE + page2.size, profileVm.state.value.nextStart)
         assertFalse(profileVm.state.value.hasMore)
 
         profileVm.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.isErrorState } }
-        }
+        profileVm.state.first { !it.isLoading && it.isErrorState }
         assertEquals(21, profileVm.state.value.items.size)
         assertEquals(SecretRepository.PAGE_SIZE + page2.size, profileVm.state.value.nextStart)
         assertFalse(profileVm.state.value.hasMore)
@@ -192,15 +184,13 @@ class SecretViewModelTest {
             }
         )
         val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleOkStarted.await() } }
+        staleOkStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleFailStarted.await() } }
+        staleFailStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") }
 
         staleOkGate.complete(Unit)
         staleFailGate.complete(Unit)
@@ -241,34 +231,24 @@ class SecretViewModelTest {
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
 
         viewModel.toggleLike()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSubmittingLike && it.detail?.post?.isLiked == true } }
-        }
+        viewModel.state.first { !it.isSubmittingLike && it.detail?.post?.isLiked == true }
         assertEquals(listOf(1), likeCalls)
 
         viewModel.submitComment(" 辛苦啦 ")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSubmittingComment && commentCalls.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isSubmittingComment && commentCalls.isNotEmpty() }
         assertEquals(listOf("辛苦啦"), commentCalls)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertNotNull(viewModel.state.value.detail)
         assertEquals("树洞详情刷新失败", viewModel.state.value.error)
 
         // Two-pane bindPost switches cleanly to another post.
         viewModel.bindPost("99")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail?.post?.id == "99" } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail?.post?.id == "99" }
         assertFalse(viewModel.state.value.isErrorState)
     }
 
@@ -278,7 +258,7 @@ class SecretViewModelTest {
         whenever(repository.publish(any())).thenReturn(Result.success(Unit))
         val viewModel = viewModels.track(SecretPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<SecretPublishEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
         }
 
@@ -290,6 +270,7 @@ class SecretViewModelTest {
             voiceUri = null
         )
 
+        runCurrent()
         verify(repository).publish(
             SecretDraft(
                 title = "今晚的晚霞很好看",
@@ -323,23 +304,17 @@ class SecretViewModelTest {
             }
         )
         val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == SecretRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == SecretRepository.PAGE_SIZE }
         assertTrue(viewModel.state.value.hasMore)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 }
         assertEquals(21, viewModel.state.value.posts.map { it.id }.distinct().size)
         assertEquals(SecretRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertEquals(21, viewModel.state.value.posts.size)
         assertEquals(SecretRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
@@ -356,9 +331,7 @@ class SecretViewModelTest {
             }
         )
         val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         assertEquals(listOf("100"), viewModel.state.value.posts.map { it.id })
         assertFalse(viewModel.state.value.hasMore)
     }
@@ -377,18 +350,14 @@ class SecretViewModelTest {
             }
         )
         val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         // Nothing visible yet, but more pages exist: the screen must show load-more, not "empty".
         assertTrue(viewModel.state.value.posts.isEmpty())
         assertTrue(viewModel.state.value.hasMore)
         assertEquals(scanLimitRows, viewModel.state.value.nextStart)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.isNotEmpty() }
         assertEquals(listOf("200"), viewModel.state.value.posts.map { it.id })
         assertFalse(viewModel.state.value.hasMore)
     }
@@ -402,9 +371,7 @@ class SecretViewModelTest {
             }
         )
         val profileVm = viewModels.track(SecretProfileViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading } }
-        }
+        profileVm.state.first { !it.isLoading }
         assertEquals(listOf("100"), profileVm.state.value.items.map { it.id })
         assertFalse(profileVm.state.value.hasMore)
     }
@@ -432,16 +399,12 @@ class SecretViewModelTest {
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertFalse(viewModel.state.value.isErrorState)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         // The previous comments stay and the error is exposed for the retry banner.
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertEquals("评论加载失败", viewModel.state.value.error)
@@ -459,9 +422,7 @@ class SecretViewModelTest {
             secretRepository = SecretRepository(api),
             displayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertTrue(viewModel.state.value.isErrorState)
         assertEquals("评论加载失败", viewModel.state.value.error)
         assertTrue(viewModel.state.value.detail?.comments.orEmpty().isEmpty())
@@ -484,9 +445,7 @@ class SecretViewModelTest {
         val result = SecretRepository(api).getPostsPage()
         assertTrue(result.isFailure)
         val viewModel = viewModels.track(SecretViewModel(SecretRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         assertTrue(viewModel.state.value.isErrorState)
         assertTrue(viewModel.state.value.posts.isEmpty())
     }
@@ -515,13 +474,9 @@ class SecretViewModelTest {
             }
         )
         val viewModel = detailViewModel(api)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertEquals("评论加载失败", viewModel.state.value.error)
         assertFalse(viewModel.state.value.showCommentsEmptyHint)
@@ -549,14 +504,12 @@ class SecretViewModelTest {
             }
         )
         val viewModel = detailViewModel(api)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertFalse(viewModel.state.value.showCommentsEmptyHint)
         assertEquals(1, viewModel.state.value.commentsCount)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { retryStarted.await() } }
+        retryStarted.await()
         assertTrue(viewModel.state.value.isLoading)
         assertFalse(viewModel.state.value.showCommentsEmptyHint)
         assertEquals(1, viewModel.state.value.commentsCount)
@@ -588,15 +541,11 @@ class SecretViewModelTest {
             }
         )
         val viewModel = detailViewModel(api)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         // The embedded (older) list must not overwrite the newer comments already shown.
         assertEquals(listOf("5"), viewModel.state.value.detail?.comments?.map { it.id })
         assertEquals("评论加载失败", viewModel.state.value.error)
@@ -614,9 +563,7 @@ class SecretViewModelTest {
             onGetComments = { DataJsonResult(success = false, code = 500, message = "评论加载失败") }
         )
         val viewModel = detailViewModel(api)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertEquals(listOf("1"), viewModel.state.value.detail?.comments?.map { it.id })
         assertTrue(viewModel.state.value.isErrorState)
         assertEquals("评论加载失败", viewModel.state.value.error)

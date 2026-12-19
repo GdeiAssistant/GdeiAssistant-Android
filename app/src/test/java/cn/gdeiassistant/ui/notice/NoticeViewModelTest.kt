@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.notice
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
@@ -11,15 +12,9 @@ import cn.gdeiassistant.network.api.InformationDto
 import cn.gdeiassistant.ui.awaitViewModelIdle
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +22,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -35,13 +31,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoticeViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var application: Application
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         application = mock()
         whenever(application.getString(any())).thenReturn("fallback")
     }
@@ -49,7 +46,6 @@ class NoticeViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun fakeApi(
@@ -157,15 +153,13 @@ class NoticeViewModelTest {
         viewModel.awaitViewModelIdle()
 
         viewModel.load()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleOkStarted.await() } }
+        staleOkStarted.await()
 
         viewModel.load()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleFailStarted.await() } }
+        staleFailStarted.await()
 
         viewModel.load()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.notices.firstOrNull()?.id == "fresh" } }
-        }
+        viewModel.state.first { !it.isLoading && it.notices.firstOrNull()?.id == "fresh" }
 
         staleOkGate.complete(Unit)
         staleFailGate.complete(Unit)
@@ -228,11 +222,9 @@ class NoticeViewModelTest {
 
         // Latest request wins over stale in-flight refresh.
         viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleStarted.await() } }
+        staleStarted.await()
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail?.title == "新版通知" } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail?.title == "新版通知" }
         staleGate.complete(Unit)
         viewModel.awaitViewModelIdle()
 
