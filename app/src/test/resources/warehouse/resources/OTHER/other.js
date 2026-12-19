@@ -1,0 +1,1 @@
+window.shiguangBridge.showToast("Other");

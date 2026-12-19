@@ -1,63 +1,91 @@
 # On-device schedule import
 
-Release builds contain the bridge shim and engine. The school catalogue and
-adapter scripts are supplied separately. Snapshot delivery and authentication
-are still open decisions. The engine has no downloader.
+Release builds carry the engine, bridge shim and a reviewed file list in
+`app/src/main/assets/schedule-import/pin.json`. The client fetches the
+catalogue and adapters directly from the public
+`ShiGuangSchedule/shiguang_warehouse` repository. No app backend participates.
+Debug builds also offer `DebugImportSource` for an offline component test
+with network loads blocked.
 
-Build a `SourceImportCatalog` with a `DirectoryImportSource` pointing to a
-verified, immutable snapshot in app-private storage. Pass that catalogue and
-one of its adapters to `ImportWebView`. Debug builds also offer
-`DebugImportSource` with one offline component test. It runs in a local
-document with network loads blocked.
+## Loading a school
 
-## Trust and navigation
+Create an `ImportCatalog` with `warehouseImportCatalog(context)` on an IO
+dispatcher. Accessing `schools` or calling `search` loads only the index.
+Search by school name or initial. Call `openSchool(id)` on the same dispatcher
+to read that school's adapter list and prepare its eligible scripts. The
+returned school records hidden adapter IDs and reasons in `hidden`.
 
-Third-party adapters run in the school's page. They can read page contents
-and user input and make requests with the page's privileges. Other scripts
-on that page can call the bridge. Review the scripts, destinations, personal
-data and [licence](../THIRD_PARTY_NOTICES.md) before distributing a snapshot.
-The engine validates submissions in memory and returns the session to its caller.
+Pass the same catalogue and a returned adapter to `ImportWebView` on the UI
+thread. Use a fresh, dedicated WebView. Load the entry URL and call
+`runAdapter()` explicitly on the timetable page after login. Close the helper
+before destroying the view. The engine validates submissions in memory and
+returns the session to its caller.
 
-Use a fresh, dedicated WebView. Load the adapter's HTTPS entry URL and call
-`runAdapter()` explicitly on the timetable page after login. Only the main
-frame can receive the message port. Navigation closes it. File and content
-access, mixed content and third-party cookies are disabled. Close the helper
-before destroying the WebView.
+## Downloads and verification
 
-For a host under `edu.cn`, `allowed_hosts` lists the school domain (the label
-immediately before `edu.cn` plus that suffix) and any additional HTTPS hosts
-found in script literals within that domain. The domain and all its subdomains
-qualify, including sibling login and timetable hosts. Other suffixes require
-the exact entry host.
+For each pinned path the client tries jsDelivr
+(`https://cdn.jsdelivr.net/gh/<owner>/<repo>@<commit>/<path>`) first and
+GitHub raw content
+(`https://raw.githubusercontent.com/<owner>/<repo>/<commit>/<path>`) second.
+The dedicated client uses HTTPS without app credentials, cookies or redirects.
+The providers can see the requested school paths.
 
-The engine checks the policy against the entry URL and rejects out-of-scope
-entries. It compares canonical DNS labels, ignoring case and one final dot.
-HTTPS and the same effective port are required. The port transfer targets the
-page's exact origin, including a final dot or non-default port when present.
+The signed app supplies the trusted repository, commit, MIT licence and
+file map. The client requires a listed path, exact byte count and SHA-256
+digest. It publishes verified bytes by atomic rename under the commit in
+app-private storage and rechecks cached files on read. If both downloads
+fail, the caller can retry. The client never substitutes another revision.
 
-## Generate and check a snapshot
+## Eligibility and trust
 
-Use a clean, reviewed warehouse checkout and a dedicated output directory.
-The default output is `build/schedule-import` at the project root.
+The catalogue hides both upstream test tools, blank or malformed entry URLs,
+credentials in the authority, IP literals, unsupported schemes and HTTP
+outside school domains under `edu.cn`. The bare suffix cannot identify a
+school. These checks apply to entry URLs. They do not inspect script contents
+for network destinations or embedded data.
+
+Third-party scripts can read the page and user input and make requests with
+the page's privileges. Other scripts in the same page can call the bridge.
+Review each pin update for script behavior, destinations, personal data and
+[licence](../THIRD_PARTY_NOTICES.md). A matching digest verifies file
+identity. The scripts still run with access to sensitive data.
+
+The bridge requires the entry scheme and effective port. For hosts under
+`edu.cn`, the label before that suffix identifies the school. The school
+root and all its subdomains qualify, including sibling login and timetable
+hosts. Other HTTPS hosts must match exactly. Matching uses canonical DNS
+labels and ignores case and one final dot.
+
+Only the main frame receives a port targeted at its exact current origin.
+Navigation closes the port. HTTPS login redirects can leave the school
+without gaining bridge access. Changing schemes never transfers bridge
+permission, even on the same host and port. File and content access,
+mixed content and third-party cookies stay disabled.
+
+Android permits cleartext for `edu.cn` and its subdomains app-wide.
+The existing development exceptions for emulator loopback and `localhost` remain.
+The import WebView further checks HTTP requests against the adapter policy.
+
+HTTP exposes credentials and timetable data to interception and tampering.
+An attacker can change the page that receives the bridge. Use
+`ScheduleAdapter.isUnencrypted` before loading and `ImportWebView.isUnencrypted`
+for the current page.
+
+## Updating the pin
+
+Review a clean warehouse checkout at the desired commit. Run the following
+from the Android repository root, then review the pin diff. The optional
+`--output` argument selects another JSON file. `--check` compares bytes
+without writing.
 
 ```sh
-python3 scripts/schedule_import.py "$WAREHOUSE" --output "$SNAPSHOT"
-python3 scripts/schedule_import.py "$WAREHOUSE" --output "$SNAPSHOT" --check
+python3 scripts/schedule_import.py "$WAREHOUSE"
+python3 scripts/schedule_import.py "$WAREHOUSE" --check
+python3 -m unittest discover -s scripts/tests
 ```
 
-The generator skips both test tools, empty or non-HTTPS entry URLs, known
-fixed authentication material and key-like literals, raw IPv4 addresses in
-entry hosts or scripts, and literal HTTP URLs in scripts. The HTTP check skips
-comments and known XML namespace URIs. Literal checks cannot detect every
-dynamically constructed request or credential.
-
-Each snapshot contains `catalog.json`, the referenced files under `scripts/`
-and provenance and counts in `SOURCE.json`. The `files` map in `manifest.json`
-records each other file by relative path with its SHA-256 hex digest
-(`sha256`) and byte count (`size`). The manifest excludes itself.
-
-Before using a snapshot, a future installer must authenticate the manifest
-independently and verify the file set, sizes and digests. Hashes alone cannot
-establish who supplied the scripts. For local review, `--check` compares all
-files byte for byte and reports missing, changed or obsolete files without
-writing to the output directory.
+The generator checks raw bytes against Git and pins the root index, each school's
+`adapters.yaml` and each distinct referenced script, including files for
+hidden entries. The disabled second test tool references an absent
+`test.js` upstream. Only that missing reference is tolerated. Review and ship
+the updated pin with the app.

@@ -32,7 +32,24 @@ const page = vm.createContext({
     removeEventListener() { listen = null; },
 });
 page.window = page.top = page;
-const install = vm.runInContext(read("main/assets/schedule-import-bridge.js"), page);
+const shim = read("main/assets/schedule-import-bridge.js");
+const plain = vm.createContext({
+    location: {origin: "http://courses.example.edu.cn"},
+    addEventListener(type, callback) { this.listener = callback; },
+    removeEventListener() { this.listener = null; },
+});
+plain.window = plain.top = plain;
+const installPlain = vm.runInContext(shim, plain);
+assert.equal(installPlain("https://courses.example.edu.cn", "secure"), false);
+assert.equal(plain.listener, undefined);
+assert.equal(installPlain(plain.location.origin, "plain"), true);
+const messages = [];
+plain.listener({data: "plain", ports: [{postMessage(data) { messages.push(data); }}]});
+assert.deepEqual(messages, ["ready"]);
+vm.runInContext(read("test/resources/warehouse/resources/SAMPLE/portal.js"), plain);
+assert.match(messages[1], /showToast/);
+
+const install = vm.runInContext(shim, page);
 assert.equal(install("https://other.invalid", "test"), false);
 assert.equal(listen, undefined);
 page.top = {};

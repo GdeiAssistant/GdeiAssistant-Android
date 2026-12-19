@@ -21,7 +21,7 @@
 
 ## 课表导入适配器
 
-shiguang_warehouse 采用 MIT License。本项目仅在调试版本中包含其组件测试脚本。详见 [课表导入说明](docs/schedule-import.md)。
+ShiGuangSchedule/shiguang_warehouse 采用 MIT License。客户端按需从公开上游下载固定版本的目录和适配器脚本，校验文件大小和 SHA-256 后使用。仅调试版本内置组件测试脚本。详见 [课表导入说明](docs/schedule-import.md)。
 
 ```text
 MIT License

@@ -1,0 +1,7 @@
+adapters:
+- adapter_id: GENERAL_TOOL_01
+  import_url: ""
+  asset_js_path: "school.js"
+- adapter_id: GENERAL_TOOL_02
+  import_url: "https://example.edu.cn"
+  asset_js_path: "test.js"

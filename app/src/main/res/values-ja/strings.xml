@@ -1664,4 +1664,5 @@
     <string name="messages_tab_private">ダイレクト</string>
     <string name="profile_settings_v4_eyebrow">外観 · プライバシー · アカウント</string>
     <string name="appearance_v4_eyebrow">テーマ · 文字サイズ · 言語</string>
+    <string name="schedule_import_http_warning">この学校のサイトは暗号化されていない HTTP を使用しています。ログイン情報や時間割のデータを第三者に読み取られたり、改ざんされたりするおそれがあります。</string>
 </resources>

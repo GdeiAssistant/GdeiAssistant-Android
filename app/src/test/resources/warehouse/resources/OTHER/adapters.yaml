@@ -1,0 +1,8 @@
+adapters:
+- adapter_id: EXACT
+  adapter_name: "Exact host"
+  category: COURSE
+  asset_js_path: "other.js"
+  import_url: "https://portal.example.invalid/"
+  maintainer: "Example"
+  description: "Independent host"

@@ -119,6 +119,32 @@ class ImportCatalogTest {
     }
 
     @Test
+    fun httpRequiresSchoolBoundarySameSchemeAndSameEffectivePort() {
+        val plain = academic.copy(importUrl = "http://authserver.example.edu.cn")
+        val cases = mapOf(
+            plain.importUrl to "http://authserver.example.edu.cn",
+            "HTTP://EXAMPLE.edu.cn:80" to "http://example.edu.cn",
+            "http://classes.example.edu.cn./home" to "http://classes.example.edu.cn.",
+            "http://x.y.example.edu.cn" to "http://x.y.example.edu.cn",
+            "http://other.edu.cn" to null,
+            "http://fake-example.edu.cn" to null,
+            "http://example.edu.cn.evil.invalid" to null,
+            "http://example.edu.cn:8080" to null,
+            "https://example.edu.cn:80" to null,
+            academic.importUrl to null,
+        )
+        for ((url, expected) in cases) assertEquals(url, expected, plain.allowedOrigin(url))
+        val custom = plain.copy(importUrl = "http://example.edu.cn:8080")
+        assertEquals("http://a.example.edu.cn:8080", custom.allowedOrigin("http://a.example.edu.cn:8080/home"))
+        assertNull(custom.allowedOrigin(plain.importUrl))
+        assertNull(academic.allowedOrigin("http://authserver.example.edu.cn:443"))
+        assertNull(academic.allowedOrigin("http://courses.example.edu.cn:443"))
+        assertNull(academic.allowedOrigin(plain.importUrl))
+        val external = exact.copy(importUrl = "http://portal.example.invalid")
+        assertNull(external.allowedOrigin(external.importUrl))
+    }
+
+    @Test
     fun otherSuffixesStayExact() {
         assertEquals("https://portal.example.invalid", exact.allowedOrigin("https://PORTAL.example.invalid:443"))
         for (url in listOf("https://example.invalid", "https://other.example.invalid", "https://a.portal.example.invalid")) {

@@ -1,0 +1,13 @@
+schools:
+  - id: A
+    name: "Example Academy"
+    initial: E
+    resource_folder: SAMPLE
+  - id: B
+    name: "Other School"
+    initial: O
+    resource_folder: OTHER
+  - id: T
+    name: "Example Tools"
+    initial: T
+    resource_folder: GLOBAL_TOOLS

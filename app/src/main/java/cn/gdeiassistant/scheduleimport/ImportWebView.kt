@@ -1,6 +1,7 @@
 package cn.gdeiassistant.scheduleimport
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.CookieManager
@@ -8,12 +9,20 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.google.gson.JsonArray
 import com.google.gson.JsonPrimitive
 import java.util.UUID
+
+/** Create on a worker thread, then use the same instance to open schools and run adapters. */
+fun warehouseImportCatalog(context: Context): ImportCatalog {
+    val json = context.assets.open("schedule-import/pin.json").bufferedReader().use { it.readText() }
+    val cache = context.noBackupFilesDir.canonicalFile.resolve("schedule-import")
+    return WarehouseCatalog(VerifiedDirectorySource(WarehousePin.parse(json), cache, PublicWarehouseHttp()))
+}
 
 // Never register this object with addJavascriptInterface: that API would expose it to every frame.
 // Only messages on the origin-targeted, main-frame port reach the annotated entry point.
@@ -50,20 +59,40 @@ class ImportWebView(
     private var active: WebMessagePort? = null
     private var closed = false
 
+    /** Read on the UI thread. Before the initial navigation use ScheduleAdapter.isUnencrypted. */
+    val isUnencrypted: Boolean get() = view.url.orEmpty().startsWith("http://", ignoreCase = true)
+
     init {
         configure()
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 disconnect()
+                if (url != null && blockedHttp(url)) view?.stopLoading()
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-                offline || request?.url?.scheme != "https"
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url ?: return true
+                return offline || when (url.scheme?.lowercase()) {
+                    "https" -> false // External HTTPS login pages can load without a bridge.
+                    "http" -> blockedHttp(url.toString())
+                    else -> true
+                }
+            }
+
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse? {
+                if (blockedHttp(request.url.toString())) {
+                    return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", emptyMap(), null)
+                }
+                return null
+            }
         }
         if (offline) {
             view.loadDataWithBaseURL(adapter.importUrl, "<!doctype html>", "text/html", "UTF-8", adapter.importUrl)
         }
     }
+
+    private fun blockedHttp(url: String): Boolean =
+        url.startsWith("http:", ignoreCase = true) && (offline || adapter.allowedOrigin(url) == null)
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configure() {
