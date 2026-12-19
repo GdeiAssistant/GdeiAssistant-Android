@@ -30,9 +30,13 @@ import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.UserPreferencesRepository
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.gdeiassistant.model.AppLocaleSupport
+import cn.gdeiassistant.scheduleimport.LocalModeRepository
 import cn.gdeiassistant.ui.theme.GdeiAssistantTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
@@ -48,6 +52,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_UI_INITIAL_ROUTE = "cn.gdeiassistant.extra.UI_INITIAL_ROUTE"
         const val EXTRA_UI_SEED_TOKEN = "cn.gdeiassistant.extra.UI_SEED_TOKEN"
         const val EXTRA_UI_SEED_USERNAME = "cn.gdeiassistant.extra.UI_SEED_USERNAME"
+        private const val STATE_LOCAL_MODE = "cn.gdeiassistant.state.LOCAL_MODE"
+        private const val LOCAL_MODE_DECISION_MS = 1_500L
     }
 
     @Inject
@@ -65,9 +71,16 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var messagesRepository: MessagesRepository
 
+    @Inject
+    lateinit var localModeRepository: LocalModeRepository
+
+    // Start destination choice between login and local mode; null until decided.
+    private val localStart = MutableStateFlow<Boolean?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { localStart.value == null }
         enableEdgeToEdge()
         actionBar?.hide()
 
@@ -124,6 +137,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch { userPreferencesRepository.clearLegacyCampusAccent() }
 
+        decideLocalStart(savedInstanceState)
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 settingsRepository.locale.collect { locale ->
@@ -150,6 +165,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val hasActiveSession = remember { sessionManager.hasActiveSession() }
+            val localMode by localStart.collectAsStateWithLifecycle()
             val themeMode by userPreferencesRepository.themeMode
                 .collectAsStateWithLifecycle(initialValue = UserPreferencesRepository.THEME_SYSTEM)
             val fontScale by userPreferencesRepository.fontScale
@@ -179,14 +195,40 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 GdeiAssistantTheme(themeMode = themeMode) {
-                    GdeiAssistantApp(
-                        initialRoute = uiTestInitialRoute.ifBlank { null },
-                        hasActiveSession = hasActiveSession,
-                        messagesUnreadCount = totalUnreadCount
-                    )
+                    localMode?.let { startLocal ->
+                        GdeiAssistantApp(
+                            initialRoute = uiTestInitialRoute.ifBlank { null },
+                            hasActiveSession = hasActiveSession,
+                            messagesUnreadCount = totalUnreadCount,
+                            localMode = startLocal
+                        )
+                    }
                 }
             }
         }
+    }
+
+    /** An account session always wins; otherwise a readable local timetable opens local mode. */
+    private fun decideLocalStart(savedInstanceState: Bundle?) {
+        val restored = savedInstanceState?.takeIf { it.containsKey(STATE_LOCAL_MODE) }
+        if (restored != null) {
+            localStart.value = restored.getBoolean(STATE_LOCAL_MODE)
+            return
+        }
+        if (sessionManager.hasActiveSession()) {
+            localStart.value = false
+            return
+        }
+        lifecycleScope.launch {
+            localStart.value = withTimeoutOrNull(LOCAL_MODE_DECISION_MS) {
+                localModeRepository.isLocalMode.first()
+            } ?: false
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        localStart.value?.let { outState.putBoolean(STATE_LOCAL_MODE, it) }
     }
 
     private fun localizedContext(locale: String, sourceConfiguration: Configuration): Context {

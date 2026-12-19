@@ -112,6 +112,8 @@ object Routes {
     const val WEB_VIEW_URL = "url"
     const val WEB_VIEW_ALLOW_JAVASCRIPT = "allowJavaScript"
     const val LOGIN = "login"
+    const val LOCAL_HOME = "local_home"
+    const val SCHEDULE_IMPORT = "schedule_import"
     const val NOTICE_DETAIL = "notice_detail/{noticeId}"
     const val NOTICE_LIST = "notice_list"
     const val INTERACTION_LIST = "interaction_list"

@@ -95,6 +95,8 @@ import cn.gdeiassistant.ui.photograph.PhotographProfileScreen
 import cn.gdeiassistant.ui.photograph.PhotographPublishScreen
 import cn.gdeiassistant.ui.photograph.PhotographScreen
 import cn.gdeiassistant.ui.schedule.ScheduleScreen
+import cn.gdeiassistant.ui.scheduleimport.localModeGraph
+import cn.gdeiassistant.ui.scheduleimport.startRoute
 import cn.gdeiassistant.ui.screen.HomeScreen
 import cn.gdeiassistant.ui.screen.WebScreen
 import cn.gdeiassistant.ui.secret.SecretDetailScreen
@@ -149,11 +151,12 @@ fun GdeiAssistantApp(
     navController: NavHostController = rememberNavController(),
     initialRoute: String? = null,
     hasActiveSession: Boolean = false,
-    messagesUnreadCount: Int = 0
+    messagesUnreadCount: Int = 0,
+    localMode: Boolean = false
 ) {
     val context = LocalContext.current
     val loginExpiredToast by rememberUpdatedState(stringResource(R.string.login_expired_toast))
-    val startDestination = if (hasActiveSession) Routes.HOME else Routes.LOGIN
+    val startDestination = startRoute(hasAccount = hasActiveSession, localMode = localMode)
 
     LaunchedEffect(initialRoute) {
         val route = resolveUiTestInitialRoute(initialRoute?.trim().orEmpty()) ?: return@LaunchedEffect
@@ -286,6 +289,7 @@ fun GdeiAssistantApp(
             accountGraph(navController)
             communityGraph(navController)
             informationGraph(navController)
+            localModeGraph(navController)
         }
     }
 }
