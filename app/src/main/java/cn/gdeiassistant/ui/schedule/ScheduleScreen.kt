@@ -419,7 +419,7 @@ private fun ScheduleContent(
 }
 
 @Composable
-private fun WeekHeaderCard(
+internal fun WeekHeaderCard(
     selectedWeek: Int,
     maxWeeks: Int,
     isCurrentWeek: Boolean,
@@ -517,7 +517,7 @@ private fun WeekStepButton(
  * serif day numbers, and a 4dp dot showing days with courses.
  */
 @Composable
-private fun ScheduleDayStrip(
+internal fun ScheduleDayStrip(
     dayLabels: List<Int>,
     dates: List<LocalDate>?,
     selectedDay: Int,
@@ -587,7 +587,7 @@ private fun ScheduleDayStrip(
 }
 
 @Composable
-private fun SelectedDaySection(
+internal fun SelectedDaySection(
     dayLabel: String,
     dateLabel: String?,
     courses: List<Schedule>,
@@ -809,7 +809,7 @@ private fun NextDayPreviewStrip(
 }
 
 @Composable
-private fun ScheduleGridCard(
+internal fun ScheduleGridCard(
     state: ScheduleUiState,
     dayLabels: List<Int>,
     currentDayIndex: Int?,
@@ -1012,7 +1012,7 @@ private fun ScheduleGridCard(
 private data class SchedulePlacement(val course: Schedule, val row: Int, val column: Int, val length: Int)
 
 @Composable
-private fun ScheduleListCard(
+internal fun ScheduleListCard(
     state: ScheduleUiState,
     dayLabels: List<Int>,
     onCourseClick: (Schedule) -> Unit
@@ -1069,7 +1069,7 @@ private fun ScheduleListCard(
 }
 
 @Composable
-private fun WeekPickerDialog(
+internal fun WeekPickerDialog(
     selectedWeek: Int,
     maxWeeks: Int,
     onDismiss: () -> Unit,
@@ -1123,7 +1123,7 @@ private fun BackgroundDialog(
 }
 
 @Composable
-private fun CourseDetailDialog(course: Schedule, onDismiss: () -> Unit) {
+internal fun CourseDetailDialog(course: Schedule, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(course.scheduleName ?: stringResource(R.string.schedule_course_unnamed)) },

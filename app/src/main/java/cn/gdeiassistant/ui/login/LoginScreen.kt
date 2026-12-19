@@ -72,6 +72,7 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LoginSkyline
 import cn.gdeiassistant.ui.components.hairline
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.scheduleimport.LocalModeEntry
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
@@ -106,7 +107,8 @@ fun LoginScreen(navController: NavHostController) {
         onPasswordChange = viewModel::updatePassword,
         onCampusCredentialConsentChange = viewModel::setCampusCredentialConsentChecked,
         onMockModeChange = viewModel::setMockModeEnabled,
-        onLoginClick = viewModel::login
+        onLoginClick = viewModel::login,
+        localEntry = { LocalModeEntry(navController = navController, enabled = !uiState.isLoading) }
     )
 }
 
@@ -117,7 +119,8 @@ private fun LoginContent(
     onPasswordChange: (String) -> Unit,
     onCampusCredentialConsentChange: (Boolean) -> Unit,
     onMockModeChange: (Boolean) -> Unit,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
+    localEntry: @Composable () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -145,6 +148,7 @@ private fun LoginContent(
                         onLoginClick()
                     }
                 )
+                localEntry()
                 if (state.canUseDemoMode) {
                     LoginMockCard(
                         enabled = state.isMockModeEnabled,
