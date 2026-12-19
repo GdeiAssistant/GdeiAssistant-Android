@@ -1,21 +1,19 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.model.CampusCredentialConsentMetadata
 import cn.gdeiassistant.model.DataJsonResult
 import cn.gdeiassistant.model.LoginRequest
 import cn.gdeiassistant.model.UserLoginResult
 import cn.gdeiassistant.network.AppException
 import cn.gdeiassistant.network.api.AuthApi
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -31,13 +29,13 @@ import org.mockito.kotlin.whenever
 class AuthRepositoryContractTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var authApi: AuthApi
     private lateinit var sessionManager: SessionManager
     private lateinit var authRepository: AuthRepository
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         authApi = mock()
         sessionManager = mock()
         authRepository = AuthRepository(
@@ -45,11 +43,6 @@ class AuthRepositoryContractTest {
             authApi = authApi,
             sessionManager = sessionManager
         )
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

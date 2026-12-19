@@ -1,13 +1,12 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
+import cn.gdeiassistant.event.GlobalEventManager
 import cn.gdeiassistant.network.SocialRealtimeManager
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -16,18 +15,18 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class SocialSessionCoordinatorTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private var coordinator: SocialSessionCoordinator? = null
 
-    // The coordinator touches GlobalEventManager, whose scope binds to Dispatchers.Main.immediate
-    // on first use; without a test Main the singleton fails to initialize for the whole JVM.
     @Before fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        // Initialize Main.immediate on this thread before the private IO collector can race teardown.
+        GlobalEventManager.events
     }
 
     @After fun tearDown() {
         // The init block starts a collector on a private scope; cancel it so it does not outlive the test.
         coordinator?.close()
-        Dispatchers.resetMain()
     }
 
     @Test

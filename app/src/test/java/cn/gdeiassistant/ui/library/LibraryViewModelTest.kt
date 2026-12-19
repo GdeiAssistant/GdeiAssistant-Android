@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.library
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
@@ -15,20 +16,15 @@ import cn.gdeiassistant.network.api.LibraryRenewDto
 import cn.gdeiassistant.network.api.PasswordDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -36,13 +32,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(R.string.library_collection_default_title)).thenReturn("默认书名")
         whenever(context.getString(R.string.library_collection_default_author)).thenReturn("佚名")
@@ -52,7 +49,6 @@ class LibraryViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun fakeLibraryApi(
@@ -102,19 +98,13 @@ class LibraryViewModelTest {
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { searchAStarted.await() }
-        }
+        searchAStarted.await()
 
         // User edits keyword to "B" and submits before "A" completes.
         viewModel.updateSearchKeyword("B")
         viewModel.search()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                searchACancelled.await()
-                searchBStarted.await()
-            }
-        }
+        searchACancelled.await()
+        searchBStarted.await()
 
         searchBGate.complete(
             DataJsonResult(
@@ -133,11 +123,7 @@ class LibraryViewModelTest {
                 )
             )
         )
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() }
-            }
-        }
+        viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() }
 
         // Complete the stale "A" gate afterward; its result must never overwrite "B".
         searchAGate.complete(
@@ -187,14 +173,10 @@ class LibraryViewModelTest {
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { searchStarted.await() }
-        }
+        searchStarted.await()
 
         viewModel.clearSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { searchCancelled.await() }
-        }
+        searchCancelled.await()
         searchGate.complete(
             DataJsonResult(
                 success = true,
@@ -232,15 +214,11 @@ class LibraryViewModelTest {
 
         viewModel.updateSearchKeyword("A")
         viewModel.search()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.searchError != null && !it.isSearching } }
-        }
+        viewModel.state.first { it.searchError != null && !it.isSearching }
 
         viewModel.updateSearchKeyword("")
         viewModel.refresh()
-        val state = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isRefreshing && it.searchError == null } }
-        }
+        val state = viewModel.state.first { !it.isRefreshing && it.searchError == null }
         assertEquals(null, state.searchError)
     }
 
@@ -281,22 +259,16 @@ class LibraryViewModelTest {
 
         viewModel.updateSearchKeyword("A")
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { refreshAStarted.await() }
-        }
+        refreshAStarted.await()
 
         viewModel.updateSearchKeyword("B")
         viewModel.search()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isSearching && it.searchResults.isNotEmpty() }
 
         // The refresh for "A" must still be waiting, so its response really arrives late.
         assertTrue(viewModel.state.value.isRefreshing)
         refreshAGate.complete(searchResponse("Book A", sumPage = 5))
-        val state = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isRefreshing } }
-        }
+        val state = viewModel.state.first { !it.isRefreshing }
         assertFalse(state.isSearching)
         assertEquals(listOf("Book B"), state.searchResults.map { it.title })
         assertEquals(2, state.totalPages)

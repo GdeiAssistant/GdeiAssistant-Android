@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.login
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.R
@@ -8,20 +9,18 @@ import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.model.CampusCredentialConsentMetadata
 import cn.gdeiassistant.ui.util.UiText
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import java.lang.reflect.Field
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
@@ -37,6 +36,7 @@ class LoginViewModelTest {
     private val viewModels = TrackedViewModels()
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var authRepository: AuthRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var socialSessionCoordinator: SocialSessionCoordinator
@@ -45,7 +45,6 @@ class LoginViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         authRepository = mock()
         settingsRepository = mock()
         socialSessionCoordinator = mock()
@@ -61,9 +60,11 @@ class LoginViewModelTest {
 
     @After
     fun tearDown() {
-        viewModels.cancelAll()
-        setSyncMockModeEnabled(false)
-        Dispatchers.resetMain()
+        try {
+            viewModels.cancelAll()
+        } finally {
+            setSyncMockModeEnabled(false)
+        }
     }
 
     @Test

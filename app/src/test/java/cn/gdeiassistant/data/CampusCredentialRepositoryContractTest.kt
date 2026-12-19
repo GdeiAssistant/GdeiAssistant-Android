@@ -1,20 +1,18 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.model.CampusCredentialConsentMetadata
 import cn.gdeiassistant.model.DataJsonResult
 import cn.gdeiassistant.network.api.CampusCredentialApi
 import cn.gdeiassistant.network.api.CampusCredentialQuickAuthRequest
 import cn.gdeiassistant.network.api.CampusCredentialStatusDto
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
@@ -26,19 +24,14 @@ import org.mockito.kotlin.whenever
 class CampusCredentialRepositoryContractTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var campusCredentialApi: CampusCredentialApi
     private lateinit var repository: CampusCredentialRepository
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         campusCredentialApi = mock()
         repository = CampusCredentialRepository(campusCredentialApi)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.DataJsonResult
@@ -15,19 +16,16 @@ import cn.gdeiassistant.network.api.ProfilePatchDto
 import cn.gdeiassistant.network.api.UserProfileDto
 import com.google.gson.Gson
 import com.google.gson.JsonObject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -43,23 +41,18 @@ import retrofit2.converter.gson.GsonConverterFactory
 class ProfileRepositoryContractTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var profileApi: ProfileApi
     private lateinit var repository: ProfileRepository
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         profileApi = mock()
         repository = ProfileRepository(
             context = mock<Context>(),
             profileApi = profileApi,
             profileOptionsRepository = ProfileOptionsRepository(context = mock(), profileApi = mock())
         )
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

@@ -1,19 +1,18 @@
 package cn.gdeiassistant.network
 
+import cn.gdeiassistant.MainDispatcherRule
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.event.GlobalEvent
 import cn.gdeiassistant.event.GlobalEventManager
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -22,8 +21,9 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -34,10 +34,10 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResponseInterceptorEventTest {
     private val dispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(dispatcher)
     private var previousContext: Context? = null
 
     @Before fun setUp() {
-        Dispatchers.setMain(dispatcher)
         previousContext = AppContextProvider.contextOrNull
         val context: Context = mock()
         whenever(context.applicationContext).thenReturn(context)
@@ -50,7 +50,6 @@ class ResponseInterceptorEventTest {
         val context: Context = mock()
         whenever(context.applicationContext).thenReturn(previousContext)
         AppContextProvider.init(context)
-        Dispatchers.resetMain()
     }
 
     @Test fun unauthorizedEmitsOnlyUnauthorizedAndClearsSession() = assertError(
@@ -70,10 +69,9 @@ class ResponseInterceptorEventTest {
     )
 
     private fun assertError(code: Int, body: String, expectedMessage: String, event: GlobalEvent?) = runTest(dispatcher) {
-        // Drain pending emissions from other tests before collecting this response's events.
-        runCurrent()
         val events = mutableListOf<GlobalEvent>()
-        val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+        // The shared flow has no replay. Subscribe before intercept can enqueue an emission.
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
             GlobalEventManager.events.collect { events += it }
         }
         try {
@@ -85,15 +83,16 @@ class ResponseInterceptorEventTest {
             whenever(chain.proceed(any())).thenReturn(Response.Builder().request(request)
                 .protocol(Protocol.HTTP_1_1).code(code).message("Synthetic response")
                 .body(body.toResponseBody("application/json".toMediaType())).build())
-            val error = runCatching { ResponseInterceptor(session).intercept(chain) }.exceptionOrNull()
-            assertTrue(error is AppException)
-            assertEquals(code, (error as AppException).code)
+            val error = assertThrows(AppException::class.java) {
+                ResponseInterceptor(session).intercept(chain)
+            }
+            assertEquals(code, error.code)
             assertEquals(expectedMessage, error.message)
             runCurrent()
             assertEquals(listOfNotNull(event), events)
             if (code == 401) verify(session).clearTokensIfCurrent("synthetic-token") else verify(session, never()).clearTokensIfCurrent("synthetic-token")
         } finally {
-            collector.cancel()
+            collector.cancelAndJoin()
         }
     }
 }

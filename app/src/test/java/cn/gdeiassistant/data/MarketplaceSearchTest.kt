@@ -1,21 +1,19 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.model.DataJsonResult
 import cn.gdeiassistant.model.MarketplaceItem
 import cn.gdeiassistant.model.MarketplaceItemState
 import cn.gdeiassistant.network.api.MarketplaceApi
 import cn.gdeiassistant.network.api.MarketplaceItemDto
 import cn.gdeiassistant.network.api.ProfileApi
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -27,6 +25,7 @@ import org.mockito.kotlin.whenever
 class MarketplaceSearchTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var marketplaceApi: MarketplaceApi
 
     private val sellingDto = MarketplaceItemDto(
@@ -49,13 +48,7 @@ class MarketplaceSearchTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         marketplaceApi = mock()
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

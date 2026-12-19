@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.dating
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
@@ -24,16 +25,12 @@ import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -42,6 +39,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -51,6 +49,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatingViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
@@ -58,7 +58,6 @@ class DatingViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
         sessionManager = mock()
@@ -68,7 +67,6 @@ class DatingViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun profileDto(
@@ -185,15 +183,13 @@ class DatingViewModelTest {
             }
         )
         val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) { withTimeout(5_000) { girlStarted.await() } }
+        girlStarted.await()
 
         viewModel.selectArea(DatingArea.BOY)
-        withContext(Dispatchers.Default) { withTimeout(5_000) { boyFailStarted.await() } }
+        boyFailStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.profiles.map { p -> p.id } == listOf("2") } }
-        }
+        viewModel.state.first { !it.isLoading && it.profiles.map { p -> p.id } == listOf("2") }
 
         girlGate.complete(Unit)
         boyFailGate.complete(Unit)
@@ -224,23 +220,17 @@ class DatingViewModelTest {
             }
         )
         val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.profiles.size == DatingRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.profiles.size == DatingRepository.PAGE_SIZE }
         assertTrue(viewModel.state.value.hasMore)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.profiles.size == 11 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.profiles.size == 11 }
         assertEquals(11, viewModel.state.value.profiles.size)
         assertEquals(DatingRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertEquals(11, viewModel.state.value.profiles.size)
         assertEquals(DatingRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
@@ -309,19 +299,13 @@ class DatingViewModelTest {
             datingRepository = createRepository(api),
             datingDisplayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.detail != null } }
-        }
+        detailVm.state.first { !it.isLoading && it.detail != null }
         detailVm.submitPick(" 想认识一下 ")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isSubmitting && it.detail?.isPickNotAvailable == true } }
-        }
+        detailVm.state.first { !it.isSubmitting && it.detail?.isPickNotAvailable == true }
         assertEquals(listOf("5" to "想认识一下"), submittedPicks)
 
         detailVm.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.isErrorState } }
-        }
+        detailVm.state.first { !it.isLoading && it.isErrorState }
         assertNotNull(detailVm.state.value.detail)
 
         val centerVm = viewModels.track(DatingViewModel(
@@ -331,24 +315,19 @@ class DatingViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf(Routes.DATING_CENTER_TAB to "posts"))
         ))
         assertEquals(DatingCenterTab.POSTS, centerVm.state.value.selectedTab)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { centerVm.state.first { !it.isLoading && centerVm.state.value.hasLoadedOnce } }
-        }
+        centerVm.state.first { !it.isLoading && centerVm.state.value.hasLoadedOnce }
         centerVm.updatePickState("20", DatingPickStatus.ACCEPTED)
-        withContext(Dispatchers.Default) { withTimeout(5_000) { pickUpdated.await() } }
+        pickUpdated.await()
         centerVm.hideProfile("30")
-        withContext(Dispatchers.Default) { withTimeout(5_000) { profileHidden.await() } }
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { centerVm.state.first { !it.isLoading } }
-        }
+        profileHidden.await()
+        centerVm.awaitViewModelIdle()
+        assertFalse(centerVm.state.value.isLoading)
         assertEquals(listOf("20" to DatingPickStatus.ACCEPTED.remoteValue), pickStateUpdates)
         assertEquals(listOf("30"), hiddenIds)
 
         failCenterRefresh.set(true)
         centerVm.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { centerVm.state.first { !it.isLoading && it.isErrorState } }
-        }
+        centerVm.state.first { !it.isLoading && it.isErrorState }
         assertTrue(centerVm.state.value.hasAnyContent)
         assertEquals(listOf("20"), centerVm.state.value.receivedItems.map { it.id })
     }
@@ -364,7 +343,7 @@ class DatingViewModelTest {
 
         val viewModel = viewModels.track(DatingPublishViewModel(context, repository, optionsRepository))
         val events = java.util.Collections.synchronizedList(mutableListOf<DatingModuleEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
         }
 
@@ -381,6 +360,7 @@ class DatingViewModelTest {
             image = imageUri
         )
 
+        runCurrent()
         verify(repository).publish(
             draft = DatingPublishDraft(
                 nickname = "小林",
@@ -411,9 +391,7 @@ class DatingViewModelTest {
             }
         )
         val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         assertEquals(listOf("50"), viewModel.state.value.profiles.map { it.id })
         assertFalse(viewModel.state.value.hasMore)
     }
@@ -432,17 +410,13 @@ class DatingViewModelTest {
             }
         )
         val viewModel = viewModels.track(DatingFeedViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         assertTrue(viewModel.state.value.profiles.isEmpty())
         assertTrue(viewModel.state.value.hasMore)
         assertEquals(scanLimitRows, viewModel.state.value.nextStart)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.profiles.isNotEmpty() } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.profiles.isNotEmpty() }
         assertEquals(listOf("60"), viewModel.state.value.profiles.map { it.id })
     }
 }

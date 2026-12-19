@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.social
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
@@ -42,7 +43,6 @@ import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +51,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -65,6 +60,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -75,6 +71,8 @@ import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher())
 
     private val viewModels = TrackedViewModels()
 
@@ -90,7 +88,6 @@ class ChatViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         tempCacheDir = Files.createTempDirectory("chat-vm-test").toFile()
         context = mock()
         whenever(context.getString(any())).thenReturn("fallback")
@@ -114,9 +111,11 @@ class ChatViewModelTest {
 
     @After
     fun tearDown() {
-        viewModels.cancelAll()
-        tempCacheDir.deleteRecursively()
-        Dispatchers.resetMain()
+        try {
+            viewModels.cancelAll()
+        } finally {
+            if (::tempCacheDir.isInitialized) tempCacheDir.deleteRecursively()
+        }
     }
 
     private fun peerDto() = SocialUserDto(
@@ -262,10 +261,8 @@ class ChatViewModelTest {
     ))
 
     /**
-     * The chat and conversation-list view models poll with delay(10s/30s) on Main. runTest drives
-     * Main's scheduler while the body waits in real time, which would fast-forward that polling
-     * into a busy loop that consumes the fake API's call sequence. A separate scheduler keeps the
-     * view-model coroutines running eagerly (Unconfined Main) but never advances their delays.
+     * Keep Main's 10s/30s poll timers frozen. Driving that scheduler while waiting for repository
+     * IO would issue extra requests and consume the fake responses meant for user actions.
      */
     private fun runChatTest(body: suspend TestScope.() -> Unit) =
         runTest(StandardTestDispatcher(TestCoroutineScheduler())) { body() }
@@ -317,20 +314,16 @@ class ChatViewModelTest {
             )
         )
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             // Start call 2 (will resolve late with canSend=false)
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { lateCannotSendStarted.await() } }
+            lateCannotSendStarted.await()
 
             // Start call 3 (resolves first with canSend=true)
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation?.canSend == true }
 
             // Release late call 2 -> fail closed: canSend must become false!
             lateCannotSendGate.complete(Unit)
@@ -345,11 +338,9 @@ class ChatViewModelTest {
 
             // Call 5 (stale canSend=true) behind call 6 (newer canSend=false) -> stale canSend=true is ignored!
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { staleCanSendStarted.await() } }
+            staleCanSendStarted.await()
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation?.sendPermissionReason == "已拉黑" } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation?.sendPermissionReason == "已拉黑" }
             staleCanSendGate.complete(Unit)
             viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertFalse(viewModel.state.value.conversation?.canSend ?: true)
@@ -388,23 +379,18 @@ class ChatViewModelTest {
             )
         )
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true }
             val persistentJobs = viewModel.snapshotViewModelJobs()
             viewModel.updateDraft("你好")
             viewModel.send()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { s -> s.messages.any { it.sendStatus == ChatSendStatus.FAILED } } }
-            }
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
+            viewModel.state.first { s -> s.messages.any { it.sendStatus == ChatSendStatus.FAILED } }
             assertEquals(1, sendCalls.get())
             val failed = viewModel.state.value.messages.first { it.sendStatus == ChatSendStatus.FAILED }
 
             // The permission answer returns canSend=false while the message list is still pending.
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.conversation?.canSend == false } }
-            }
+            viewModel.state.first { it.conversation?.canSend == false }
             assertTrue(viewModel.state.value.isLoading)
 
             viewModel.retry(failed)
@@ -439,25 +425,19 @@ class ChatViewModelTest {
             )
         )
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation != null } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation != null }
             val persistentJobs = viewModel.snapshotViewModelJobs()
             viewModel.updateDraft("给A的草稿")
 
             // Two-pane switch while getMe() is still pending.
             viewModel.bindConversation("conv-2")
             assertEquals("", viewModel.state.value.draft)
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation != null } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation != null }
             assertEquals("", viewModel.state.value.draft)
 
             // The pending lookup job is part of the baseline, so wait for the state it must write.
             meGate.complete(Unit)
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.selfId == "self-1" } }
-            }
+            viewModel.state.first { it.selfId == "self-1" }
 
             // The old draft is not sent to the new recipient; a freshly typed message is.
             viewModel.send()
@@ -478,6 +458,7 @@ class ChatViewModelTest {
     @Test
     fun sendWithMissingSelfIdFetchesItAndThenSendsTheText() = runChatTest {
         val meCalls = AtomicInteger(0)
+        val initialLookupStarted = CompletableDeferred<Unit>()
         val sentBodies = java.util.Collections.synchronizedList(mutableListOf<String>())
         val viewModel = createChatViewModel(
             SocialRepository(
@@ -485,6 +466,7 @@ class ChatViewModelTest {
                 fakeSocialApi(
                     onGetMe = {
                         if (meCalls.incrementAndGet() == 1) {
+                            initialLookupStarted.complete(Unit)
                             DataJsonResult(success = false, code = 500, message = "me failed")
                         } else {
                             DataJsonResult(success = true, code = 200, data = SocialUserDto(id = "self-1", nickname = "我", relationship = "SELF"))
@@ -498,16 +480,13 @@ class ChatViewModelTest {
             )
         )
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation?.canSend == true } }
-            }
+            initialLookupStarted.await()
+            viewModel.state.first { !it.isLoading && it.conversation?.canSend == true }
             assertNull(viewModel.state.value.selfId)
 
             viewModel.updateDraft("补查后发送")
             viewModel.send()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.messages.any { m -> m.sendStatus == ChatSendStatus.SENT } } }
-            }
+            viewModel.state.first { it.messages.any { m -> m.sendStatus == ChatSendStatus.SENT } }
             assertEquals("self-1", viewModel.state.value.selfId)
             assertEquals(listOf("补查后发送"), sentBodies.toList())
             assertEquals("", viewModel.state.value.draft)
@@ -538,19 +517,13 @@ class ChatViewModelTest {
         )
         val viewModel = createChatViewModel(repository)
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation?.canSend == true }
             assertNull(viewModel.state.value.selfId)
             viewModel.onImagePicked(mock<Uri>())
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isPreparingImage && it.imagePreviewClientId != null } }
-            }
+            viewModel.state.first { !it.isPreparingImage && it.imagePreviewClientId != null }
 
             viewModel.confirmSendImage()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.messages.any { m -> m.sendStatus == ChatSendStatus.FAILED } } }
-            }
+            viewModel.state.first { it.messages.any { m -> m.sendStatus == ChatSendStatus.FAILED } }
             assertEquals("self-1", viewModel.state.value.selfId)
             verify(repository, org.mockito.kotlin.times(1)).sendImageMessage(any(), any(), any(), any(), any())
         } finally {
@@ -609,36 +582,37 @@ class ChatViewModelTest {
             )
         )
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true }
+
+            val persistentJobs = viewModel.snapshotViewModelJobs()
 
             // First send fails -> message marked FAILED and keeps clientMessageId.
             viewModel.updateDraft("你好广二师")
             viewModel.send()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isSending && it.messages.any { m -> m.sendStatus == ChatSendStatus.FAILED } } }
-            }
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
+            assertFalse(viewModel.state.value.isSending)
             val failedMessage = viewModel.state.value.messages.single { it.sendStatus == ChatSendStatus.FAILED }
 
             // Retry failed message -> succeeds with exact same clientMessageId.
             viewModel.retry(failedMessage)
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.messages.any { m -> m.id == "srv-2" && m.sendStatus == ChatSendStatus.SENT } } }
-            }
+            // SENT precedes the permission refresh. Let that refresh finish before the next send.
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
+            assertTrue(viewModel.state.value.messages.any { it.id == "srv-2" && it.sendStatus == ChatSendStatus.SENT })
             assertEquals(2, seenClientIds.size)
             assertEquals(seenClientIds[0], seenClientIds[1])
 
             // PRIVACY_RESTRICTED denies locally and preserves draft; subsequent retry is blocked locally!
             viewModel.updateDraft("受限消息")
             viewModel.send()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isSending && it.conversation?.canSend == false } }
-            }
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
+            assertFalse(viewModel.state.value.isSending)
+            assertEquals(false, viewModel.state.value.conversation?.canSend)
             assertEquals("受限消息", viewModel.state.value.draft)
             val restrictedFailed = viewModel.state.value.messages.single { it.sendStatus == ChatSendStatus.FAILED }
             val callsBeforeBlockedRetry = sendCalls.get()
+            assertEquals(3, callsBeforeBlockedRetry)
             viewModel.retry(restrictedFailed)
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertEquals(callsBeforeBlockedRetry, sendCalls.get())
         } finally {
             viewModel.cancelAndJoinViewModelScope()
@@ -673,20 +647,14 @@ class ChatViewModelTest {
 
         val viewModel = createChatViewModel(repository)
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true } }
-            }
+            viewModel.state.first { !it.isLoading && it.selfId == "self-1" && it.conversation?.canSend == true }
 
             // Prepare image while allowed, then refresh flips canSend=false BEFORE confirmSendImage -> confirmSendImage must NOT upload!
             val uri: Uri = mock()
             viewModel.onImagePicked(uri)
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isPreparingImage && it.imagePreviewClientId != null } }
-            }
+            viewModel.state.first { !it.isPreparingImage && it.imagePreviewClientId != null }
             viewModel.refreshAll()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.conversation?.canSend == false } }
-            }
+            viewModel.state.first { !it.isLoading && it.conversation?.canSend == false }
 
             viewModel.confirmSendImage()
             verify(repository, never()).sendImageMessage(any(), any(), any(), any(), any())
@@ -755,26 +723,20 @@ class ChatViewModelTest {
             context = context
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.firstOrNull()?.id == "conv-1" } }
-            }
+            viewModel.state.first { !it.isLoading && it.items.firstOrNull()?.id == "conv-1" }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             // Failed refresh keeps existing conversations and shows error for retry banner.
             viewModel.refresh()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.error != null } }
-            }
+            viewModel.state.first { !it.isLoading && it.error != null }
             assertEquals(listOf("conv-1"), viewModel.state.value.items.map { it.id })
             assertEquals("会话刷新失败", viewModel.state.value.error)
 
             // Latest request wins over stale in-flight request.
             viewModel.refresh()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { staleStarted.await() } }
+            staleStarted.await()
             viewModel.refresh()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.firstOrNull()?.id == "fresh-conv" } }
-            }
+            viewModel.state.first { !it.isLoading && it.items.firstOrNull()?.id == "fresh-conv" }
             staleGate.complete(Unit)
             viewModel.awaitViewModelJobsExcept(persistentJobs)
             assertEquals(listOf("fresh-conv"), viewModel.state.value.items.map { it.id })
@@ -782,9 +744,7 @@ class ChatViewModelTest {
 
             // Session change clears conversation list and unread total.
             sessionVersionFlow.value = 2L
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.items.isEmpty() } }
-            }
+            viewModel.state.first { it.items.isEmpty() }
             assertEquals(0, viewModel.state.value.unreadTotal)
         } finally {
             viewModel.cancelAndJoinViewModelScope()
@@ -794,21 +754,19 @@ class ChatViewModelTest {
     @Test
     fun dmPrivacyRefreshWhileSavingCannotLeaveStaleValueAfterSaveConfirms() = runChatTest {
         val getCalls = AtomicInteger(0)
-        val getReturned = CompletableDeferred<Unit>()
-        val getGate = CompletableDeferred<Unit>()
+        val saveStarted = CompletableDeferred<Unit>()
+        val saveGate = CompletableDeferred<Unit>()
         val viewModel = viewModels.track(SocialDmPrivacyViewModel(
             socialRepository = SocialRepository(
                 context,
                 fakeSocialApi(
                     onGetPrivacy = {
-                        val isRefreshDuringSave = getCalls.incrementAndGet() >= 2
-                        if (isRefreshDuringSave) getGate.await()
+                        getCalls.incrementAndGet()
                         DataJsonResult(success = true, code = 200, data = SocialPrivacyDto(dmPolicy = "ALL"))
-                            .also { if (isRefreshDuringSave) getReturned.complete(Unit) }
                     },
                     onUpdatePrivacy = { body ->
-                        // Save confirms only after a (wrongly started) refresh has returned the old value.
-                        withTimeoutOrNull(300) { getReturned.await() }
+                        saveStarted.complete(Unit)
+                        saveGate.await()
                         DataJsonResult(success = true, code = 200, data = body)
                     }
                 )
@@ -816,18 +774,21 @@ class ChatViewModelTest {
             context = context
         ))
         try {
-        viewModel.awaitViewModelIdle()
-        assertTrue(viewModel.state.value.isLoaded)
+            viewModel.awaitViewModelIdle()
+            assertTrue(viewModel.state.value.isLoaded)
 
-        viewModel.select(DmPolicy.NONE)
-        viewModel.save()
-        // Refresh pressed while the save is in flight reads the old value ALL.
-        viewModel.refresh()
-        getGate.complete(Unit)
-        viewModel.awaitViewModelIdle()
+            viewModel.select(DmPolicy.NONE)
+            viewModel.save()
+            saveStarted.await()
+            assertTrue(viewModel.state.value.isSaving)
+            // A refresh during save must not issue a query for the old value ALL.
+            viewModel.refresh()
+            saveGate.complete(Unit)
+            viewModel.awaitViewModelIdle()
+            assertEquals(1, getCalls.get())
 
-        assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
-        assertFalse(viewModel.state.value.isSaving)
+            assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
+            assertFalse(viewModel.state.value.isSaving)
         } finally {
             viewModel.cancelAndJoinViewModelScope()
         }
@@ -864,35 +825,33 @@ class ChatViewModelTest {
             context = context
         ))
         try {
-        viewModel.awaitViewModelIdle()
-        assertFalse(viewModel.state.value.isLoaded)
+            viewModel.awaitViewModelIdle()
+            assertFalse(viewModel.state.value.isLoaded)
 
-        // Cannot edit or save defaults while unloaded.
-        viewModel.select(DmPolicy.NONE)
-        viewModel.save()
-        viewModel.awaitViewModelIdle()
-        assertEquals(0, updateCalls.get())
-        assertEquals(DmPolicy.MUTUAL, viewModel.state.value.dmPolicy)
+            // Cannot edit or save defaults while unloaded.
+            viewModel.select(DmPolicy.NONE)
+            viewModel.save()
+            viewModel.awaitViewModelIdle()
+            assertEquals(0, updateCalls.get())
+            assertEquals(DmPolicy.MUTUAL, viewModel.state.value.dmPolicy)
 
-        // Load real setting.
-        viewModel.refresh()
-        viewModel.awaitViewModelIdle()
-        assertTrue(viewModel.state.value.isLoaded)
-        assertEquals(DmPolicy.FOLLOWING, viewModel.state.value.dmPolicy)
+            // Load real setting.
+            viewModel.refresh()
+            viewModel.awaitViewModelIdle()
+            assertTrue(viewModel.state.value.isLoaded)
+            assertEquals(DmPolicy.FOLLOWING, viewModel.state.value.dmPolicy)
 
-        // Start an in-flight getPrivacy() that would return ALL, then save NONE -> save invalidates in-flight query!
-        viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleGetStarted.await() } }
-        viewModel.select(DmPolicy.NONE)
-        viewModel.save()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSaving && it.dmPolicy == DmPolicy.NONE } }
-        }
-        staleGetGate.complete(Unit)
-        viewModel.awaitViewModelIdle()
+            // Start an in-flight getPrivacy() that would return ALL, then save NONE -> save invalidates in-flight query!
+            viewModel.refresh()
+            staleGetStarted.await()
+            viewModel.select(DmPolicy.NONE)
+            viewModel.save()
+            viewModel.state.first { !it.isSaving && it.dmPolicy == DmPolicy.NONE }
+            staleGetGate.complete(Unit)
+            viewModel.awaitViewModelIdle()
 
-        assertEquals(1, updateCalls.get())
-        assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
+            assertEquals(1, updateCalls.get())
+            assertEquals(DmPolicy.NONE, viewModel.state.value.dmPolicy)
         } finally {
             viewModel.cancelAndJoinViewModelScope()
         }

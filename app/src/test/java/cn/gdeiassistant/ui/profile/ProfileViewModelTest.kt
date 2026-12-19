@@ -1,6 +1,8 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ProfileOptionsRepository
@@ -18,13 +20,9 @@ import cn.gdeiassistant.network.api.ProfileMajorOptionDto
 import cn.gdeiassistant.network.api.ProfileOptionsDto
 import cn.gdeiassistant.network.api.ProfilePatchDto
 import cn.gdeiassistant.network.api.UserProfileDto
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +30,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -45,13 +44,13 @@ class ProfileViewModelTest {
     private val viewModels = TrackedViewModels()
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var context: Context
     private lateinit var profileApi: ProfileApi
     private lateinit var viewModel: ProfileViewModel
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         context = mock()
         whenever(context.getString(R.string.profile_info_saved)).thenReturn("已保存")
         whenever(context.getString(R.string.profile_info_save_failed)).thenReturn("保存失败")
@@ -62,7 +61,6 @@ class ProfileViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     @Test
@@ -113,7 +111,8 @@ class ProfileViewModelTest {
             sessionManager = sessionManager,
             context = context
         ))
-        awaitCondition { !viewModel.state.value.isLoading }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
 
         assertEquals(11, viewModel.state.value.draft.facultyCode)
         assertEquals("software_engineering", viewModel.state.value.draft.majorCode)
@@ -130,7 +129,8 @@ class ProfileViewModelTest {
             ProfileLocationSelection("中国 广东 汕头", "CN", "44", "5")
         )
         viewModel.saveProfile()
-        awaitCondition { !viewModel.state.value.isSaving && !viewModel.state.value.isEditing }
+        viewModel.awaitViewModelIdle()
+        assertTrue(!viewModel.state.value.isSaving && !viewModel.state.value.isEditing)
 
         val captor = argumentCaptor<ProfilePatchDto>()
         verify(profileApi).updateProfile(captor.capture())
@@ -189,13 +189,15 @@ class ProfileViewModelTest {
             sessionManager = sessionManager,
             context = context
         ))
-        awaitCondition { !viewModel.state.value.isLoading }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
 
         assertEquals(11, viewModel.state.value.draft.facultyCode)
         assertEquals("ai_engineering", viewModel.state.value.draft.majorCode)
 
         viewModel.saveNickname("新昵称")
-        awaitCondition { !viewModel.state.value.isSaving && viewModel.state.value.profile?.nickname == "新昵称" }
+        viewModel.awaitViewModelIdle()
+        assertTrue(!viewModel.state.value.isSaving && viewModel.state.value.profile?.nickname == "新昵称")
 
         val captor = argumentCaptor<ProfilePatchDto>()
         verify(profileApi).updateProfile(captor.capture())
@@ -238,30 +240,23 @@ class ProfileViewModelTest {
             sessionManager = sessionManager,
             context = context
         ))
-        awaitCondition { !viewModel.state.value.isLoading && viewModel.state.value.profile != null }
+        viewModel.awaitViewModelIdle()
+        assertTrue(!viewModel.state.value.isLoading && viewModel.state.value.profile != null)
 
         // Failed refresh keeps existing profile and exposes error for retry banner.
         viewModel.refresh()
-        awaitCondition { !viewModel.state.value.isLoading && viewModel.state.value.error != null }
+        viewModel.awaitViewModelIdle()
+        assertTrue(!viewModel.state.value.isLoading && viewModel.state.value.error != null)
         assertNotNull(viewModel.state.value.profile)
         assertEquals("林知远", viewModel.state.value.profile?.nickname)
         assertEquals("资料刷新失败", viewModel.state.value.error)
 
         // Logout clears session state and notifies coordinator + session manager.
         viewModel.logout()
-        awaitCondition { viewModel.state.value.profile == null }
+        viewModel.awaitViewModelIdle()
+        assertNull(viewModel.state.value.profile)
         verify(socialSessionCoordinator).onLogout()
         verify(sessionManager).clearTokens()
         assertFalse(viewModel.state.value.isLoading)
-    }
-
-    private fun kotlinx.coroutines.test.TestScope.awaitCondition(condition: () -> Boolean) {
-        val deadlineNanos = System.nanoTime() + 5_000_000_000L
-        while (!condition()) {
-            advanceUntilIdle()
-            if (condition()) return
-            assertTrue("Timed out waiting for ProfileViewModel state", System.nanoTime() < deadlineNanos)
-            Thread.sleep(10)
-        }
     }
 }

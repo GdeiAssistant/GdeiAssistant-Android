@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.messages
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.data.AnnouncementRepository
@@ -21,17 +22,12 @@ import cn.gdeiassistant.ui.cancelViewModelScope
 import cn.gdeiassistant.ui.snapshotViewModelJobs
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +35,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -46,6 +43,8 @@ import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessagesViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val viewModels = TrackedViewModels()
 
@@ -56,7 +55,6 @@ class MessagesViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("fallback")
         unreadTotalFlow = MutableStateFlow(0)
@@ -69,7 +67,6 @@ class MessagesViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun fakeNoticeApi(
@@ -175,15 +172,14 @@ class MessagesViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-            }
+            viewModel.state.first { !it.isLoading }
             // Initial announcement load failed: shows error, never silent empty state.
             assertTrue(viewModel.state.value.announcementItems.isEmpty())
             assertEquals("公告首次失败", viewModel.state.value.announcementError)
             assertEquals(1, viewModel.state.value.unreadCount)
 
             unreadTotalFlow.value = 3
+            runCurrent()
             assertEquals(3, viewModel.state.value.dmUnreadCount)
 
             viewModel.selectTab(MessagesFilterTab.NOTICES)
@@ -193,16 +189,12 @@ class MessagesViewModelTest {
 
             // Retry succeeds and populates announcements.
             viewModel.refresh()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.announcementItems.size == 1 } }
-            }
+            viewModel.state.first { !it.isLoading && it.announcementItems.size == 1 }
             assertNull(viewModel.state.value.announcementError)
 
             // Subsequent failed refresh keeps existing items and sets error for retry banner.
             viewModel.refresh()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.announcementError != null } }
-            }
+            viewModel.state.first { !it.isLoading && it.announcementError != null }
             assertEquals(1, viewModel.state.value.announcementItems.size)
             assertEquals("公告刷新失败", viewModel.state.value.announcementError)
         } finally {
@@ -258,21 +250,17 @@ class MessagesViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.announcementItems.firstOrNull()?.id == "init" } }
-            }
+            viewModel.state.first { !it.isLoading && it.announcementItems.firstOrNull()?.id == "init" }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             viewModel.refresh()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { staleOkStarted.await() } }
+            staleOkStarted.await()
 
             viewModel.refresh()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { staleFailStarted.await() } }
+            staleFailStarted.await()
 
             viewModel.refresh()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.announcementItems.firstOrNull()?.id == "fresh" } }
-            }
+            viewModel.state.first { !it.isLoading && it.announcementItems.firstOrNull()?.id == "fresh" }
 
             staleOkGate.complete(Unit)
             staleFailGate.complete(Unit)
@@ -287,6 +275,7 @@ class MessagesViewModelTest {
 
     @Test
     fun markAllReadBlocksInFlightRefreshFromRestoringUnreadStateAndSessionSwitchClearsState() = runTest {
+        val countRequest = RequestCompletion(2)
         val interactionCalls = AtomicInteger(0)
         val inFlightStarted = CompletableDeferred<Unit>()
         val inFlightGate = CompletableDeferred<Unit>()
@@ -322,26 +311,26 @@ class MessagesViewModelTest {
                             }
                         }
                     },
-                    onUnreadCount = { DataJsonResult(success = true, code = 200, data = 2) }
+                    onUnreadCount = {
+                        countRequest.record()
+                        DataJsonResult(success = true, code = 200, data = 2)
+                    }
                 )
             ),
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
-            }
+            viewModel.state.first { !it.isLoading && it.unreadCount == 2 }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             // Start an in-flight refresh that will resolve with stale unread items.
             viewModel.refresh()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { inFlightStarted.await() } }
+            inFlightStarted.await()
+            countRequest.await()
 
             // Mark all read while the refresh is still in flight.
             viewModel.markAllRead()
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.unreadCount == 0 && it.interactionItems.all { item -> item.isRead } } }
-            }
+            viewModel.state.first { it.unreadCount == 0 && it.interactionItems.all { item -> item.isRead } }
 
             // Release the in-flight refresh: it must NOT bring unread state back.
             inFlightGate.complete(Unit)
@@ -351,9 +340,7 @@ class MessagesViewModelTest {
 
             // Session change (logout / account switch) clears session-scoped messages and counts.
             sessionVersionFlow.value = 1L
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { it.interactionItems.isEmpty() && it.announcementItems.isEmpty() } }
-            }
+            viewModel.state.first { it.interactionItems.isEmpty() && it.announcementItems.isEmpty() }
             assertEquals(0, viewModel.state.value.unreadCount)
             assertEquals(0, viewModel.state.value.dmUnreadCount)
             assertTrue(viewModel.state.value.newsItems.isEmpty())
@@ -364,6 +351,7 @@ class MessagesViewModelTest {
 
     @Test
     fun interactionListLatestRequestWinsPreservesItemsAndBlocksInFlightAfterMarkAllRead() = runTest {
+        val countRequest = RequestCompletion(3)
         val calls = AtomicInteger(0)
         val staleStarted = CompletableDeferred<Unit>()
         val staleGate = CompletableDeferred<Unit>()
@@ -396,36 +384,38 @@ class MessagesViewModelTest {
                             }
                         }
                     },
-                    onUnreadCount = { DataJsonResult(success = true, code = 200, data = 1) }
+                    onUnreadCount = {
+                        countRequest.record()
+                        DataJsonResult(success = true, code = 200, data = 1)
+                    }
                 )
             )
         ))
         try {
-        // The view model keeps a long-lived collector of the shared unread state: join only requests.
-        withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { !it.isLoading } } }
-        val persistentJobs = viewModel.snapshotViewModelJobs()
-        assertEquals(1, viewModel.state.value.items.size)
-        assertEquals(1, viewModel.state.value.unreadCount)
+            // The view model keeps a long-lived collector of the shared unread state: join only requests.
+            viewModel.state.first { !it.isLoading }
+            val persistentJobs = viewModel.snapshotViewModelJobs()
+            assertEquals(1, viewModel.state.value.items.size)
+            assertEquals(1, viewModel.state.value.unreadCount)
 
-        // Failed refresh keeps items and exposes error for retry banner.
-        viewModel.refresh()
-        viewModel.awaitViewModelJobsExcept(persistentJobs)
-        assertEquals(1, viewModel.state.value.items.size)
-        assertEquals("刷新失败", viewModel.state.value.error)
+            // Failed refresh keeps items and exposes error for retry banner.
+            viewModel.refresh()
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
+            assertEquals(1, viewModel.state.value.items.size)
+            assertEquals("刷新失败", viewModel.state.value.error)
 
-        // Start in-flight refresh, then mark all read; releasing refresh must not restore unread count.
-        viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleStarted.await() } }
-        viewModel.markAllRead()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { it.unreadCount == 0 && it.items.all { item -> item.isRead } } }
-        }
-        staleGate.complete(Unit)
-        viewModel.awaitViewModelJobsExcept(persistentJobs)
+            // Start in-flight refresh, then mark all read; releasing refresh must not restore unread count.
+            viewModel.refresh()
+            staleStarted.await()
+            countRequest.await()
+            viewModel.markAllRead()
+            viewModel.state.first { it.unreadCount == 0 && it.items.all { item -> item.isRead } }
+            staleGate.complete(Unit)
+            viewModel.awaitViewModelJobsExcept(persistentJobs)
 
-        assertEquals(0, viewModel.state.value.unreadCount)
-        assertTrue(viewModel.state.value.items.all { it.isRead })
-        assertFalse(viewModel.state.value.isRefreshing)
+            assertEquals(0, viewModel.state.value.unreadCount)
+            assertTrue(viewModel.state.value.items.all { it.isRead })
+            assertFalse(viewModel.state.value.isRefreshing)
         } finally {
             viewModel.cancelViewModelScope()
         }
@@ -446,8 +436,8 @@ class MessagesViewModelTest {
             )
         )
 
-        val staleFetch = async(Dispatchers.IO) { repository.getUnreadCount() }
-        withContext(Dispatchers.Default) { withTimeout(5_000) { unreadStarted.await() } }
+        val staleFetch = async { repository.getUnreadCount() }
+        unreadStarted.await()
 
         repository.markAllRead()
         assertEquals(0, repository.unreadState.value.count)
@@ -479,13 +469,12 @@ class MessagesViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 1 } }
-            }
+            viewModel.state.first { !it.isLoading && it.unreadCount == 1 }
             assertFalse(viewModel.state.value.interactionItems.single().isRead)
 
             // The interaction list screen marks everything read through the shared repository.
             repository.markAllRead()
+            runCurrent()
 
             assertEquals(0, viewModel.state.value.unreadCount)
             assertTrue(viewModel.state.value.interactionItems.all { it.isRead })
@@ -513,8 +502,8 @@ class MessagesViewModelTest {
                 }
             )
         )
-        val older = async(Dispatchers.IO) { repository.getUnreadCount() }
-        withContext(Dispatchers.Default) { withTimeout(5_000) { olderStarted.await() } }
+        val older = async { repository.getUnreadCount() }
+        olderStarted.await()
 
         repository.getUnreadCount()
         assertEquals(4, repository.unreadState.value.count)
@@ -532,14 +521,22 @@ class MessagesViewModelTest {
     // Without the read-version tagging the refresh completion restores the old unread markers.
     @Test
     fun refreshStartedBeforeMarkAllReadElsewhereDoesNotRestoreUnreadMarkers() = runTest {
+        val countRequest = RequestCompletion(2)
+        val listRequest = RequestCompletion(2)
         val newsStarted = CompletableDeferred<Unit>()
         val newsGate = CompletableDeferred<Unit>()
         val newsCalls = AtomicInteger(0)
         val repository = MessagesRepository(
             context,
             fakeMessageApi(
-                onInteractions = { _, _ -> DataJsonResult(success = true, code = 200, data = listOf(interactionDto("m1"), interactionDto("m2"))) },
-                onUnreadCount = { DataJsonResult(success = true, code = 200, data = 2) }
+                onInteractions = { _, _ ->
+                    listRequest.record()
+                    DataJsonResult(success = true, code = 200, data = listOf(interactionDto("m1"), interactionDto("m2")))
+                },
+                onUnreadCount = {
+                    countRequest.record()
+                    DataJsonResult(success = true, code = 200, data = 2)
+                }
             )
         )
         val viewModel = viewModels.track(MessagesViewModel(
@@ -562,15 +559,16 @@ class MessagesViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
-            }
+            viewModel.state.first { !it.isLoading && it.unreadCount == 2 }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             viewModel.refresh()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { newsStarted.await() } }
+            newsStarted.await()
+            countRequest.await()
+            listRequest.await()
             // Interaction list and count are back; only news is pending.
             repository.markAllRead()
+            runCurrent()
             assertEquals(0, viewModel.state.value.unreadCount)
 
             newsGate.complete(Unit)
@@ -604,9 +602,7 @@ class MessagesViewModelTest {
             socialSessionCoordinator = socialSessionCoordinator
         ))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.unreadCount == 2 } }
-            }
+            viewModel.state.first { !it.isLoading && it.unreadCount == 2 }
             val persistentJobs = viewModel.snapshotViewModelJobs()
 
             viewModel.markMessageRead("m1")
@@ -642,10 +638,8 @@ class MessagesViewModelTest {
         ))
         val list = viewModels.track(InteractionListViewModel(context, repository))
         try {
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { messages.state.first { !it.isLoading && it.interactionItems.size == 1 } }
-            }
-            withContext(Dispatchers.Default) { withTimeout(5_000) { list.state.first { !it.isLoading } } }
+            messages.state.first { !it.isLoading && it.interactionItems.size == 1 }
+            list.state.first { !it.isLoading }
             val listJobs = list.snapshotViewModelJobs()
             // Count failed: last known count (0) is kept and the error is surfaced on both pages.
             assertEquals(0, messages.state.value.unreadCount)
@@ -658,6 +652,7 @@ class MessagesViewModelTest {
             list.markAllRead()
             list.awaitViewModelJobsExcept(listJobs)
             messages.awaitViewModelJobsExcept(messagesJobs)
+            runCurrent()
 
             assertTrue(list.state.value.items.all { it.isRead })
             assertTrue(messages.state.value.interactionItems.all { it.isRead })

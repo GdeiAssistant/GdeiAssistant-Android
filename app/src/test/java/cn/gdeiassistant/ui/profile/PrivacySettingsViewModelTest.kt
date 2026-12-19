@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.profile
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.ProfileOptionsRepository
 import cn.gdeiassistant.data.ProfileRepository
@@ -12,24 +13,19 @@ import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.cancelAndJoinViewModelScope
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -43,18 +39,17 @@ class PrivacySettingsViewModelTest {
     private val viewModels = TrackedViewModels()
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var repository: ProfileRepository
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         repository = mock()
     }
 
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     @Test
@@ -80,7 +75,6 @@ class PrivacySettingsViewModelTest {
 
     @Test
     fun saveInvalidatesInFlightRefreshAndFailedRefreshPreservesSettings() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         val context: android.content.Context = mock()
         whenever(context.getString(any())).thenReturn("fallback")
         val calls = AtomicInteger(0)
@@ -124,14 +118,12 @@ class PrivacySettingsViewModelTest {
 
         // Start in-flight refresh that would overwrite with facultyOpen=false, majorOpen=true.
         viewModel.refresh()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { staleRefreshStarted.await() } }
+        staleRefreshStarted.await()
 
         // Save facultyOpen=true while refresh is still in flight.
         viewModel.updateSettings { it.copy(facultyOpen = true) }
         viewModel.save()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isSaving && it.settings.facultyOpen } }
-        }
+        viewModel.state.first { !it.isSaving && it.settings.facultyOpen }
 
         // Release stale refresh: save() invalidated it, so saved state remains intact.
         staleRefreshGate.complete(Unit)
@@ -148,7 +140,6 @@ class PrivacySettingsViewModelTest {
 
     @Test
     fun refreshIsIgnoredWhileSavingAndSavedValuesAreKept() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         val context: android.content.Context = mock()
         whenever(context.getString(any())).thenReturn("saved-message")
         val loadCalls = AtomicInteger(0)
@@ -186,13 +177,13 @@ class PrivacySettingsViewModelTest {
             assertEquals(1, loadCalls.get())
 
             val messages = mutableListOf<PrivacySettingsEvent>()
-            val collector = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+            val collector = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 viewModel.events.collect { messages.add(it) }
             }
 
             viewModel.updateSettings { it.copy(facultyOpen = true) }
             viewModel.save()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { saveStarted.await() } }
+            saveStarted.await()
             assertTrue(viewModel.state.value.isSaving)
 
             // A refresh during the save must be ignored (it would invalidate the save).
@@ -200,9 +191,7 @@ class PrivacySettingsViewModelTest {
             assertEquals(1, loadCalls.get())
 
             saveGate.complete(Unit)
-            withContext(Dispatchers.Default) {
-                withTimeout(5_000) { viewModel.state.first { !it.isSaving } }
-            }
+            viewModel.state.first { !it.isSaving }
             viewModel.awaitViewModelIdle()
             assertTrue(viewModel.state.value.settings.facultyOpen)
             assertEquals(1, loadCalls.get())

@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.photograph
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
@@ -17,16 +18,12 @@ import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -35,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -44,13 +42,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhotographViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
     }
@@ -58,7 +57,6 @@ class PhotographViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun photoDto(
@@ -166,15 +164,13 @@ class PhotographViewModelTest {
             }
         )
         val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
-        withContext(Dispatchers.Default) { withTimeout(5_000) { campusStarted.await() } }
+        campusStarted.await()
 
         viewModel.selectCategory(PhotographCategory.LIFE)
-        withContext(Dispatchers.Default) { withTimeout(5_000) { lifeFailStarted.await() } }
+        lifeFailStarted.await()
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("3") } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("3") }
 
         campusGate.complete(Unit)
         lifeFailGate.complete(Unit)
@@ -205,23 +201,17 @@ class PhotographViewModelTest {
             }
         )
         val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == PhotographRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == PhotographRepository.PAGE_SIZE }
         assertTrue(viewModel.state.value.hasMore)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 22 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 22 }
         assertEquals(22, viewModel.state.value.posts.size)
         assertEquals(PhotographRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertEquals(22, viewModel.state.value.posts.size)
         assertEquals(PhotographRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
         assertFalse(viewModel.state.value.hasMore)
@@ -258,29 +248,19 @@ class PhotographViewModelTest {
             context = context,
             photographRepository = createRepository(api)
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.detail != null } }
-        }
+        detailVm.state.first { !it.isLoading && it.detail != null }
         detailVm.like()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isSubmitting && it.detail?.post?.isLiked == true } }
-        }
+        detailVm.state.first { !it.isSubmitting && it.detail?.post?.isLiked == true }
         detailVm.submitComment(" 构图很棒 ")
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isSubmitting && commentsSent.isNotEmpty() } }
-        }
+        detailVm.state.first { !it.isSubmitting && commentsSent.isNotEmpty() }
         assertEquals(listOf("构图很棒"), commentsSent)
 
         detailVm.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { detailVm.state.first { !it.isLoading && it.isErrorState } }
-        }
+        detailVm.state.first { !it.isLoading && it.isErrorState }
         assertNotNull(detailVm.state.value.detail)
 
         val profileVm = viewModels.track(PhotographProfileViewModel(createRepository(api)))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == 1 } }
-        }
+        profileVm.state.first { !it.isLoading && it.items.size == 1 }
         profileVm.selectCategory(PhotographCategory.LIFE)
         assertTrue(profileVm.state.value.isNoResultsState)
         assertFalse(profileVm.state.value.isErrorState)
@@ -299,10 +279,11 @@ class PhotographViewModelTest {
         assertEquals(listOf(uriB), publishVm.state.value.images.map { it.uri })
 
         val events = java.util.Collections.synchronizedList(mutableListOf<PhotographEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             publishVm.events.collect { events.add(it) }
         }
         publishVm.publish(" 雨后的北门 ", " 木棉开了 ", PhotographCategory.CAMPUS)
+        runCurrent()
         verify(mockRepo).publish(
             title = "雨后的北门",
             content = "木棉开了",
@@ -327,17 +308,14 @@ class PhotographViewModelTest {
             }
         )
         val viewModel = viewModels.track(PhotographViewModel(createRepository(api)))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
         assertEquals(PhotographStats(photoCount = 12, commentCount = 34, likeCount = 56), viewModel.state.value.stats)
         assertFalse(viewModel.state.value.isStatsErrorState)
 
         // Only the like-count request fails; the posts request succeeds.
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
         val afterFailure = viewModel.state.value
         assertEquals(PhotographStats(photoCount = 12, commentCount = 34, likeCount = 56), afterFailure.stats)
         assertTrue(afterFailure.isStatsErrorState)
@@ -346,9 +324,8 @@ class PhotographViewModelTest {
 
         // Stats recover on the next refresh and the stats error clears.
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
         assertFalse(viewModel.state.value.isStatsErrorState)
     }
 
@@ -383,7 +360,7 @@ class PhotographViewModelTest {
         assertEquals(2, likeCalls.get())
 
         viewModel.retryStats()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { retryStarted.await() } }
+        retryStarted.await()
         viewModel.retryStats()
         viewModel.retryStats()
         retryGate.complete(Unit)

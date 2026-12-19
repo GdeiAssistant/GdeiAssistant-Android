@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.topic
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
@@ -16,16 +17,12 @@ import cn.gdeiassistant.ui.awaitViewModelIdle
 import cn.gdeiassistant.ui.navigation.Routes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -34,6 +31,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -43,13 +41,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class TopicViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
     }
@@ -57,7 +56,6 @@ class TopicViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun topicDto(id: Int, topic: String = "校园生活$id", liked: Boolean = false) = TopicPostDto(
@@ -125,15 +123,11 @@ class TopicViewModelTest {
             onSearchPosts = { _, _, _ -> DataJsonResult(success = false, code = 500, message = "网络异常") }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
 
         viewModel.updateQuery("图书馆")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
 
         val state = viewModel.state.value
         assertTrue(state.isErrorState)
@@ -149,22 +143,16 @@ class TopicViewModelTest {
             onSearchPosts = { _, _, _ -> DataJsonResult(success = true, code = 200, data = emptyList()) }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
 
         viewModel.updateQuery("不存在的话题")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isNoResultsState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isNoResultsState }
         assertTrue(viewModel.state.value.isNoResultsState)
         assertFalse(viewModel.state.value.isErrorState)
 
         viewModel.clearQuery()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
         assertEquals("", viewModel.state.value.query)
         assertFalse(viewModel.state.value.hasActiveFilter)
     }
@@ -194,23 +182,19 @@ class TopicViewModelTest {
             }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == 1 }
 
         viewModel.updateQuery("stale-ok")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { firstStarted.await() } }
+        firstStarted.await()
 
         viewModel.updateQuery("stale-fail")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) { withTimeout(5_000) { secondStarted.await() } }
+        secondStarted.await()
 
         viewModel.updateQuery("fresh")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.map { p -> p.id } == listOf("2") }
 
         firstGate.complete(Unit)
         secondGate.complete(Unit)
@@ -240,16 +224,12 @@ class TopicViewModelTest {
             }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE }
         assertTrue(viewModel.state.value.hasMore)
         assertEquals(TopicRepository.PAGE_SIZE, viewModel.state.value.nextStart)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 22 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 22 }
         assertEquals(22, viewModel.state.value.posts.size)
         assertEquals(22, viewModel.state.value.posts.map { it.id }.distinct().size)
         assertEquals(TopicRepository.PAGE_SIZE + page2.size, viewModel.state.value.nextStart)
@@ -257,9 +237,7 @@ class TopicViewModelTest {
 
         // Failed refresh keeps loaded posts and previous paging state, and exposes error for retry banner.
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         val afterFail = viewModel.state.value
         assertTrue(afterFail.isErrorState)
         assertEquals("刷新失败", afterFail.error)
@@ -291,21 +269,15 @@ class TopicViewModelTest {
             topicRepository = createRepository(api),
             displayMapper = createMapper()
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail != null }
         assertFalse(requireNotNull(viewModel.state.value.detail).post.isLiked)
 
         viewModel.like()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.detail?.post?.isLiked == true } }
-        }
+        viewModel.state.first { !it.isLoading && it.detail?.post?.isLiked == true }
         assertEquals(1, likedCalls.get())
 
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         assertNotNull(viewModel.state.value.detail)
         assertEquals("详情刷新失败", viewModel.state.value.error)
     }
@@ -323,13 +295,9 @@ class TopicViewModelTest {
             }
         )
         val profileVm = viewModels.track(TopicProfileViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.items.size == 1 } }
-        }
+        profileVm.state.first { !it.isLoading && it.items.size == 1 }
         profileVm.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { profileVm.state.first { !it.isLoading && it.isErrorState } }
-        }
+        profileVm.state.first { !it.isLoading && it.isErrorState }
         assertEquals(listOf("5"), profileVm.state.value.items.map { it.id })
 
         val repository: TopicRepository = mock()
@@ -337,11 +305,12 @@ class TopicViewModelTest {
         val imageUri: Uri = mock()
         val publishVm = viewModels.track(TopicPublishViewModel(context, repository))
         val events = java.util.Collections.synchronizedList(mutableListOf<TopicPublishEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             publishVm.events.collect { events.add(it) }
         }
 
         publishVm.submit(" 期末周 ", " 图书馆一起自习吗 ", listOf(imageUri))
+        runCurrent()
         verify(repository).publish(
             draft = TopicDraft(topic = "期末周", content = "图书馆一起自习吗"),
             images = listOf(imageUri)
@@ -367,26 +336,18 @@ class TopicViewModelTest {
             }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
         viewModel.updateQuery("A")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE }
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 } }
-        }
+        viewModel.state.first { !it.isLoadingMore && it.posts.size == 21 }
 
         // Typed but never submitted: pull-to-refresh must still reload "A".
         viewModel.updateQuery("B")
         failSearch.set(true)
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && it.isErrorState }
         val failed = viewModel.state.value
         assertEquals("B", failed.query)
         assertEquals("A", failed.activeQuery)
@@ -396,9 +357,7 @@ class TopicViewModelTest {
 
         failSearch.set(false)
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && !it.isErrorState } }
-        }
+        viewModel.state.first { !it.isLoading && !it.isErrorState }
         assertEquals("A", viewModel.state.value.activeQuery)
         assertEquals(TopicRepository.PAGE_SIZE, viewModel.state.value.posts.size)
         assertTrue(requested.all { it.startsWith("A@") })
@@ -411,15 +370,12 @@ class TopicViewModelTest {
             onGetPosts = { _, _ -> DataJsonResult(success = true, code = 200, data = samePage) }
         )
         val viewModel = viewModels.track(TopicViewModel(createRepository(api), createMapper()))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE } }
-        }
+        viewModel.state.first { !it.isLoading && it.posts.size == TopicRepository.PAGE_SIZE }
         assertTrue(viewModel.state.value.hasMore)
 
         viewModel.loadMore()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoadingMore } }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoadingMore)
         assertEquals(TopicRepository.PAGE_SIZE, viewModel.state.value.posts.size)
         assertFalse(viewModel.state.value.hasMore)
     }

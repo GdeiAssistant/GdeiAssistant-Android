@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.marketplace
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import android.net.Uri
@@ -25,17 +26,15 @@ import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.awaitViewModelIdle
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.junit.After
@@ -45,6 +44,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -54,6 +54,8 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketplaceViewModelTest {
 
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
     private val viewModels = TrackedViewModels()
 
     private lateinit var context: Context
@@ -62,7 +64,6 @@ class MarketplaceViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mock()
         whenever(context.getString(any())).thenReturn("default")
         profileRepository = mock()
@@ -72,7 +73,6 @@ class MarketplaceViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     private fun sellingItem(id: Int, name: String, type: Int = 0) = MarketplaceItemDto(
@@ -180,9 +180,7 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(fakeApi()),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         val options = viewModel.state.value.typeOptions
         val expected = ProfileFormSupport.defaultOptions.marketplaceItemTypes
@@ -203,9 +201,7 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         val initialFailure = viewModel.state.value
         assertTrue(initialFailure.isErrorState)
@@ -216,9 +212,9 @@ class MarketplaceViewModelTest {
         // hasError must still keep the UI in error state rather than "no results".
         viewModel.updateQuery("台灯")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.query == "台灯" } }
-        }
+        viewModel.awaitViewModelIdle()
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals("台灯", viewModel.state.value.query)
 
         val searchFailure = viewModel.state.value
         assertNull(searchFailure.error)
@@ -238,15 +234,11 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.size == 1 }
 
         viewModel.updateQuery("不存在的商品")
         viewModel.refresh()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.isEmpty() } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.isEmpty() }
 
         val noResults = viewModel.state.value
         assertFalse(noResults.isErrorState)
@@ -254,9 +246,7 @@ class MarketplaceViewModelTest {
         assertFalse(noResults.isEmptyState)
 
         viewModel.clearFilters()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.size == 1 } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.size == 1 }
 
         val restored = viewModel.state.value
         assertEquals("", restored.query)
@@ -267,7 +257,7 @@ class MarketplaceViewModelTest {
     @Test
     fun fastCategorySwitchLatestResponseWinsOverStaleCategory() = runTest {
         val cat1Started = CompletableDeferred<Unit>()
-        val cat1Gate = CompletableDeferred<DataJsonResult<List<MarketplaceItemDto>>>()
+        val cat1Gate = CompletableDeferred<DataJsonResult<List<MarketplaceItemDto>>>(backgroundScope.coroutineContext[Job])
         val api = fakeApi(
             onGetItemsByType = { type, _ ->
                 if (type == 1) {
@@ -282,20 +272,14 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         viewModel.selectType(1)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { cat1Started.await() }
-        }
+        cat1Started.await()
 
         // User switches quickly to category 8 before category 1 returns.
         viewModel.selectType(8)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("22") } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("22") }
 
         // Stale category 1 response arrives late and must not overwrite category 8.
         cat1Gate.complete(
@@ -312,7 +296,7 @@ class MarketplaceViewModelTest {
     @Test
     fun staleSearchResponseDoesNotOverwriteNewerSearch() = runTest {
         val searchAStarted = CompletableDeferred<Unit>()
-        val searchAGate = CompletableDeferred<DataJsonResult<List<MarketplaceItemDto>>>()
+        val searchAGate = CompletableDeferred<DataJsonResult<List<MarketplaceItemDto>>>(backgroundScope.coroutineContext[Job])
         val api = fakeApi(
             onSearchItems = { keyword, _ ->
                 if (keyword == "台灯") {
@@ -327,22 +311,16 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
-        }
+        viewModel.state.first { !it.isLoading }
 
         viewModel.updateQuery("台灯")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { searchAStarted.await() }
-        }
+        searchAStarted.await()
         assertTrue(viewModel.state.value.isLoading)
 
         viewModel.updateQuery("球拍")
         viewModel.submitSearch()
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("9") } }
-        }
+        viewModel.state.first { !it.isLoading && it.items.map { item -> item.id } == listOf("9") }
 
         searchAGate.complete(
             DataJsonResult(success = true, code = 200, data = listOf(sellingItem(3, "旧台灯")))
@@ -383,14 +361,10 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.summary != null }
 
         viewModel.refresh()
-        val state = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.isErrorState } }
-        }
+        val state = viewModel.state.first { !it.isLoading && it.isErrorState }
         // The screen shows these items with a retry banner instead of dropping them.
         assertEquals(listOf("10"), state.visibleItems.map { it.id })
     }
@@ -427,9 +401,7 @@ class MarketplaceViewModelTest {
             marketplaceRepository = createRepository(api),
             displayMapper = MarketplaceDisplayMapper(DisplayTextResolver(context))
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.summary != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.summary != null }
 
         assertEquals(listOf("10"), viewModel.state.value.visibleItems.map { it.id })
         viewModel.selectTab(MarketplaceProfileTab.SOLD)
@@ -440,9 +412,7 @@ class MarketplaceViewModelTest {
         viewModel.updateItemState("10", MarketplaceItemState.SOLD)
         viewModel.updateItemState("10", MarketplaceItemState.OFF_SHELF)
         viewModel.updateItemState("12", MarketplaceItemState.SELLING)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { allTransitionsRecorded.await() }
-        }
+        allTransitionsRecorded.await()
 
         assertEquals(
             setOf(
@@ -469,7 +439,7 @@ class MarketplaceViewModelTest {
             marketplaceRepository = repository
         ))
         val events = java.util.Collections.synchronizedList(mutableListOf<MarketplacePublishEvent>())
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { events.add(it) }
         }
 
@@ -484,6 +454,7 @@ class MarketplaceViewModelTest {
             images = listOf(imageA, imageB)
         )
 
+        runCurrent()
         verify(repository).publish(
             draft = MarketplaceDraft(
                 title = "高数下册教材",
@@ -532,13 +503,11 @@ class MarketplaceViewModelTest {
             context = context,
             marketplaceRepository = createRepository(api)
         ))
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.item != null } }
-        }
+        viewModel.state.first { !it.isLoading && it.item != null }
 
         val failedToast = CompletableDeferred<String>()
         val submitted = CompletableDeferred<Unit>()
-        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.events.collect { event ->
                 when (event) {
                     is MarketplaceEditEvent.ShowMessage -> {
@@ -561,12 +530,8 @@ class MarketplaceViewModelTest {
             qq = " 88886666 ",
             phone = " 13700137000 "
         )
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.state.first { !it.isSubmitting && it.submitError != null }
-                failedToast.await()
-            }
-        }
+        viewModel.state.first { !it.isSubmitting && it.submitError != null }
+        failedToast.await()
         val failedState = viewModel.state.value
         assertNotNull(failedState.item)
         assertFalse(failedState.isErrorState)
@@ -582,6 +547,7 @@ class MarketplaceViewModelTest {
             qq = " 88886666 ",
             phone = " 13700137000 "
         )
+        runCurrent()
         assertEquals("default", viewModel.state.value.submitError)
         assertEquals(1, recordedCalls.size)
 
@@ -595,9 +561,7 @@ class MarketplaceViewModelTest {
             qq = " 88886666 ",
             phone = " 13700137000 "
         )
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { submitted.await() }
-        }
+        submitted.await()
 
         assertNull(viewModel.state.value.submitError)
         assertEquals(2, recordedCalls.size)

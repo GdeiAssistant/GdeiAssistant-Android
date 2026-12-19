@@ -1,21 +1,20 @@
 package cn.gdeiassistant.ui.datacenter
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.ui.TrackedViewModels
 import android.content.Context
 import cn.gdeiassistant.data.DataCenterRepository
 import cn.gdeiassistant.model.ElectricityBill
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -27,12 +26,12 @@ class ElectricityFeesViewModelTest {
     private val viewModels = TrackedViewModels()
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var repository: DataCenterRepository
     private lateinit var context: Context
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         repository = mock()
         context = mock()
     }
@@ -40,7 +39,6 @@ class ElectricityFeesViewModelTest {
     @After
     fun tearDown() {
         viewModels.cancelAll()
-        Dispatchers.resetMain()
     }
 
     @Test

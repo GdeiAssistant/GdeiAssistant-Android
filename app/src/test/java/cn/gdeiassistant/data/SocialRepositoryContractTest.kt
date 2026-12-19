@@ -1,5 +1,6 @@
 package cn.gdeiassistant.data
 
+import cn.gdeiassistant.MainDispatcherRule
 import android.content.Context
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.DataJsonResult
@@ -9,16 +10,13 @@ import cn.gdeiassistant.network.api.SendMessageRequest
 import cn.gdeiassistant.network.api.SocialApi
 import cn.gdeiassistant.network.api.SocialPrivacyDto
 import cn.gdeiassistant.network.api.SocialUserDto
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -30,13 +28,13 @@ import org.mockito.kotlin.whenever
 class SocialRepositoryContractTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    @get:Rule val mainDispatcher = MainDispatcherRule(testDispatcher)
     private lateinit var socialApi: SocialApi
     private lateinit var context: Context
     private lateinit var repository: SocialRepository
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
         socialApi = mock()
         context = mock()
         whenever(context.getString(R.string.social_default_nickname)).thenReturn("用户")
@@ -45,11 +43,6 @@ class SocialRepositoryContractTest {
         whenever(context.getString(R.string.social_error_invalid_request)).thenReturn("invalid")
         whenever(context.getString(R.string.social_error_conversation_not_found)).thenReturn("missing")
         repository = SocialRepository(context, socialApi)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

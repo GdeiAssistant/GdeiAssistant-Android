@@ -1,14 +1,11 @@
 package cn.gdeiassistant.network
 
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.di.NetworkModule
 import cn.gdeiassistant.model.JsonResult
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.CookieJar
@@ -28,9 +25,8 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.ForwardingSource
 import okio.buffer
-import org.junit.After
 import org.junit.Assert.*
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
@@ -50,8 +46,8 @@ import java.util.concurrent.atomic.AtomicReference
 /** Uses only synthetic responses and loopback MockWebServer traffic. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResponseInterceptorRegressionTest {
-    @Before fun setUp() { Dispatchers.setMain(StandardTestDispatcher()) }
-    @After fun tearDown() { Dispatchers.resetMain() }
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
 
     @Test fun async401PreservesStatusMessageAndClearsSession() = assertAsyncError(401)
     @Test fun async422PreservesStatusMessage() = assertAsyncError(422)
