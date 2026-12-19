@@ -66,7 +66,9 @@ private fun String.date(): LocalDate {
     }
 }
 
-internal fun parseCourses(json: String): List<ImportedCourse> = parseJson(json).array(2048).map {
+internal fun parseCourses(json: String): List<ImportedCourse> = parseCourses(parseJson(json))
+
+internal fun parseCourses(data: JsonElement): List<ImportedCourse> = data.array(2048).map {
     val course = it.obj()
     val name = course["name"].text()
     val day = course["day"].integer()
@@ -137,7 +139,11 @@ internal fun parseConfig(json: String, previous: CourseConfig? = null): CourseCo
 
 internal fun parseCombo(json: String, base: List<TimeSlot>): ComboSchedule {
     validate(base.isNotEmpty(), ImportError.MISSING_BASE)
-    val obj = parseJson(json).obj()
+    return parseCombo(parseJson(json).obj(), base)
+}
+
+internal fun parseCombo(obj: JsonObject, base: List<TimeSlot>): ComboSchedule {
+    validate(base.isNotEmpty(), ImportError.MISSING_BASE)
     val schedules = obj["publicSchedules"].array(32).map {
         val template = it.obj()
         val name = template["name"].text()

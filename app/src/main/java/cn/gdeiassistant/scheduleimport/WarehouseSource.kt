@@ -50,6 +50,8 @@ internal class WarehousePin private constructor(val commit: String, private val 
     }
 }
 
+internal class WarehouseVerificationFailure : IOException("Warehouse integrity check failed")
+
 internal fun interface WarehouseHttp {
     @Throws(IOException::class)
     fun get(url: String, size: Int): ByteArray
@@ -61,10 +63,10 @@ internal fun InputStream.readExact(size: Int): ByteArray {
     var offset = 0
     while (offset < size) {
         val count = read(bytes, offset, size - offset)
-        if (count <= 0) throw IOException("Short warehouse file")
+        if (count <= 0) throw WarehouseVerificationFailure()
         offset += count
     }
-    if (read() != -1) throw IOException("Oversized warehouse file")
+    if (read() != -1) throw WarehouseVerificationFailure()
     return bytes
 }
 
@@ -83,7 +85,7 @@ internal class PublicWarehouseHttp : WarehouseHttp {
         return client.newCall(request).execute().use { response ->
             if (response.code != 200) throw IOException("Warehouse HTTP ${response.code}")
             val length = response.body.contentLength()
-            if (length != -1L && length != size.toLong()) throw IOException("Unexpected warehouse length")
+            if (length != -1L && length != size.toLong()) throw WarehouseVerificationFailure()
             response.body.byteStream().readExact(size)
         }
     }
@@ -128,14 +130,16 @@ internal class VerifiedDirectorySource(
     private fun download(path: String, entry: PinnedFile): ByteArray {
         var failure: IOException? = null
         for (base in pin.mirrors) {
+            if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException()
             try {
                 val bytes = http.get(base + path, entry.size)
-                if (!entry.matches(bytes)) throw IOException("Warehouse integrity check failed")
+                if (!entry.matches(bytes)) throw WarehouseVerificationFailure()
                 return bytes
             } catch (error: IOException) {
-                failure = error
+                if (failure !is WarehouseVerificationFailure) failure = error
             }
         }
+        if (failure is WarehouseVerificationFailure) throw failure
         throw IOException("Warehouse file unavailable", failure)
     }
 }

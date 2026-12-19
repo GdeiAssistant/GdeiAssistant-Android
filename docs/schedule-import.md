@@ -21,6 +21,22 @@ thread. Use a fresh, dedicated WebView. Load the entry URL and call
 before destroying the view. The engine validates submissions in memory and
 returns the session to its caller.
 
+## Local mode
+
+Local mode has no app account or community features. The school may still
+require sign-in on its site. The app holds an import in memory for review.
+Saving replaces one timetable in app-private, no-backup storage.
+
+The file contains courses, time slots, configuration, combo schedules, school
+and adapter identifiers, school name, catalogue revision, import time and
+the HTTP warning flag.
+
+The app never uploads the saved timetable. It stores no passwords, cookies
+or page content in the timetable file. Unreadable data and unknown versions
+appear as no timetable. An active app account takes precedence. Leaving local
+mode, discarding a review or signing in keeps the file. Explicit deletion
+removes it.
+
 ## Downloads and verification
 
 For each pinned path the client tries jsDelivr

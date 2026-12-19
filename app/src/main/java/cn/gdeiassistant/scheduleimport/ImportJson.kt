@@ -27,12 +27,14 @@ internal fun validate(condition: Boolean, reason: ImportError = ImportError.INVA
 }
 
 // Strict JSON without Gson's implicit string/number coercions or duplicate-key replacement.
-internal fun parseJson(text: String): JsonElement {
-    validate(text.length <= MAX_JSON, ImportError.TOO_LARGE)
+internal fun parseJson(text: String): JsonElement = parseBoundedJson(text, MAX_JSON, 65536)
+
+internal fun parseBoundedJson(text: String, maxChars: Int, maxNodes: Int): JsonElement {
+    validate(text.length <= maxChars, ImportError.TOO_LARGE)
     val reader = JsonReader(StringReader(text))
     reader.setStrictness(Strictness.STRICT)
     reader.setNestingLimit(16)
-    var remaining = 65536
+    var remaining = maxNodes
     fun read(): JsonElement {
         validate(--remaining >= 0, ImportError.TOO_LARGE)
         return when (reader.peek()) {
