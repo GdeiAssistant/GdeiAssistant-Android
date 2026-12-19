@@ -66,13 +66,12 @@ class ImportWebView(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    @Suppress("DEPRECATION")
     private fun configure() {
         view.settings.apply {
             allowFileAccess = false
             allowContentAccess = false
-            allowFileAccessFromFileURLs = false
-            allowUniversalAccessFromFileURLs = false
+            // File-URL cross-origin access stays at its platform default (off since API 16);
+            // file and content loading are disabled above, so no file origin can exist here.
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             blockNetworkLoads = offline
             domStorageEnabled = !offline
