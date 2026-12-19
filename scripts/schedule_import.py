@@ -1,15 +1,15 @@
-"""Build the offline schedule adapter assets from a reviewed warehouse checkout."""
+"""Build a schedule import snapshot from a reviewed warehouse checkout."""
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
 from urllib.parse import urlsplit
 
-ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets/schedule-import"
-DEMO_URL = "https://schedule-import.invalid/"
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "build/schedule-import"
 # These scripts embed fixed authentication material. Do not redistribute it.
 EXCLUDED = {("GLOBAL_TOOLS", "WakeUp"), ("YIBINU", "YIBINU_01")}
 
@@ -90,13 +90,20 @@ def component(name):
 
 
 IPV4 = re.compile(rb"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])")
+DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
 
-def school_parent(host):
-    # Only publish parents in the reviewed academic suffix. Shared services
-    # and other suffixes stay exact-host only.
-    match = re.fullmatch(r"(?:[a-z0-9-]+\.)+([a-z0-9-]+\.edu\.cn)", host)
-    return match[1] if match else None
+def canonical_host(host):
+    name = host.encode("idna").decode("ascii").lower().removesuffix(".")
+    if len(name) > 253 or not all(DNS_LABEL.fullmatch(label) for label in name.split(".")):
+        raise ValueError("Invalid host")
+    return name
+
+
+def school_domain(host):
+    if host.endswith(".edu.cn"):
+        return ".".join(host.split(".")[-3:])
+    return host
 
 
 def public_script(folder, path):
@@ -126,9 +133,7 @@ KEY_LITERAL = re.compile(
 
 def adapter_url(folder, row):
     key = folder, row["adapter_id"]
-    if key == ("GLOBAL_TOOLS", "GENERAL_TOOL_01"):
-        return DEMO_URL, None
-    if key == ("GLOBAL_TOOLS", "GENERAL_TOOL_02"):
+    if folder == "GLOBAL_TOOLS" and row["adapter_id"] in {"GENERAL_TOOL_01", "GENERAL_TOOL_02"}:
         return None, "test"
     if key in EXCLUDED:
         return None, "fixed_authentication"
@@ -142,26 +147,76 @@ def adapter_url(folder, row):
 
 def import_host(folder, url):
     target = urlsplit(url)
-    if not target.hostname or target.username is not None or "\\" in url or url != url.strip():
+    if not target.hostname or target.username is not None or "\\" in url or any(c <= " " for c in url):
         raise ValueError(f"Invalid import URL in {folder}")
-    return target.hostname
+    host = canonical_host(target.hostname)
+    if target.port == 0 or target.netloc.endswith(":") or host == "edu.cn":
+        raise ValueError(f"Invalid import origin in {folder}")
+    return host
 
 
-def script_exclusion(host, source):
+# Scan quoted strings and template literals together with comments, so a
+# comment marker in a string never hides the next URL. No script is executed.
+JS_TOKEN = re.compile(
+    r"//[^\r\n]*|/\*.*?\*/|"
+    # Skip common regex literals with quote characters, e.g. /["']/.
+    r"(?:^|[=(,:;!?{\[]|\breturn)\s*/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\r\n])*\]|[^/\\\[\r\n])+/[a-z]*|"
+    r"""'(?:\\.|[^'\\\r\n])*'|"(?:\\.|[^"\\\r\n])*"|`(?:\\.|[^`\\])*`""",
+    re.DOTALL,
+)
+URL = re.compile(r"""https?://[^\s'"`<>()\\]*""", re.IGNORECASE)
+XML_NAMESPACES = {
+    "http://www.w3.org/1999/xhtml",
+    "http://www.w3.org/1999/xlink",
+    "http://www.w3.org/2000/svg",
+    "http://www.w3.org/2000/xmlns/",
+    "http://www.w3.org/2001/XMLSchema",
+    "http://www.w3.org/2001/XMLSchema-instance",
+    "http://www.w3.org/XML/1998/namespace",
+    "http://schemas.xmlsoap.org/soap/envelope/",
+}
+
+
+def literal_urls(source):
+    for token in JS_TOKEN.finditer(source.decode("utf-8")):
+        if token[0][0] not in "'\"`":
+            continue
+        value = token[0][1:-1].replace(r"\/", "/")
+        yield from URL.findall(value)
+
+
+def allowed_hosts(host, urls):
+    domain = school_domain(host)
+    additional = set()
+    if domain.endswith(".edu.cn"):
+        for url in urls:
+            try:
+                if not url.lower().startswith("https://"):
+                    continue
+                name = import_host("script", url)
+            except ValueError:
+                continue
+            if name.endswith("." + domain):
+                additional.add(name)
+    return [domain, *sorted(additional)]
+
+
+def script_exclusion(host, source, urls=None):
     if KEY_LITERAL.search(source):
         return "fixed_authentication"
     if IPV4.search(host.encode()) or IPV4.search(source):
         return "ip_literal"
-    lines = source.count(b"\n") + int(bool(source) and not source.endswith(b"\n"))
-    if lines > 600:
-        return "oversized"
+    if urls is None:
+        urls = literal_urls(source)
+    if any(url.lower().startswith("http://") and url not in XML_NAMESPACES for url in urls):
+        return "http_request"
     return None
 
 
-def catalog_entry(row, url, host, asset):
+def catalog_entry(row, url, hosts, asset):
     return {
         "id": row["adapter_id"], "name": row["adapter_name"], "category": row["category"],
-        "import_url": url, "parent_host": school_parent(host), "script": asset,
+        "import_url": url, "allowed_hosts": hosts, "script": asset,
         "maintainer": re.sub(r"\S*@\S+|\d{7,}", "", row["maintainer"]).strip(),
         "description": re.split(r"[,，]如果有误请加入QQ频道|[,，]如有错误请联系作者|[,，][^,，]*@|\d{7,}",
                                 row["description"])[0].strip(),
@@ -191,12 +246,13 @@ def snapshot(warehouse, commit):
                 raise ValueError(f"Invalid script in {folder}")
             asset = f"scripts/{folder}/{filename}"
             source = public_script(folder, path)
-            reason = script_exclusion(host, source)
+            urls = list(literal_urls(source))
+            reason = script_exclusion(host, source, urls)
             if reason:
                 excluded[reason] += 1
                 continue
             files[asset] = source
-            adapters.append(catalog_entry(row, url, host, asset))
+            adapters.append(catalog_entry(row, url, allowed_hosts(host, urls), asset))
         if adapters:
             catalog.append({k: school[k] for k in ("id", "name", "initial")} | {"adapters": adapters})
             count += len(adapters)
@@ -207,6 +263,10 @@ def snapshot(warehouse, commit):
         "schools": len(catalog), "adapters": count, "scripts": script_count,
         "excluded_schools": len(schools) - len(catalog), "excluded_adapters": dict(excluded),
     })
+    files["manifest.json"] = encode({"files": {
+        path: {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+        for path, data in sorted(files.items())
+    }})
     return files
 
 
@@ -227,6 +287,8 @@ def sync(files, output, check):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("warehouse", type=Path)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
+                        help="snapshot directory (default: build/schedule-import)")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     git = ["git", "--no-optional-locks", "-C", str(args.warehouse)]
@@ -236,7 +298,7 @@ def main():
     if not (args.warehouse / "LICENSE").read_text(encoding="utf-8").startswith("MIT License"):
         parser.error("Review the changed warehouse license")
     files = snapshot(args.warehouse, commit)
-    differences = sync(files, ASSETS, args.check)
+    differences = sync(files, args.output, args.check)
     if differences:
         parser.error("Changed or obsolete assets: " + ", ".join(differences))
 

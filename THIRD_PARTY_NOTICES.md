@@ -21,7 +21,7 @@
 
 ## 课表导入适配器
 
-[shiguang_warehouse](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/f219b36656683b31ea68d1360f130967477aa6bb) 的目录数据与脚本采用 MIT License，固定版本为 `f219b36656683b31ea68d1360f130967477aa6bb`。本项目筛选了适配器，并移除了部分联系方式和示例标识。详见 [课表导入说明](docs/schedule-import.md)。
+shiguang_warehouse 采用 MIT License。本项目仅在调试版本中包含其组件测试脚本。详见 [课表导入说明](docs/schedule-import.md)。
 
 ```text
 MIT License

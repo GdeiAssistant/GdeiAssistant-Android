@@ -1,7 +1,6 @@
 package cn.gdeiassistant.scheduleimport
 
 import android.annotation.SuppressLint
-import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.CookieManager
@@ -15,10 +14,6 @@ import android.webkit.WebViewClient
 import com.google.gson.JsonArray
 import com.google.gson.JsonPrimitive
 import java.util.UUID
-
-private fun AssetManager.readTextAsset(path: String): String = open(path).bufferedReader().use { it.readText() }
-
-fun AssetManager.importCatalog(): ImportCatalog = BundledImportCatalog { readTextAsset(it) }
 
 // Never register this object with addJavascriptInterface: that API would expose it to every frame.
 // Only messages on the origin-targeted, main-frame port reach the annotated entry point.
@@ -44,13 +39,14 @@ internal class ImportJavascriptInterface(private val core: ImportBridge, private
 /** Owns a fresh, dedicated WebView's client. Run explicitly after login, never on every redirect. */
 class ImportWebView(
     private val view: WebView,
+    catalog: ImportCatalog,
     private val adapter: ScheduleAdapter,
     private val ui: ImportUi,
     private val onComplete: (ImportSession) -> Unit,
 ) : AutoCloseable {
-    private val assets = view.context.assets
-    private val script = assets.importCatalog().script(adapter)
-    private val shim = assets.readTextAsset("schedule-import-bridge.js")
+    private val offline = catalog.offline
+    private val script = catalog.script(adapter)
+    private val shim = view.context.assets.open("schedule-import-bridge.js").bufferedReader().use { it.readText() }
     private var active: WebMessagePort? = null
     private var closed = false
 
@@ -62,9 +58,9 @@ class ImportWebView(
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-                adapter.offlineDemo || request?.url?.scheme != "https"
+                offline || request?.url?.scheme != "https"
         }
-        if (adapter.offlineDemo) {
+        if (offline) {
             view.loadDataWithBaseURL(adapter.importUrl, "<!doctype html>", "text/html", "UTF-8", adapter.importUrl)
         }
     }
@@ -78,8 +74,8 @@ class ImportWebView(
             allowFileAccessFromFileURLs = false
             allowUniversalAccessFromFileURLs = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            blockNetworkLoads = adapter.offlineDemo
-            domStorageEnabled = !adapter.offlineDemo
+            blockNetworkLoads = offline
+            domStorageEnabled = !offline
             javaScriptCanOpenWindowsAutomatically = false
             javaScriptEnabled = true
         }
