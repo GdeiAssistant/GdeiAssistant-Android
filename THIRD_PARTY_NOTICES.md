@@ -18,3 +18,31 @@
 ```bash
 ./gradlew :app:dependencies
 ```
+
+## 课表导入适配器
+
+[shiguang_warehouse](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/f219b36656683b31ea68d1360f130967477aa6bb) 的目录数据与脚本采用 MIT License，固定版本为 `f219b36656683b31ea68d1360f130967477aa6bb`。本项目筛选了适配器，并移除了部分联系方式和示例标识。详见 [课表导入说明](docs/schedule-import.md)。
+
+```text
+MIT License
+
+Copyright (c) 2025 星河欲转
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
