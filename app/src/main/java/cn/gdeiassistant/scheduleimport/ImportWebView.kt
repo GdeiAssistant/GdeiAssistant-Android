@@ -8,6 +8,7 @@ import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -18,21 +19,29 @@ import com.google.gson.JsonPrimitive
 import java.util.UUID
 
 /** Create on a worker thread, then use the same instance to open schools and run adapters. */
-fun warehouseImportCatalog(context: Context): ImportCatalog {
+fun warehouseImportCatalog(context: Context): ImportCatalog = warehouseSnapshot(context).catalog
+
+internal fun warehouseSnapshot(context: Context): CatalogSnapshot {
     val json = context.assets.open("schedule-import/pin.json").bufferedReader().use { it.readText() }
     val cache = context.noBackupFilesDir.canonicalFile.resolve("schedule-import")
-    return WarehouseCatalog(VerifiedDirectorySource(WarehousePin.parse(json), cache, PublicWarehouseHttp()))
+    val pin = WarehousePin.parse(json)
+    return CatalogSnapshot(WarehouseCatalog(VerifiedDirectorySource(pin, cache, PublicWarehouseHttp())), pin.commit)
 }
 
 // Never register this object with addJavascriptInterface: that API would expose it to every frame.
 // Only messages on the origin-targeted, main-frame port reach the annotated entry point.
-internal class ImportJavascriptInterface(private val core: ImportBridge, private val send: (String) -> Unit) {
+internal class ImportJavascriptInterface(
+    private val core: ImportBridge,
+    private val events: ImportEvents? = null,
+    private val send: (String) -> Unit,
+) {
     @JavascriptInterface
     fun postMessage(message: String) {
-        if (message.length > MAX_JSON + 80) return
+        fun invalid() { events?.failed(ImportProblem.VALIDATION) }
+        if (message.length > MAX_JSON + 80) return invalid()
         val parts = message.split('\n', limit = 3)
-        if (parts.size != 3) return
-        val id = parts[0].toIntOrNull() ?: return
+        if (parts.size != 3) return invalid()
+        val id = parts[0].toIntOrNull() ?: return invalid()
         core.call(parts[1], parts[2], id) { reply ->
             if (id != 0) {
                 val data = JsonArray()
@@ -41,7 +50,20 @@ internal class ImportJavascriptInterface(private val core: ImportBridge, private
                 data.add(reply.value)
                 send(data.toString())
             }
+            if (reply.error != null && reply.error != ImportError.COMPLETED) invalid()
         }
+    }
+}
+
+/** Bind on the main thread only after the user has seen any cleartext warning. */
+fun webImportController(view: WebView) = ImportControllerFactory { catalog, adapter, events ->
+    val controller = ImportWebView(view, catalog, adapter, events, events::completed)
+    try {
+        if (!catalog.offline) view.loadUrl(adapter.importUrl)
+        controller
+    } catch (error: Exception) {
+        controller.close()
+        throw error
     }
 }
 
@@ -52,7 +74,8 @@ class ImportWebView(
     private val adapter: ScheduleAdapter,
     private val ui: ImportUi,
     private val onComplete: (ImportSession) -> Unit,
-) : AutoCloseable {
+) : ImportController {
+    private val events = ui as? ImportEvents
     private val offline = catalog.offline
     private val script = catalog.script(adapter)
     private val shim = view.context.assets.open("schedule-import-bridge.js").bufferedReader().use { it.readText() }
@@ -67,7 +90,12 @@ class ImportWebView(
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 disconnect()
+                if (!closed) events?.pageChanged(url.orEmpty().startsWith("http://", ignoreCase = true))
                 if (url != null && blockedHttp(url)) view?.stopLoading()
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (!closed && request.isForMainFrame) events?.failed(ImportProblem.NO_NETWORK)
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -111,7 +139,7 @@ class ImportWebView(
     }
 
     /** Returns whether the current page qualified for an asynchronous injection attempt. */
-    fun runAdapter(): Boolean {
+    override fun runAdapter(): Boolean {
         if (closed || active != null) return false
         val origin = adapter.allowedOrigin(view.url ?: return false) ?: return false
         val tag = UUID.randomUUID().toString()
@@ -119,7 +147,7 @@ class ImportWebView(
         val local = channel[0]
         active = local
         fun current() = active === local && adapter.allowedOrigin(view.url.orEmpty()) == origin
-        val bridge = ImportJavascriptInterface(ImportBridge(ui, onComplete)) {
+        val bridge = ImportJavascriptInterface(ImportBridge(ui, onComplete), events) {
             if (current()) local.postMessage(WebMessage(it))
         }
         val quotedOrigin = JsonPrimitive(origin).toString()
@@ -146,7 +174,10 @@ class ImportWebView(
                 view.postWebMessage(WebMessage(tag, arrayOf(channel[1])), Uri.parse(origin))
             } else {
                 channel[1].close()
-                if (active === local) disconnect()
+                if (active === local) {
+                    disconnect()
+                    events?.failed(ImportProblem.PAGE_REFUSED)
+                }
             }
         }
         return true
