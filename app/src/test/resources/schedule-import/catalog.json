@@ -1,0 +1,34 @@
+{
+  "schools": [
+    {
+      "id": "SAMPLE",
+      "name": "Example Academy",
+      "initial": "E",
+      "adapters": [{
+        "id": "ACADEMIC",
+        "name": "Student Portal",
+        "category": "COURSE",
+        "import_url": "https://authserver.example.edu.cn/login",
+        "allowed_hosts": ["example.edu.cn", "courses.example.edu.cn"],
+        "script": "scripts/SAMPLE/academic.js",
+        "maintainer": "Example",
+        "description": "Example timetable"
+      }]
+    },
+    {
+      "id": "OTHER",
+      "name": "青穗示例学院",
+      "initial": "Q",
+      "adapters": [{
+        "id": "EXACT",
+        "name": "Calendar",
+        "category": "COURSE",
+        "import_url": "https://portal.example.invalid/",
+        "allowed_hosts": ["portal.example.invalid"],
+        "script": "scripts/SAMPLE/exact.js",
+        "maintainer": "Example",
+        "description": "Sample calendar"
+      }]
+    }
+  ]
+}

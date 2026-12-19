@@ -1,0 +1,17 @@
+{
+  "schools": [{
+    "id": "LOCAL",
+    "name": "离线测试",
+    "initial": "L",
+    "adapters": [{
+      "id": "GENERAL_TOOL_01",
+      "name": "组件测试",
+      "category": "GENERAL_TOOL",
+      "import_url": "https://schedule-import.invalid/",
+      "allowed_hosts": ["schedule-import.invalid"],
+      "script": "scripts/GLOBAL_TOOLS/school.js",
+      "maintainer": "shiguang_warehouse",
+      "description": "仅用于离线测试导入流程"
+    }]
+  }]
+}
