@@ -1664,4 +1664,5 @@
     <string name="messages_tab_private">개인 메시지</string>
     <string name="profile_settings_v4_eyebrow">화면 · 개인정보 · 계정 보안</string>
     <string name="appearance_v4_eyebrow">테마 · 글꼴 크기 · 언어</string>
+    <string name="schedule_import_http_warning">학교 사이트에서 암호화되지 않은 HTTP를 사용합니다. 다른 사람이 로그인 정보와 시간표 데이터를 보거나 변경할 수 있습니다.</string>
 </resources>

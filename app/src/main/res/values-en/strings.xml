@@ -1664,4 +1664,5 @@
     <string name="messages_tab_private">Direct</string>
     <string name="profile_settings_v4_eyebrow">Appearance · Privacy · Security</string>
     <string name="appearance_v4_eyebrow">Theme · Font Size · Language</string>
+    <string name="schedule_import_http_warning">This school site uses unencrypted HTTP. Others may be able to read or change your login details and timetable data.</string>
 </resources>

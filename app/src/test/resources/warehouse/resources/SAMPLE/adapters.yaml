@@ -1,0 +1,17 @@
+adapters:
+  - adapter_id: PORTAL
+    adapter_name: "Course portal"
+    category: COURSE
+    asset_js_path: "portal.js"
+    import_url: "http://login.example.edu.cn/"
+    maintainer: "Example"
+    description: |
+      Local fixture
+      Second line
+  - adapter_id: PRIVATE
+    adapter_name: "Restricted"
+    category: COURSE
+    asset_js_path: "private.js"
+    import_url: "http://example.invalid/"
+    maintainer: "Example"
+    description: "Outside the school suffix"

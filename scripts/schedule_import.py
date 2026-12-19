@@ -1,17 +1,17 @@
-"""Build a schedule import snapshot from a reviewed warehouse checkout."""
+"""Pin raw resources from a reviewed schedule adapter warehouse checkout."""
 
 import argparse
-from collections import Counter
 import hashlib
+from io import BytesIO
+from itertools import groupby
 import json
 from pathlib import Path
 import re
 import subprocess
-from urllib.parse import urlsplit
 
-DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "build/schedule-import"
-# These scripts embed fixed authentication material. Do not redistribute it.
-EXCLUDED = {("GLOBAL_TOOLS", "WakeUp"), ("YIBINU", "YIBINU_01")}
+REPOSITORY = "ShiGuangSchedule/shiguang_warehouse"
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "app/src/main/assets/schedule-import/pin.json"
+INDEX = "index/root_index.yaml"
 
 
 def ignored_line(line):
@@ -89,218 +89,94 @@ def component(name):
     return name
 
 
-IPV4 = re.compile(rb"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])")
-DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+def required_file(root, relative):
+    path = root / relative
+    if path.resolve() != root.resolve() / relative or not path.is_file():
+        raise ValueError(f"Missing or indirect file: {relative}")
+    return path
 
 
-def canonical_host(host):
-    name = host.encode("idna").decode("ascii").lower().removesuffix(".")
-    if len(name) > 253 or not all(DNS_LABEL.fullmatch(label) for label in name.split(".")):
-        raise ValueError("Invalid host")
-    return name
-
-
-def school_domain(host):
-    if host.endswith(".edu.cn"):
-        return ".".join(host.split(".")[-3:])
-    return host
-
-
-def public_script(folder, path):
-    source = path.read_bytes()
-    # Omit comments containing contact details or student/staff examples.
-    markers = {
-        "HUAT": "studId", "AEPU": "清洗教师名", "HBGUHX": "@qq.com", "HIST": "教师单元格形如",
-        "UJS": "@", "JNGCXY": "@", "GDOU": "特别鸣谢 @",
-    }
-    if folder in markers:
-        source = b"".join(line for line in source.splitlines(keepends=True)
-                          if not (line.lstrip().startswith((b"//", b"* ")) and markers[folder].encode() in line))
-    return source
-
-
-def encode(obj):
-    return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode()
-
-
-# Match assigned literals and object properties, excluding interpolated templates.
-KEY_LITERAL = re.compile(
-    rb"""\b[\w-]*(?:key|secret|token|password|passwd|authorization)['"]?\s*[:=]\s*"""
-    rb"""(['"`])(?:Bearer\s+)?(?![^'"`\r\n]*\$\{)[^\s'"`]{12,}\1""",
-    re.IGNORECASE,
-)
-
-
-def adapter_url(folder, row):
-    key = folder, row["adapter_id"]
-    if folder == "GLOBAL_TOOLS" and row["adapter_id"] in {"GENERAL_TOOL_01", "GENERAL_TOOL_02"}:
-        return None, "test"
-    if key in EXCLUDED:
-        return None, "fixed_authentication"
-    url = row.get("import_url", "")
-    if not url:
-        return None, "empty_url"
-    if urlsplit(url).scheme != "https":
-        return None, "not_https"
-    return url, None
-
-
-def import_host(folder, url):
-    target = urlsplit(url)
-    if not target.hostname or target.username is not None or "\\" in url or any(c <= " " for c in url):
-        raise ValueError(f"Invalid import URL in {folder}")
-    host = canonical_host(target.hostname)
-    if target.port == 0 or target.netloc.endswith(":") or host == "edu.cn":
-        raise ValueError(f"Invalid import origin in {folder}")
-    return host
-
-
-# Scan quoted strings and template literals together with comments, so a
-# comment marker in a string never hides the next URL. No script is executed.
-JS_TOKEN = re.compile(
-    r"//[^\r\n]*|/\*.*?\*/|"
-    # Skip common regex literals with quote characters, e.g. /["']/.
-    r"(?:^|[=(,:;!?{\[]|\breturn)\s*/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\r\n])*\]|[^/\\\[\r\n])+/[a-z]*|"
-    r"""'(?:\\.|[^'\\\r\n])*'|"(?:\\.|[^"\\\r\n])*"|`(?:\\.|[^`\\])*`""",
-    re.DOTALL,
-)
-URL = re.compile(r"""https?://[^\s'"`<>()\\]*""", re.IGNORECASE)
-XML_NAMESPACES = {
-    "http://www.w3.org/1999/xhtml",
-    "http://www.w3.org/1999/xlink",
-    "http://www.w3.org/2000/svg",
-    "http://www.w3.org/2000/xmlns/",
-    "http://www.w3.org/2001/XMLSchema",
-    "http://www.w3.org/2001/XMLSchema-instance",
-    "http://www.w3.org/XML/1998/namespace",
-    "http://schemas.xmlsoap.org/soap/envelope/",
-}
-
-
-def literal_urls(source):
-    for token in JS_TOKEN.finditer(source.decode("utf-8")):
-        if token[0][0] not in "'\"`":
-            continue
-        value = token[0][1:-1].replace(r"\/", "/")
-        yield from URL.findall(value)
-
-
-def allowed_hosts(host, urls):
-    domain = school_domain(host)
-    additional = set()
-    if domain.endswith(".edu.cn"):
-        for url in urls:
-            try:
-                if not url.lower().startswith("https://"):
-                    continue
-                name = import_host("script", url)
-            except ValueError:
-                continue
-            if name.endswith("." + domain):
-                additional.add(name)
-    return [domain, *sorted(additional)]
-
-
-def script_exclusion(host, source, urls=None):
-    if KEY_LITERAL.search(source):
-        return "fixed_authentication"
-    if IPV4.search(host.encode()) or IPV4.search(source):
-        return "ip_literal"
-    if urls is None:
-        urls = literal_urls(source)
-    if any(url.lower().startswith("http://") and url not in XML_NAMESPACES for url in urls):
-        return "http_request"
-    return None
-
-
-def catalog_entry(row, url, hosts, asset):
-    return {
-        "id": row["adapter_id"], "name": row["adapter_name"], "category": row["category"],
-        "import_url": url, "allowed_hosts": hosts, "script": asset,
-        "maintainer": re.sub(r"\S*@\S+|\d{7,}", "", row["maintainer"]).strip(),
-        "description": re.split(r"[,，]如果有误请加入QQ频道|[,，]如有错误请联系作者|[,，][^,，]*@|\d{7,}",
-                                row["description"])[0].strip(),
-    }
-
-
-def snapshot(warehouse, commit):
-    schools = read_list(warehouse / "index/root_index.yaml", "schools")
-    catalog, files = [], {}
-    excluded = Counter()
-    count = 0
-    for school in schools:
+def warehouse_paths(root):
+    paths = {INDEX}
+    for school in read_list(required_file(root, INDEX), "schools"):
         folder = component(school["resource_folder"])
-        directory = warehouse / "resources" / folder
-        if directory.is_symlink() or (directory / "adapters.yaml").is_symlink():
-            raise ValueError("Unexpected warehouse symlink")
-        adapters = []
-        for row in read_list(directory / "adapters.yaml", "adapters"):
-            url, reason = adapter_url(folder, row)
-            if reason:
-                excluded[reason] += 1
-                continue
-            host = import_host(folder, url)
-            filename = component(row["asset_js_path"])
-            path = directory / filename
-            if not filename.endswith(".js") or path.is_symlink():
+        base = f"resources/{folder}"
+        metadata = f"{base}/adapters.yaml"
+        paths.add(metadata)
+        for row in read_list(required_file(root, metadata), "adapters"):
+            script = component(row["asset_js_path"])
+            if not script.endswith(".js"):
                 raise ValueError(f"Invalid script in {folder}")
-            asset = f"scripts/{folder}/{filename}"
-            source = public_script(folder, path)
-            urls = list(literal_urls(source))
-            reason = script_exclusion(host, source, urls)
-            if reason:
-                excluded[reason] += 1
-                continue
-            files[asset] = source
-            adapters.append(catalog_entry(row, url, allowed_hosts(host, urls), asset))
-        if adapters:
-            catalog.append({k: school[k] for k in ("id", "name", "initial")} | {"adapters": adapters})
-            count += len(adapters)
-    script_count = len(files)
-    files["catalog.json"] = encode({"schools": catalog})
-    files["SOURCE.json"] = encode({
-        "warehouse": "shiguang_warehouse", "commit": commit, "license": "MIT",
-        "schools": len(catalog), "adapters": count, "scripts": script_count,
-        "excluded_schools": len(schools) - len(catalog), "excluded_adapters": dict(excluded),
-    })
-    files["manifest.json"] = encode({"files": {
-        path: {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
-        for path, data in sorted(files.items())
-    }})
-    return files
+            relative = f"{base}/{script}"
+            # The disabled second test tool references a nonexistent file upstream.
+            if (folder, row["adapter_id"], script) == ("GLOBAL_TOOLS", "GENERAL_TOOL_02", "test.js"):
+                if not (root / relative).exists():
+                    continue
+            required_file(root, relative)
+            paths.add(relative)
+    return paths
 
 
-def sync(files, output, check):
-    existing = {p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()}
-    differences = sorted(existing - files.keys())
-    for asset, data in files.items():
-        path = output / asset
-        if check:
-            if not path.is_file() or path.read_bytes() != data:
-                differences.append(asset)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-    return differences
+def pin_bytes(commit, files):
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ValueError("Expected full commit id")
+    header = {"repository": REPOSITORY, "commit": commit, "license": "MIT"}
+    # One line per school keeps the asset compact and pin updates reviewable.
+    groups = []
+    for _, paths in groupby(sorted(files), key=lambda name: name.rsplit("/", 1)[0]):
+        group = {path: files[path] for path in paths}
+        groups.append(json.dumps(group, separators=(",", ":"))[1:-1])
+    data = json.dumps(header, indent=2)[:-2] + ',\n  "files": {\n    '
+    return (data + ",\n    ".join(groups) + "\n  }\n}\n").encode()
+
+
+def check_blobs(git, commit, files):
+    """Reject ignored files and clean worktrees with checkout-time transformations."""
+    queries = "".join(f"{commit}:{path}\n" for path in files).encode()
+    data = BytesIO(subprocess.check_output(git + ["cat-file", "--batch"], input=queries))
+    for path, record in files.items():
+        header = data.readline().split()
+        if len(header) != 3 or header[1] != b"blob" or int(header[2]) != record["size"]:
+            raise ValueError(f"Missing or changed upstream file: {path}")
+        digest = hashlib.sha256(data.read(record["size"])).hexdigest()
+        if record["sha256"] != digest or data.read(1) != b"\n":
+            raise ValueError(f"Checkout differs from upstream bytes: {path}")
+
+
+def pin(root, commit, git=None):
+    files = {}
+    for relative in warehouse_paths(root):
+        raw = (root / relative).read_bytes()
+        if len(raw) > 4_194_304:
+            raise ValueError(f"File exceeds client limit: {relative}")
+        files[relative] = {"sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}
+    if git is not None:
+        check_blobs(git, commit, files)
+    return pin_bytes(commit, files)
+
+
+def sync(data, output, check):
+    if check:
+        return output.is_file() and output.read_bytes() == data
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(data)
+    return True
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("warehouse", type=Path)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
-                        help="snapshot directory (default: build/schedule-import)")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="pin JSON file")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     git = ["git", "--no-optional-locks", "-C", str(args.warehouse)]
     commit = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(git + ["status", "--porcelain", "--", "index", "resources", "LICENSE"]):
         parser.error("Use a clean warehouse checkout")
-    if not (args.warehouse / "LICENSE").read_text(encoding="utf-8").startswith("MIT License"):
+    if not required_file(args.warehouse, "LICENSE").read_text(encoding="utf-8").startswith("MIT License"):
         parser.error("Review the changed warehouse license")
-    files = snapshot(args.warehouse, commit)
-    differences = sync(files, args.output, args.check)
-    if differences:
-        parser.error("Changed or obsolete assets: " + ", ".join(differences))
+    if not sync(pin(args.warehouse, commit, git), args.output, args.check):
+        parser.error("Missing or outdated pin")
 
 
 if __name__ == "__main__":

@@ -1663,4 +1663,5 @@
     <string name="messages_tab_private">私訊</string>
     <string name="profile_settings_v4_eyebrow">外觀 · 隱私 · 帳號安全</string>
     <string name="appearance_v4_eyebrow">主題 · 字級 · 語言</string>
+    <string name="schedule_import_http_warning">學校網站使用未加密的 HTTP 連線。你的登入資訊和課表資料可能遭他人查看或竄改。</string>
 </resources>
