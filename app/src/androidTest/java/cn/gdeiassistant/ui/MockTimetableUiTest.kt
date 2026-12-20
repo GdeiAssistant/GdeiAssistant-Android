@@ -337,7 +337,7 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
             composeRule.waitUntilAtLeastOneExists(matcher, 20_000)
         } catch (timeout: Throwable) {
             // Leave the visible tree in logcat; the timeout alone does not say which screen was shown.
-            composeRule.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("MockTimetableUiTest")
+            composeRule.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("MockTimetableUiTest", maxDepth = Int.MAX_VALUE)
             throw timeout
         }
         return composeRule.onNode(matcher)
