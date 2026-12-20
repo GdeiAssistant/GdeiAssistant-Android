@@ -65,9 +65,11 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val target = instrumentation.targetContext
     private val locale = Locale.forLanguageTag("zh-CN")
-    private val localized = target.createConfigurationContext(
-        Configuration(target.resources.configuration).apply { setLocale(locale) }
-    )
+    // Resolve at call time: a context created before launch follows later app locale changes.
+    private val localized
+        get() = target.createConfigurationContext(
+            Configuration(target.resources.configuration).apply { setLocale(locale) }
+        )
     private val file = target.noBackupFilesDir.resolve("local-timetable.json")
     private val store = LocalTimetableStore(file)
     private val school by lazy { SourceImportCatalog(DebugImportSource(target.assets)).schools.single() }
