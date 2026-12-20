@@ -60,7 +60,7 @@ abstract class BaseMockUiSmokeTest(
     initialRoute: String? = null
 ) {
 
-    @get:Rule
+    @get:Rule(order = 1)
     val composeRule = createMockComposeRule(
         seedSession = seedSession,
         initialRoute = initialRoute
@@ -68,6 +68,14 @@ abstract class BaseMockUiSmokeTest(
 
     protected fun waitForText(text: String, timeoutMillis: Long = 20_000) {
         composeRule.waitUntilAtLeastOneExists(hasText(text), timeoutMillis)
+    }
+
+    protected fun signInToMockHome(username: String = MOCK_USERNAME) {
+        composeRule.onNodeWithTag("login.username").assertIsDisplayed().performTextReplacement(username)
+        composeRule.onNodeWithTag("login.password").assertIsDisplayed().performTextReplacement(MOCK_PASSWORD)
+        composeRule.onNodeWithTag("login.submit").assertIsEnabled().performClick()
+
+        assertPrimaryTabsVisible()
     }
 
     protected fun assertPrimaryTabsVisible() {
@@ -82,11 +90,7 @@ class MockLoginUiSmokeTest : BaseMockUiSmokeTest() {
 
     @Test
     fun mockLoginShowsPrimaryTabs() {
-        composeRule.onNodeWithTag("login.username").assertIsDisplayed().performTextReplacement(MOCK_USERNAME)
-        composeRule.onNodeWithTag("login.password").assertIsDisplayed().performTextReplacement(MOCK_PASSWORD)
-        composeRule.onNodeWithTag("login.submit").assertIsEnabled().performClick()
-
-        assertPrimaryTabsVisible()
+        signInToMockHome()
     }
 }
 

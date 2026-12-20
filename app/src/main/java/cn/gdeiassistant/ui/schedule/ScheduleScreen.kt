@@ -958,7 +958,7 @@ internal fun ScheduleGridCard(
                                         .padding(2.dp)
                                         .clip(AppShapes.small)
                                         .background(accent.copy(alpha = courseFillAlpha).compositeOver(courseBase))
-                                        .clickable { onCourseClick(placement.course) }
+                                        .testTag("schedule.gridCourse").clickable { onCourseClick(placement.course) }
                                 ) {
                                     Box(
                                         modifier = Modifier
