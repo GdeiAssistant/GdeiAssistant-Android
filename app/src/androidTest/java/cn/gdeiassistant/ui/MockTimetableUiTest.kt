@@ -2,6 +2,7 @@ package cn.gdeiassistant.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -67,8 +68,10 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val target = instrumentation.targetContext
     private val locale = Locale.forLanguageTag("zh-CN")
-    // Expected text comes from the activity that renders the UI, so it follows the app locale.
-    private val localized: Context get() = composeRule.activity
+    // Inside Configuration.apply, a bare `locale` would bind to the copied system locale.
+    private val localized: Context = target.createConfigurationContext(
+        Configuration(target.resources.configuration).also { it.setLocale(locale) }
+    )
     private val file = target.noBackupFilesDir.resolve("local-timetable.json")
     private val store = LocalTimetableStore(file)
     private val school by lazy { SourceImportCatalog(DebugImportSource(target.assets)).schools.single() }
