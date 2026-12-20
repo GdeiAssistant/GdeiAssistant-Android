@@ -10,10 +10,10 @@ Kotlin，Jetpack Compose，Gradle（`build.gradle.kts` + `settings.gradle.kts`�
 
 ## 目录
 
-- `app/` — 应用模块（`app/src/main/` 为生产源码，`app/src/debug/` 隔离 Mock 拦截器与调试数据，`app/src/release/` 仅保留空实现绑定）。
+- `app/` — 应用模块（`app/src/main/` 为生产源码，`app/src/debug/` 隔离 Mock 拦截器与调试数据，`app/src/release/` 仅放 Release 专用的依赖绑定）。
 - `design/` — 设计令牌来源。
-- `docs/` — `location-names.md` 说明地点名称来源。
-- `scripts/` — 多语言资源检查与模拟器测试脚本。
+- `docs/` — 架构、设计、端上课表导入（`schedule-import.md`）和 `location-names.md`（地点名称来源）。
+- `scripts/` — 多语言资源检查、模拟器测试脚本，以及课表导入固定清单生成器 `schedule_import.py`（测试在 `scripts/tests/`）。
 
 ## 本地验证
 
@@ -30,6 +30,8 @@ Kotlin，Jetpack Compose，Gradle（`build.gradle.kts` + `settings.gradle.kts`�
 ```bash
 ./gradlew :app:lintDebug
 ```
+
+**单元测试写法**：用 `app/src/test/.../MainDispatcherRule.kt` 安装测试 Main 调度器，ViewModel 辅助见 `ui/ViewModelTestSupport.kt`；不用 `delay` / `Thread.sleep` 等墙钟等待。
 
 **编译**
 
