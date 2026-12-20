@@ -1577,6 +1577,10 @@
     <string name="schedule_week_view_action">週視圖</string>
     <string name="schedule_day_view_action">日視圖</string>
     <string name="schedule_first_section_time">第一堂 %1$s</string>
+    <string name="schedule_all_weeks">全部週次</string>
+    <string name="schedule_week_unknown_badge">當前週次未知</string>
+    <string name="schedule_empty_all_weeks">暫時冇課程安排</string>
+    <string name="schedule_stacked_title">同一時段嘅其他課堂</string>
     <string name="spare_room_status_free">空閒</string>
     <string name="pe_title">體測</string>
     <string name="feature_pe_subtitle">喺微信度睇學校體測成績</string>

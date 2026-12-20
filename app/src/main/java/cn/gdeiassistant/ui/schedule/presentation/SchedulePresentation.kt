@@ -185,9 +185,10 @@ fun sectionDisplay(
 /** Which empty-state sentence a selected timetable day should use. */
 enum class EmptyDayKind { TODAY, SELECTED_DAY, WEEK }
 
-fun emptyDayKind(isToday: Boolean, isCurrentWeek: Boolean): EmptyDayKind = when {
+/** [showsAllWeeks]: the day is a weekday of the whole term, so "this week" wording does not apply. */
+fun emptyDayKind(isToday: Boolean, isCurrentWeek: Boolean, showsAllWeeks: Boolean = false): EmptyDayKind = when {
     isToday -> EmptyDayKind.TODAY
-    isCurrentWeek -> EmptyDayKind.SELECTED_DAY
+    isCurrentWeek || showsAllWeeks -> EmptyDayKind.SELECTED_DAY
     else -> EmptyDayKind.WEEK
 }
 

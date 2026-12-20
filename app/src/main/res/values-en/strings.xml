@@ -1578,6 +1578,10 @@
     <string name="schedule_week_view_action">Week view</string>
     <string name="schedule_day_view_action">Day view</string>
     <string name="schedule_first_section_time">First class %1$s</string>
+    <string name="schedule_all_weeks">All weeks</string>
+    <string name="schedule_week_unknown_badge">Week unknown</string>
+    <string name="schedule_empty_all_weeks">No classes scheduled</string>
+    <string name="schedule_stacked_title">Other classes at the same time</string>
     <string name="spare_room_status_free">Available</string>
     <string name="pe_title">PE Test</string>
     <string name="feature_pe_subtitle">Open school PE results in WeChat</string>
