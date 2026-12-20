@@ -24,6 +24,7 @@ app/src/main/java/cn/gdeiassistant/
 ├── data/        Repository、数据源切换、Mapper
 ├── model/       领域模型与 DTO
 ├── network/     Retrofit、OkHttp、拦截器、Mock 路由、契约
+├── scheduleimport/ 端上课表导入引擎与本地课表存储（见 [`schedule-import.md`](schedule-import.md)）
 ├── di/          Hilt 模块
 ├── event/       应用内事件
 └── util/        工具函数
@@ -51,6 +52,14 @@ app/src/main/java/cn/gdeiassistant/
 
 底部三个 Tab：首页、消息、我的。业务页面按域组织为 `service`、`community`、`information`、`account` 四张导航图，子页面在各自导航图内跳转，避免跨域直接依赖。
 
+起始页由 `ui/MainActivity.kt` 和 `ui/scheduleimport/ImportPresentation.kt` 的 `startRoute` 决定，顺序是：有账号会话进首页；否则有可读的本地课表进本地模式（`local_home`）；否则进登录页。本地模式与导入页在 `ui/scheduleimport/` 的 `localModeGraph` 中，不属于上述四张导航图。
+
+## 5.1 课表与端上导入
+
+- 账号课表在 `ui/schedule/`，数据来自后端 `GET /api/schedule`。服务端返回 `week: 0` 表示校历未知、列表是整学期课程，客户端把它作为「全部周」选项（`ui/schedule/presentation/ScheduleWeeks.kt`，状态在 `ScheduleViewModel`）；此时没有日期和「今天」高亮。
+- 同一天同一节次有多门课时，只在网格里画第一门，其余列在网格下方（`scheduleGridLayout` 的 `stacked`）。
+- 学校不在后端支持范围内的用户可在登录页进入本地模式：在专用 WebView 中运行经固定提交校验的适配脚本导入课表，保存在应用私有存储，不上传。信任模型、校验、镜像、HTTP 策略和固定清单的更新方法见 [`schedule-import.md`](schedule-import.md)。
+
 ## 6. 契约
 
 - `network/RemoteContract.kt` 固定路径、字段和错误码约定。
@@ -66,6 +75,7 @@ app/src/main/java/cn/gdeiassistant/
 
 ## 8. 已知约束
 
+- 单元测试用 `app/src/test/.../MainDispatcherRule.kt` 安装测试 Main 调度器，ViewModel 辅助见 `ui/ViewModelTestSupport.kt`；测试里不用墙钟等待（`delay`、`Thread.sleep`）。
 - 页面和 ViewModel 体量较大，新增功能优先拆分到独立 feature 包。
 - 网络层同时维护 Retrofit 与 Mock 路由，新增接口必须两条路径都能工作。
 - Release 构建禁止切换环境或 mock，避免测试配置进入正式包。

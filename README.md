@@ -17,7 +17,8 @@
 
 | 模块 | 内容 |
 | --- | --- |
-| 教务 | 成绩、课表、四六级、考研、教室、教学评价、图书馆 |
+| 教务 | 成绩、课表（服务端无法判断当前周时提供「全部周」，同节次的多门课列在网格下方）、四六级、考研、教室、教学评价、图书馆 |
+| 本地模式 | 学校不在后端支持范围时，可在登录页免登录进入：在应用内登录学校教务页导入课表，仅保存在本机，不上传。启用前先读 [端上课表导入](docs/schedule-import.md) 的验证状态 |
 | 校园卡 | 余额查询、充值、挂失、电费 |
 | 生活 | 二手交易、全民快递、失物招领、校园树洞、卖室友、表白墙、校园话题、拍好校园 |
 | 资讯 | 新闻通知、系统公告、互动消息、私信会话 |
@@ -115,6 +116,7 @@ app/src/main/java/cn/gdeiassistant/
 ├── di/            Hilt 模块
 ├── model/         领域模型（含 CampusAccent 主题色模型）
 ├── network/       Retrofit 接口与 mock 路由
+├── scheduleimport/ 端上课表导入引擎与本地课表存储
 ├── service/       后台服务
 ├── ui/            按业务域拆分的 Compose 页面
 │   ├── theme/     GeneratedDesignTokens、Color、Theme、Type、Shape
@@ -122,6 +124,7 @@ app/src/main/java/cn/gdeiassistant/
 │   ├── screen/    HomeScreen 等主界面
 │   ├── discovery/ 社区广场聚合页
 │   ├── grade/ schedule/ card/ library/
+│   ├── scheduleimport/ 本地模式与课表导入页面
 │   ├── marketplace/ lostfound/ secret/ dating/
 │   ├── delivery/ express/ topic/ photograph/ lost/
 │   └── profile/   外观主题（AppearanceScreen）与个人中心
