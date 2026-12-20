@@ -3,6 +3,7 @@ package cn.gdeiassistant.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.data.AnnouncementRepository
+import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.CardRepository
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.MessagesRepository
@@ -44,7 +45,13 @@ data class HomeUiState(
     /** Beijing Monday recorded when [currentWeek] was fetched; gates stale week display. */
     val weekMonday: LocalDate? = null,
     val maxWeeks: Int = HomeWeekRulerSlots,
+    /** Genuine load failure for today's schedule; shown with Retry. */
     val scheduleError: String? = null,
+    /**
+     * The school has no current teaching week ([CurrentWeekUnknownException]), so today's classes
+     * cannot be selected. Not an error: [scheduleError] stays null and retrying will not help.
+     */
+    val scheduleWeekUnknown: Boolean = false,
     val sectionTimes: SectionTimesResult? = null,
     val cardInfo: CardInfo? = null,
     val cardError: String? = null,
@@ -62,17 +69,32 @@ data class HomeUiState(
         !isLoading &&
             !isScheduleLoading &&
             scheduleError == null &&
+            !scheduleWeekUnknown &&
             isDateInWeek(today, weekMonday) &&
             scheduleDate == today
 
     /** True while today's schedule is refreshing or has not yet caught up to [today]. */
     fun isScheduleLoadingFor(today: LocalDate): Boolean =
-        isLoading || isScheduleLoading || (scheduleError == null && !isScheduleCurrentFor(today))
+        isLoading || isScheduleLoading ||
+            (scheduleError == null && !scheduleWeekUnknown && !isScheduleCurrentFor(today))
 
     /** Course count for the greeting line, or null while loading, stale, or unavailable. */
     fun greetingCourseCountFor(today: LocalDate): Int? =
         if (isScheduleCurrentFor(today)) todayCourses.size else null
 }
+
+private fun Result<*>.isWeekUnknown(): Boolean = exceptionOrNull() is CurrentWeekUnknownException
+
+/** Message for a genuine failure; null on success and when the week is merely unknown. */
+private fun Result<*>.scheduleErrorMessage(): String? =
+    exceptionOrNull()?.takeUnless { it is CurrentWeekUnknownException }?.let { it.message.orEmpty() }
+
+/**
+ * A week-unknown answer is still settled for [requestDate], so resuming on the same day does not
+ * refetch it; a date change or a full refresh asks the server again.
+ */
+private fun Result<*>.scheduleDateFor(requestDate: LocalDate): LocalDate? =
+    if (isSuccess || isWeekUnknown()) requestDate else null
 
 @HiltViewModel
 class HomeViewModel internal constructor(
@@ -164,7 +186,8 @@ class HomeViewModel internal constructor(
                 scheduleDate = null,
                 currentWeek = null,
                 weekMonday = null,
-                scheduleError = null
+                scheduleError = null,
+                scheduleWeekUnknown = false
             )
         }
         fullRefreshJob = viewModelScope.launch {
@@ -212,10 +235,11 @@ class HomeViewModel internal constructor(
                         isScheduleLoading = false,
                         displayName = nickname,
                         todayCourses = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE },
-                        scheduleDate = if (todaySnapshot != null) requestDate else null,
+                        scheduleDate = todayResult.scheduleDateFor(requestDate),
                         currentWeek = todaySnapshot?.week,
                         weekMonday = weekMonday,
-                        scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() },
+                        scheduleError = todayResult.scheduleErrorMessage(),
+                        scheduleWeekUnknown = todayResult.isWeekUnknown(),
                         sectionTimes = sectionTimes ?: current.sectionTimes,
                         cardInfo = cardResult.getOrNull(),
                         cardError = cardResult.exceptionOrNull()?.message,
@@ -311,7 +335,8 @@ class HomeViewModel internal constructor(
                         scheduleDate = today,
                         currentWeek = week,
                         weekMonday = cachedMonday,
-                        scheduleError = null
+                        scheduleError = null,
+                        scheduleWeekUnknown = false
                     )
                 }
                 return
@@ -335,7 +360,8 @@ class HomeViewModel internal constructor(
                 scheduleDate = null,
                 currentWeek = null,
                 weekMonday = null,
-                scheduleError = null
+                scheduleError = null,
+                scheduleWeekUnknown = false
             )
         }
         scheduleRefreshJob = viewModelScope.launch {
@@ -358,10 +384,11 @@ class HomeViewModel internal constructor(
                     it.copy(
                         isScheduleLoading = false,
                         todayCourses = todaySnapshot?.courses.orEmpty().sortedBy { course -> course.position ?: Int.MAX_VALUE },
-                        scheduleDate = if (todaySnapshot != null) requestDate else null,
+                        scheduleDate = todayResult.scheduleDateFor(requestDate),
                         currentWeek = todaySnapshot?.week,
                         weekMonday = weekMonday,
-                        scheduleError = todayResult.exceptionOrNull()?.let { error -> error.message.orEmpty() }
+                        scheduleError = todayResult.scheduleErrorMessage(),
+                        scheduleWeekUnknown = todayResult.isWeekUnknown()
                     )
                 }
             } finally {

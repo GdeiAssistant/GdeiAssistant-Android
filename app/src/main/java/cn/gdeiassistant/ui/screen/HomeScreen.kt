@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,7 +65,6 @@ import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.RoomSeal
 import cn.gdeiassistant.ui.components.ShimmerBox
 import cn.gdeiassistant.ui.components.ShimmerScreen
-import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.gdeiPressScale
 import cn.gdeiassistant.ui.home.CommonServiceRoutes
@@ -90,6 +88,7 @@ import cn.gdeiassistant.ui.home.homeGreetingText
 import cn.gdeiassistant.ui.home.selectChecklistItems
 import cn.gdeiassistant.ui.home.selectNextTodayClass
 import cn.gdeiassistant.ui.home.toHomeEntryCategory
+import cn.gdeiassistant.ui.home.todayNotice
 import cn.gdeiassistant.ui.navigation.AppFeatureCatalog
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
@@ -420,6 +419,7 @@ private fun HomeTodayCourseCard(
 ) {
     val sectionUnit = stringResource(R.string.home_section_unit)
     val roomFallback = stringResource(R.string.home_room_fallback)
+    val notice = state.todayNotice()
 
     when {
         isLoading -> {
@@ -431,18 +431,13 @@ private fun HomeTodayCourseCard(
                 ShimmerBox(modifier = Modifier.fillMaxWidth(0.84f), height = 16.dp)
             }
         }
-        state.scheduleError != null -> {
-            SurfaceCard(modifier = modifier.testTag("home.scheduleErrorCard")) {
-                StatusBanner(
-                    title = stringResource(R.string.load_failed),
-                    body = state.scheduleError,
-                    icon = Icons.Rounded.Refresh
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = onRetry) {
-                    Text(stringResource(R.string.grade_retry))
-                }
-            }
+        notice != null -> {
+            HomeTodayNoticeCard(
+                notice = notice,
+                onRetry = onRetry,
+                onOpenSchedule = onOpenSchedule,
+                modifier = modifier
+            )
         }
         classSelection is NextTodayClassSelection.NoCourses -> {
             HomeEmptyScheduleCard(
@@ -549,37 +544,6 @@ private fun HomeTodayCourseCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HomeEmptyScheduleCard(
-    title: String,
-    body: String,
-    onOpenSchedule: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    SurfaceCard(
-        modifier = modifier.testTag("home.todayCourseCard"),
-        onClick = onOpenSchedule
-    ) {
-        Text(
-            text = stringResource(R.string.home_today_schedule_title),
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-            color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = title,
-            style = LingnanTypography.cardTitle,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
