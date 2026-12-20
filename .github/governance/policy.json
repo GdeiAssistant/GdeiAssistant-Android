@@ -12,7 +12,17 @@
   ],
   "r2_paths": [
     "app/src/main/java/cn/gdeiassistant/network/",
-    "app/src/main/java/cn/gdeiassistant/util/TokenUtils.kt"
+    "app/src/main/java/cn/gdeiassistant/util/TokenUtils.kt",
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/assets/schedule-import-bridge.js",
+    "app/src/main/assets/schedule-import/",
+    "app/src/main/java/cn/gdeiassistant/data/SessionManager.kt",
+    "app/src/main/java/cn/gdeiassistant/di/NetworkModule.kt",
+    "app/src/main/java/cn/gdeiassistant/scheduleimport/",
+    "app/src/main/java/cn/gdeiassistant/ui/MainActivity.kt",
+    "app/src/main/java/cn/gdeiassistant/ui/login/",
+    "app/src/main/java/cn/gdeiassistant/ui/scheduleimport/",
+    "app/src/main/res/xml/network_security_config.xml"
   ],
   "dependabot_template_exemption": true,
   "max_evidence_age_hours": 168,
