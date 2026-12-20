@@ -108,6 +108,8 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
             scrollToText(hometown).assertIsDisplayed()
             scrollToText(location).assertIsDisplayed().performClick()
             composeRule.waitUntilAtLeastOneExists(hasTestTag("profile.location.picker"), 20_000)
+            val previewLabel = localized(option.code, R.string.profile_location_preview_label)
+            composeRule.onNode(hasText(previewLabel) and hasAnyAncestor(hasTestTag("profile.location.picker"))).assertIsDisplayed()
             composeRule.onNode(hasText(location) and hasAnyAncestor(hasTestTag("profile.location.picker"))).assertIsDisplayed()
             val country = when (option.code) {
                 "zh-HK", "zh-TW" -> "中國"
