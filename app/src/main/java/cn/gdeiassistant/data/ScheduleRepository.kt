@@ -29,6 +29,15 @@ data class TodayScheduleSnapshot(
     val rawSchedule: ScheduleQueryResult? = null
 )
 
+/**
+ * The server answered with `week: 0`: the school has no teaching calendar, so the current week
+ * (and therefore "today") cannot be resolved. Not a fault; retrying gives the same answer.
+ */
+class CurrentWeekUnknownException : IllegalStateException("Current teaching week is unknown")
+
+/** Server week value meaning "current week unknown, all courses returned". */
+private const val UnknownServerWeek = 0
+
 @Singleton
 class ScheduleRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -78,13 +87,17 @@ class ScheduleRepository @Inject constructor(
      * Courses for [requestDate] (captured before the network call starts) and the week the server
      * says is current. The week is needed by the home teaching-week ruler and by the timetable's
      * seven-day strip; an unknown week is a failure so the UI never invents dates or a "today"
-     * highlight.
+     * highlight. A `week: 0` answer fails with [CurrentWeekUnknownException] so callers can tell it
+     * apart from a genuine error.
      */
     suspend fun loadTodayScheduleSnapshot(
         requestDate: LocalDate = LocalDate.now(Clock.system(CampusZone))
     ): Result<TodayScheduleSnapshot> = withContext(Dispatchers.IO) {
         loadSchedule(null).fold(
             onSuccess = { result ->
+                if (result?.week == UnknownServerWeek) {
+                    return@fold Result.failure(CurrentWeekUnknownException())
+                }
                 val week = result?.week?.takeIf { it > 0 }
                 val today = selectScheduleForDate(result, requestDate)
                 if (week == null || today == null) {

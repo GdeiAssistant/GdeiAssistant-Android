@@ -1574,6 +1574,7 @@
     <string name="home_next_class_kicker_with_time">次の授業 · %1$s</string>
     <string name="home_today_classes_ended_title">本日の授業は終了しました</string>
     <string name="home_today_classes_ended_body">本日予定されていた授業はすべて終了しました。タップして時間割を確認できます。</string>
+    <string name="home_today_schedule_week_unknown_body">学校の現在の授業週が不明なため、今日の授業を表示できません。時間割ではすべての週の授業を確認できます。</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">週間表示</string>
     <string name="schedule_day_view_action">日別表示</string>

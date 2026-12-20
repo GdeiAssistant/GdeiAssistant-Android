@@ -1573,6 +1573,7 @@
     <string name="home_next_class_kicker_with_time">下一堂 · %1$s</string>
     <string name="home_today_classes_ended_title">今日啲堂已經上完</string>
     <string name="home_today_classes_ended_body">今日排好嘅堂已經全部完晒，撳呢度睇完整課表</string>
+    <string name="home_today_schedule_week_unknown_body">學校暫未提供當前教學週，無法顯示今日課程。課表中可查看全部週次的課程。</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">週視圖</string>
     <string name="schedule_day_view_action">日視圖</string>

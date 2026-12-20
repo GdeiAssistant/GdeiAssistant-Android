@@ -1574,6 +1574,7 @@
     <string name="home_next_class_kicker_with_time">Next class · %1$s</string>
     <string name="home_today_classes_ended_title">Today\'s classes have ended</string>
     <string name="home_today_classes_ended_body">All scheduled classes for today have finished. Tap to view your full timetable.</string>
+    <string name="home_today_schedule_week_unknown_body">Your school hasn\'t published the current teaching week, so today\'s classes can\'t be shown. The schedule lists classes for every week.</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">Week view</string>
     <string name="schedule_day_view_action">Day view</string>

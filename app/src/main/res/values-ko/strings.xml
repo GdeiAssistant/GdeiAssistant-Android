@@ -1574,6 +1574,7 @@
     <string name="home_next_class_kicker_with_time">다음 수업 · %1$s</string>
     <string name="home_today_classes_ended_title">오늘 수업이 모두 끝났습니다</string>
     <string name="home_today_classes_ended_body">오늘 예정된 수업이 모두 끝났습니다. 눌러서 전체 시간표를 확인하세요.</string>
+    <string name="home_today_schedule_week_unknown_body">학교의 현재 수업 주차를 알 수 없어 오늘 수업을 표시할 수 없습니다. 시간표에서 모든 주차의 수업을 확인할 수 있습니다.</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">주간 보기</string>
     <string name="schedule_day_view_action">일간 보기</string>
