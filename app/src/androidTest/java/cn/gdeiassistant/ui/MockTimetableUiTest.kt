@@ -28,7 +28,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -337,7 +337,7 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
             composeRule.waitUntilAtLeastOneExists(matcher, 20_000)
         } catch (timeout: Throwable) {
             // Leave the visible tree in logcat; the timeout alone does not say which screen was shown.
-            composeRule.onRoot(useUnmergedTree = true).printToLog("MockTimetableUiTest")
+            composeRule.onAllNodes(isRoot(), useUnmergedTree = true).printToLog("MockTimetableUiTest")
             throw timeout
         }
         return composeRule.onNode(matcher)
