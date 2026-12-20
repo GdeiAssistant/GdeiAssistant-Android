@@ -3,32 +3,26 @@ package cn.gdeiassistant.ui
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
-import android.os.LocaleList as AndroidLocaleList
-import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.core.os.LocaleListCompat
+import androidx.core.app.ActivityCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cn.gdeiassistant.BuildConfig
-import cn.gdeiassistant.R
 import cn.gdeiassistant.data.MessagesRepository
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.UserPreferencesRepository
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.scheduleimport.LocalModeRepository
 import cn.gdeiassistant.ui.theme.GdeiAssistantTheme
@@ -36,9 +30,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import javax.inject.Inject
 
@@ -74,8 +69,18 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var localModeRepository: LocalModeRepository
 
+    private val activityLocale = SettingsRepository.currentLocaleSync()
+
     // Start destination choice between login and local mode; null until decided.
     private val localStart = MutableStateFlow<Boolean?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // Dialog windows derive their own Compose locals from the activity's resources.
+        val localeOverride = Configuration()
+        localeOverride.setLocale(AppLocaleSupport.localeObject(activityLocale))
+        applyOverrideConfiguration(localeOverride)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -85,10 +90,12 @@ class MainActivity : ComponentActivity() {
         actionBar?.hide()
 
         val uiTestUseMock = BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_UI_USE_MOCK, false) == true
-        val uiTestLocale = if (BuildConfig.DEBUG) {
-            intent?.getStringExtra(EXTRA_UI_LOCALE)?.trim().orEmpty()
+        val uiTestLocale = if (BuildConfig.DEBUG && savedInstanceState == null) {
+            intent?.getStringExtra(EXTRA_UI_LOCALE)
+                ?.takeIf { it.isNotBlank() }
+                ?.let(AppLocaleSupport::normalizeLocale)
         } else {
-            ""
+            null
         }
         val uiTestClearSession = BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_UI_CLEAR_SESSION, false) == true
         val uiTestInitialRoute = if (BuildConfig.DEBUG) {
@@ -107,6 +114,24 @@ class MainActivity : ComponentActivity() {
             ""
         }
 
+        if (uiTestUseMock || uiTestLocale != null) {
+            runBlocking {
+                if (uiTestUseMock) {
+                    settingsRepository.setMockModeEnabled(true)
+                }
+                if (uiTestLocale != null) {
+                    settingsRepository.setLocale(uiTestLocale)
+                }
+            }
+            // The launch intent is available only after attachBaseContext. Apply a new seed
+            // before rendering content or consuming the session and navigation extras.
+            if (uiTestLocale != null && uiTestLocale != activityLocale) {
+                ActivityCompat.recreate(this)
+                return
+            }
+        }
+
+        AppLocaleSupport.setCurrentLocale(activityLocale)
         if (uiTestClearSession) {
             sessionManager.clearTokens()
         }
@@ -116,24 +141,6 @@ class MainActivity : ComponentActivity() {
                 username = uiTestSeedUsername.ifBlank { "gdeiassistant" }
             )
         }
-        val initialContentLocale = if (uiTestLocale.isNotEmpty()) {
-            AppLocaleSupport.normalizeLocale(uiTestLocale)
-        } else {
-            AppLocaleSupport.currentLocale()
-        }
-        AppLocaleSupport.setCurrentLocale(initialContentLocale)
-        Locale.setDefault(AppLocaleSupport.localeObject(initialContentLocale))
-
-        if (uiTestUseMock || uiTestLocale.isNotEmpty()) {
-            runBlocking {
-                if (uiTestUseMock) {
-                    settingsRepository.setMockModeEnabled(true)
-                }
-                if (uiTestLocale.isNotEmpty()) {
-                    settingsRepository.setLocale(initialContentLocale)
-                }
-            }
-        }
 
         lifecycleScope.launch { userPreferencesRepository.clearLegacyCampusAccent() }
 
@@ -141,14 +148,11 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.locale.collect { locale ->
-                    AppLocaleSupport.setCurrentLocale(locale)
-                    val currentAppLocales = AppCompatDelegate.getApplicationLocales()
-                    val newLocales = LocaleListCompat.forLanguageTags(locale)
-                    if (currentAppLocales != newLocales) {
-                        AppCompatDelegate.setApplicationLocales(newLocales)
-                    }
-                }
+                // Let the repository resolve the system default and update its cache first.
+                settingsRepository.locale
+                    .onEach { Locale.setDefault(AppLocaleSupport.localeObject(it)) }
+                    .first { it != activityLocale }
+                ActivityCompat.recreate(this@MainActivity)
             }
         }
 
@@ -170,25 +174,14 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = UserPreferencesRepository.THEME_SYSTEM)
             val fontScale by userPreferencesRepository.fontScale
                 .collectAsStateWithLifecycle(initialValue = 1.0f)
-            val locale by settingsRepository.locale
-                .collectAsStateWithLifecycle(initialValue = initialContentLocale)
             val dmUnreadCount by socialSessionCoordinator.unreadTotal
                 .collectAsStateWithLifecycle(initialValue = 0)
             val interactionUnreadState by messagesRepository.unreadState.collectAsStateWithLifecycle()
             val interactionUnreadCount = interactionUnreadState.count
             val totalUnreadCount = (dmUnreadCount + interactionUnreadCount).coerceAtLeast(0)
             val baseDensity = LocalDensity.current
-            val baseConfiguration = LocalConfiguration.current
-            val localizedContext = remember(locale, baseConfiguration) {
-                localizedContext(locale, baseConfiguration)
-            }
-            val localizedConfiguration = remember(localizedContext) {
-                configurationSnapshot(localizedContext)
-            }
 
             CompositionLocalProvider(
-                LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfiguration,
                 LocalDensity provides Density(
                     density = baseDensity.density,
                     fontScale = baseDensity.fontScale * fontScale
@@ -230,17 +223,4 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         localStart.value?.let { outState.putBoolean(STATE_LOCAL_MODE, it) }
     }
-
-    private fun localizedContext(locale: String, sourceConfiguration: Configuration): Context {
-        val normalizedLocale = AppLocaleSupport.normalizeLocale(locale)
-        val configuration = Configuration(sourceConfiguration)
-        val localeObject = AppLocaleSupport.localeObject(normalizedLocale)
-        configuration.setLocale(localeObject)
-        configuration.setLocales(AndroidLocaleList(localeObject))
-        return ContextThemeWrapper(this, R.style.AppTheme).apply {
-            applyOverrideConfiguration(configuration)
-        }
-    }
-
-    private fun configurationSnapshot(context: Context): Configuration = Configuration(context.resources.configuration)
 }
