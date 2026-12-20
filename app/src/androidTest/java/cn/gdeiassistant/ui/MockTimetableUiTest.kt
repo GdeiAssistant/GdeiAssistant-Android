@@ -27,6 +27,8 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -328,7 +330,13 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
     private fun label(resource: Int, vararg args: Any) = hasText(localized.getString(resource, *args))
 
     private fun await(matcher: SemanticsMatcher): SemanticsNodeInteraction {
-        composeRule.waitUntilAtLeastOneExists(matcher, 20_000)
+        try {
+            composeRule.waitUntilAtLeastOneExists(matcher, 20_000)
+        } catch (timeout: Throwable) {
+            // Leave the visible tree in logcat; the timeout alone does not say which screen was shown.
+            composeRule.onRoot(useUnmergedTree = true).printToLog("MockTimetableUiTest")
+            throw timeout
+        }
         return composeRule.onNode(matcher)
     }
 
