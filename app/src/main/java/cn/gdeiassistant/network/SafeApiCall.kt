@@ -70,6 +70,8 @@ private suspend inline fun <Response, ResultType> safeResultCall(
             else -> NetworkConstants.messageServerError(e.code())
         }
         Result.failure(AppException(message, e.code()))
+    } catch (e: java.io.InterruptedIOException) {
+        Result.failure(AppException(NetworkConstants.messageNetworkError(), -1).apply { initCause(e) })
     } catch (e: IOException) {
         Result.failure(AppException(NetworkConstants.messageNetworkError(), -1))
     } catch (e: Exception) {

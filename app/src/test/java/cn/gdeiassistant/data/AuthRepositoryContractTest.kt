@@ -5,6 +5,9 @@ import cn.gdeiassistant.model.CampusCredentialConsentMetadata
 import cn.gdeiassistant.model.DataJsonResult
 import cn.gdeiassistant.model.LoginRequest
 import cn.gdeiassistant.model.UserLoginResult
+import cn.gdeiassistant.model.SessionSchool
+import cn.gdeiassistant.model.SchoolDto
+import com.google.gson.Gson
 import cn.gdeiassistant.network.AppException
 import cn.gdeiassistant.network.api.AuthApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,5 +130,25 @@ class AuthRepositoryContractTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun optionalCatalogueFailureFallsBackAndDefaultJsonIsUnchanged() = runTest(testDispatcher) {
+        whenever(authApi.schools()).thenReturn(
+            DataJsonResult(success = false, message = "offline"),
+            DataJsonResult(success = true, data = listOf(SchoolDto(id = "gdei", isDefault = true)))
+        )
+        assertTrue(authRepository.schools().isEmpty())
+        assertTrue(authRepository.schools().single().school.isDefault)
+        assertEquals("""{"username":"student","password":"pw"}""", Gson().toJson(LoginRequest("student", "pw")))
+    }
+
+    @Test
+    fun scopesTheRequestButNeverPrefixesTheUsername() = runTest(testDispatcher) {
+        val school = SessionSchool("other", setOf("academic"))
+        whenever(authApi.login(any())).thenReturn(DataJsonResult(success = true, data = UserLoginResult("token")))
+        authRepository.login("student", "pw", school = school)
+        verify(authApi).login(LoginRequest("student", "pw", schoolId = "other"))
+        verify(sessionManager).saveToken("token", "student", school)
     }
 }

@@ -1,0 +1,10 @@
+<resources>
+    <string name="login_school_label">School</string>
+    <string name="login_school_choose">Choose a school</string>
+    <string name="login_school_experimental">Experimental</string>
+    <string name="login_school_reselect">This school is unavailable. Please choose a school again.</string>
+    <string name="login_school_default_only">This school is unavailable. Only the default school currently supports sign-in.</string>
+    <string name="login_school_import_hint">Sign-in for this school is experimental. You can import your timetable without signing in.</string>
+    <string name="school_feature_unavailable">This feature is unavailable for your school.</string>
+    <string name="login_school_signin_only">This school supports sign-in only. Academic services are unavailable.</string>
+</resources>

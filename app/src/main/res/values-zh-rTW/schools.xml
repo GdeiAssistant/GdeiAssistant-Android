@@ -1,0 +1,10 @@
+<resources>
+    <string name="login_school_label">學校</string>
+    <string name="login_school_choose">請選擇學校</string>
+    <string name="login_school_experimental">實驗性</string>
+    <string name="login_school_reselect">這所學校暫時無法使用，請重新選擇學校。</string>
+    <string name="login_school_default_only">所選學校暫時無法使用。目前僅支援預設學校登入。</string>
+    <string name="login_school_import_hint">這所學校的登入功能仍在測試中。你也可以免登入匯入課表。</string>
+    <string name="school_feature_unavailable">你的學校暫不支援此功能。</string>
+    <string name="login_school_signin_only">這所學校目前僅支援登入，暫不提供教務查詢。</string>
+</resources>

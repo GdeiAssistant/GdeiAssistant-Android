@@ -30,6 +30,9 @@ class MockInterceptor : Interceptor {
 
         val method = request.method.uppercase()
         val normalizedPath = normalizeApiPath(request.url.encodedPath)
+        if (method == "POST" && normalizedPath == "/api/auth/login") {
+            return MockAuthProvider.loginResult(request).toResponse(request)
+        }
         val handler = exactRoutes[method to normalizedPath]
             ?: patternRoutes.firstOrNull { it.method == method && it.pattern.matches(normalizedPath) }?.handler
             ?: return chain.proceed(request)
@@ -74,7 +77,7 @@ class MockInterceptor : Interceptor {
 
         private val exactRoutes: Map<Pair<String, String>, (Request) -> String> = mapOf(
             // Auth
-            ("POST" to "/api/auth/login") to MockAuthProvider::mockLogin,
+            ("GET" to "/api/schools") to MockAuthProvider::mockSchools,
 
             // Campus credential
             ("GET" to "/api/campus-credential/status") to MockCampusCredentialProvider::mockStatus,

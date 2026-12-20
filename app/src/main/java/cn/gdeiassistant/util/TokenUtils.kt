@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import cn.gdeiassistant.model.SessionSchool
 import com.auth0.android.jwt.DecodeException
 import com.auth0.android.jwt.JWT
 import java.io.IOException
@@ -16,6 +17,8 @@ import java.security.KeyStore
 object TokenUtils {
     private const val PREFS_NAME = "GdeiAssistant_secure"
     private const val KEY_ACCESS = "AccessToken"
+    private const val KEY_SCHOOL = "SchoolId"
+    private const val KEY_CAPABILITIES = "SchoolCapabilities"
     private const val LEGACY_KEY_REFRESH = "RefreshToken"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 
@@ -104,29 +107,31 @@ object TokenUtils {
     }
 
     @JvmStatic
-    fun SaveUserToken(accessToken: String, context: Context) {
-        val prefs = getOrCreatePrefs(context) ?: return
-        try {
+    fun GetSessionSchool(context: Context): SessionSchool? {
+        val prefs = getOrCreatePrefs(context) ?: return null
+        return runCatching {
+            val id = prefs.getString(KEY_SCHOOL, null) ?: return null
+            SessionSchool(id, prefs.getStringSet(KEY_CAPABILITIES, null).orEmpty().toSet())
+        }.getOrNull()
+    }
+
+    @JvmStatic
+    fun SaveUserToken(accessToken: String, context: Context, school: SessionSchool = SessionSchool()) {
+        fun save(prefs: SharedPreferences) {
             prefs.edit {
                 putString(KEY_ACCESS, accessToken)
+                putString(KEY_SCHOOL, school.id)
+                putStringSet(KEY_CAPABILITIES, school.capabilities)
                 remove(LEGACY_KEY_REFRESH)
             }
+        }
+        val prefs = getOrCreatePrefs(context) ?: return
+        try {
+            save(prefs)
         } catch (_: GeneralSecurityException) {
-            val rebuilt = rebuildCorruptedPrefs(context) ?: return
-            runCatching {
-                rebuilt.edit {
-                    putString(KEY_ACCESS, accessToken)
-                    remove(LEGACY_KEY_REFRESH)
-                }
-            }
+            rebuildCorruptedPrefs(context)?.let { runCatching { save(it) } }
         } catch (_: SecurityException) {
-            val rebuilt = rebuildCorruptedPrefs(context) ?: return
-            runCatching {
-                rebuilt.edit {
-                    putString(KEY_ACCESS, accessToken)
-                    remove(LEGACY_KEY_REFRESH)
-                }
-            }
+            rebuildCorruptedPrefs(context)?.let { runCatching { save(it) } }
         }
     }
 

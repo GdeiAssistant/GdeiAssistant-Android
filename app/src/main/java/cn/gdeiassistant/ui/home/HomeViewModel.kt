@@ -3,8 +3,8 @@ package cn.gdeiassistant.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.data.AnnouncementRepository
-import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.CardRepository
+import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.MessagesRepository
 import cn.gdeiassistant.data.ProfileRepository
@@ -16,10 +16,14 @@ import cn.gdeiassistant.model.CardInfo
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
 import cn.gdeiassistant.model.SectionTimesResult
+import cn.gdeiassistant.model.SessionSchool
+import cn.gdeiassistant.network.isSchoolFeatureDisabled
 import cn.gdeiassistant.ui.schedule.presentation.campusToday
 import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -30,8 +34,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import javax.inject.Inject
 
 data class HomeUiState(
     val displayName: String? = null,
@@ -52,6 +54,7 @@ data class HomeUiState(
      * cannot be selected. Not an error: [scheduleError] stays null and retrying will not help.
      */
     val scheduleWeekUnknown: Boolean = false,
+    val scheduleUnavailable: Boolean = false,
     val sectionTimes: SectionTimesResult? = null,
     val cardInfo: CardInfo? = null,
     val cardError: String? = null,
@@ -69,14 +72,14 @@ data class HomeUiState(
         !isLoading &&
             !isScheduleLoading &&
             scheduleError == null &&
-            !scheduleWeekUnknown &&
+            !scheduleUnavailable && !scheduleWeekUnknown &&
             isDateInWeek(today, weekMonday) &&
             scheduleDate == today
 
     /** True while today's schedule is refreshing or has not yet caught up to [today]. */
     fun isScheduleLoadingFor(today: LocalDate): Boolean =
         isLoading || isScheduleLoading ||
-            (scheduleError == null && !scheduleWeekUnknown && !isScheduleCurrentFor(today))
+            (scheduleError == null && !scheduleUnavailable && !scheduleWeekUnknown && !isScheduleCurrentFor(today))
 
     /** Course count for the greeting line, or null while loading, stale, or unavailable. */
     fun greetingCourseCountFor(today: LocalDate): Int? =
@@ -87,7 +90,9 @@ private fun Result<*>.isWeekUnknown(): Boolean = exceptionOrNull() is CurrentWee
 
 /** Message for a genuine failure; null on success and when the week is merely unknown. */
 private fun Result<*>.scheduleErrorMessage(): String? =
-    exceptionOrNull()?.takeUnless { it is CurrentWeekUnknownException }?.let { it.message.orEmpty() }
+    exceptionOrNull()
+        ?.takeUnless { it is CurrentWeekUnknownException || it.isSchoolFeatureDisabled() }
+        ?.let { it.message.orEmpty() }
 
 /**
  * A week-unknown answer is still settled for [requestDate], so resuming on the same day does not
@@ -127,6 +132,8 @@ class HomeViewModel internal constructor(
         sessionManager = sessionManager,
         todayProvider = ::campusToday
     )
+
+    val school = sessionManager.currentSchool() ?: SessionSchool()
 
     private val _state = MutableStateFlow(
         HomeUiState(
@@ -192,9 +199,14 @@ class HomeViewModel internal constructor(
         }
         fullRefreshJob = viewModelScope.launch {
             try {
-                val todayScheduleDeferred = async { scheduleRepository.loadTodayScheduleSnapshot(requestDate) }
+                val todayScheduleDeferred = async {
+                    if (school.hasAcademic) scheduleRepository.loadTodayScheduleSnapshot(requestDate)
+                    else Result.success(null)
+                }
                 val sectionTimesDeferred = async { loadSectionTimesOrNull() }
-                val cardDeferred = async { loadCardInfo() }
+                val cardDeferred = async {
+                    if (school.isDefault) cardRepository.getCardInfo() else Result.success(null)
+                }
                 val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
                 val profileDeferred = async { profileRepository.getProfile() }
                 val checklistDeferred = async { loadChecklistSnapshot() }
@@ -239,6 +251,7 @@ class HomeViewModel internal constructor(
                         currentWeek = todaySnapshot?.week,
                         weekMonday = weekMonday,
                         scheduleError = todayResult.scheduleErrorMessage(),
+                        scheduleUnavailable = todayResult.exceptionOrNull().isSchoolFeatureDisabled(),
                         scheduleWeekUnknown = todayResult.isWeekUnknown(),
                         sectionTimes = sectionTimes ?: current.sectionTimes,
                         cardInfo = cardResult.getOrNull(),
@@ -278,8 +291,12 @@ class HomeViewModel internal constructor(
         val isInitialResume = !initialResumeConsumed
         initialResumeConsumed = true
 
+        if (!school.hasAcademic || _state.value.scheduleUnavailable) {
+            if (!isInitialResume) refreshChecklist()
+            return
+        }
         val currentScheduleDate = loadingScheduleDate ?: _state.value.scheduleDate
-        if (_state.value.sectionTimes == null && fullRefreshJob?.isActive != true) {
+        if (school.isDefault && _state.value.sectionTimes == null && fullRefreshJob?.isActive != true) {
             ensureSectionTimesLoaded()
         }
         if (today == currentScheduleDate) {
@@ -308,7 +325,7 @@ class HomeViewModel internal constructor(
      */
     fun onCourseEndTimerFired(today: LocalDate = todayProvider()) {
         val currentScheduleDate = loadingScheduleDate ?: _state.value.scheduleDate
-        if (today == currentScheduleDate) return
+        if (!school.hasAcademic || _state.value.scheduleUnavailable || today == currentScheduleDate) return
 
         if (fullRefreshJob?.isActive == true) {
             startFullRefresh(requestDate = today)
@@ -388,6 +405,7 @@ class HomeViewModel internal constructor(
                         currentWeek = todaySnapshot?.week,
                         weekMonday = weekMonday,
                         scheduleError = todayResult.scheduleErrorMessage(),
+                        scheduleUnavailable = todayResult.exceptionOrNull().isSchoolFeatureDisabled(),
                         scheduleWeekUnknown = todayResult.isWeekUnknown()
                     )
                 }
@@ -467,6 +485,7 @@ class HomeViewModel internal constructor(
     }
 
     private suspend fun loadSectionTimesOrNull(): SectionTimesResult? {
+        if (!school.isDefault) return null
         return try {
             scheduleRepository.loadSectionTimes().getOrNull()
         } catch (cancelled: CancellationException) {
@@ -474,9 +493,5 @@ class HomeViewModel internal constructor(
         } catch (_: Throwable) {
             null
         }
-    }
-
-    private suspend fun loadCardInfo(): Result<CardInfo?> {
-        return cardRepository.getCardInfo()
     }
 }

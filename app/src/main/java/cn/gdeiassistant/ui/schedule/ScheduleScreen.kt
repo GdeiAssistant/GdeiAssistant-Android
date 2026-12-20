@@ -88,6 +88,7 @@ import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.SectionTimesResult
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.navigation.SchoolUnavailableScreen
 import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
@@ -126,15 +127,14 @@ private val CourseBlockShape = RoundedCornerShape(10.dp)
 fun ScheduleScreen(navController: NavHostController) {
     val viewModel: ScheduleViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.schoolUnavailable) return SchoolUnavailableScreen(navController)
     val context = LocalContext.current
     val backgroundPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             viewModel.setBackgroundImageUri(uri.toString())
         }

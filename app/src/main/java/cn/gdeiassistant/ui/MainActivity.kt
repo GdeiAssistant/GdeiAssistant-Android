@@ -24,6 +24,8 @@ import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.model.AppLocaleSupport
+import cn.gdeiassistant.model.SessionSchool
+import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.scheduleimport.LocalModeRepository
 import cn.gdeiassistant.ui.theme.GdeiAssistantTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -169,6 +171,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val hasActiveSession = remember { sessionManager.hasActiveSession() }
+            val school by sessionManager.school.collectAsStateWithLifecycle()
             val localMode by localStart.collectAsStateWithLifecycle()
             val themeMode by userPreferencesRepository.themeMode
                 .collectAsStateWithLifecycle(initialValue = UserPreferencesRepository.THEME_SYSTEM)
@@ -182,6 +185,7 @@ class MainActivity : ComponentActivity() {
             val baseDensity = LocalDensity.current
 
             CompositionLocalProvider(
+                LocalSchool provides (school ?: SessionSchool()),
                 LocalDensity provides Density(
                     density = baseDensity.density,
                     fontScale = baseDensity.fontScale * fontScale

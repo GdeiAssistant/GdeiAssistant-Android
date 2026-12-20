@@ -11,6 +11,7 @@ import java.time.LocalDate
  */
 data class ScheduleUiState(
     val isLoading: Boolean = false,
+    val schoolUnavailable: Boolean = false,
     val error: String? = null,
     /** 自定义课表背景图 URI（来自系统文档选择器） */
     val backgroundImageUri: String? = null,

@@ -26,17 +26,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,9 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.actualLessonLabel
-import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.Schedule
-import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.KnockoutDate
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.RoomSeal
@@ -91,6 +88,7 @@ import cn.gdeiassistant.ui.home.toHomeEntryCategory
 import cn.gdeiassistant.ui.home.todayNotice
 import cn.gdeiassistant.ui.navigation.AppFeatureCatalog
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.navigation.supportsService
 import cn.gdeiassistant.ui.schedule.presentation.isDateInWeek
 import cn.gdeiassistant.ui.schedule.presentation.sectionDisplay
 import cn.gdeiassistant.ui.schedule.presentation.splitRoomPlate
@@ -176,9 +174,9 @@ fun HomeScreen(navController: NavController) {
 
     var query by rememberSaveable { mutableStateOf("") }
     var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
-    val category = HomeEntryFilterCategories[categoryIndex.coerceIn(0, HomeEntryFilterCategories.lastIndex)]
-
-    val entries = AppFeatureCatalog.features.map { feature ->
+    val school = viewModel.school
+    val commonRoutes = CommonServiceRoutes.filter(school::supportsService)
+    val entries = AppFeatureCatalog.features.filter { school.supportsService(it.route) }.map { feature ->
         HomeEntry(
             route = feature.route,
             title = stringResource(feature.titleRes),
@@ -186,6 +184,10 @@ fun HomeScreen(navController: NavController) {
             category = feature.group.toHomeEntryCategory()
         )
     }
+    val categories = HomeEntryFilterCategories.filter { group ->
+        group == HomeEntryFilterCategories.first() || entries.any { it.category == group }
+    }
+    val category = categories.getOrElse(categoryIndex) { categories.first() }
     val entryIcons = remember {
         AppFeatureCatalog.features.associate { it.route to it.icon }
     }
@@ -261,8 +263,10 @@ fun HomeScreen(navController: NavController) {
                             knockoutFontSize = knockoutFontSize
                         )
                     }
-                    item {
-                        HomeTodayCourseCard(
+                    if (school.hasAcademic) item {
+                        if (state.scheduleUnavailable) {
+                            SurfaceCard { Text(stringResource(R.string.school_feature_unavailable)) }
+                        } else HomeTodayCourseCard(
                             state = state,
                             classSelection = classSelection,
                             isLoading = scheduleLoading,
@@ -287,9 +291,10 @@ fun HomeScreen(navController: NavController) {
                             )
                         }
                     }
-                    item {
+                    if (commonRoutes.isNotEmpty()) item {
                         HomeCommonServicesSection(
-                            columns = if (wide) 6 else 3,
+                            routes = commonRoutes,
+                            columns = minOf(commonRoutes.size, if (wide) 6 else 3),
                             iconFor = { route ->
                                 HomeFeatureIcons.forRoute(route)
                                     ?: entryIcons[route]
@@ -302,7 +307,8 @@ fun HomeScreen(navController: NavController) {
                         HomeEntriesSection(
                             entries = entries,
                             category = category,
-                            categoryIndex = categoryIndex,
+                            categories = categories,
+                            categoryIndex = categories.indexOf(category),
                             query = query,
                             onQueryChange = { query = it },
                             onCategoryChange = { categoryIndex = it },
@@ -620,11 +626,12 @@ private fun formatCourseSection(course: Schedule, sectionUnit: String): String? 
 
 @Composable
 private fun HomeCommonServicesSection(
+    routes: List<String>,
     columns: Int,
     iconFor: (String) -> ImageVector,
     onNavigate: (String) -> Unit
 ) {
-    val tiles = CommonServiceRoutes.map { route ->
+    val tiles = routes.map { route ->
         Triple(route, commonServiceLabel(route), iconFor(route))
     }
 
@@ -711,43 +718,4 @@ private fun commonServiceLabel(route: String): String = when (route) {
     Routes.SPARE -> stringResource(R.string.home_service_spare)
     Routes.CET -> stringResource(R.string.home_service_cet)
     else -> route
-}
-
-@Composable
-private fun HomeNoticeSection(
-    notices: List<AnnouncementItem>,
-    noticeError: String?,
-    onOpenAll: () -> Unit,
-    onOpenNotice: (AnnouncementItem) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.home_system_notice_title),
-            trailing = {
-                TextButton(onClick = onOpenAll) {
-                    Text(stringResource(R.string.home_view_all))
-                }
-            }
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        if (notices.isEmpty() && !noticeError.isNullOrBlank()) {
-            Text(
-                text = noticeError,
-                modifier = Modifier.padding(vertical = 10.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        } else {
-            notices.take(4).forEach { notice ->
-                HairlineListRow(
-                    title = notice.title,
-                    subtitle = notice.publishTime.takeIf { it.isNotBlank() },
-                    showChevron = true,
-                    showBottomDivider = true,
-                    onClick = { onOpenNotice(notice) }
-                )
-            }
-        }
-    }
 }

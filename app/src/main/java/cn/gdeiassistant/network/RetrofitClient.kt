@@ -19,9 +19,12 @@ class AuthInterceptor @Inject constructor(
     private var cachedDeviceId: String? = null
 
     override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
-        val request = chain.request().newBuilder().apply {
-            sessionManager.currentToken()?.takeIf { it.isNotBlank() }?.let { token ->
-                addHeader("Authorization", "Bearer $token")
+        val original = chain.request()
+        val request = original.newBuilder().apply {
+            if (!original.url.encodedPath.endsWith("/api/schools")) {
+                sessionManager.currentToken()?.takeIf { it.isNotBlank() }?.let { token ->
+                    addHeader("Authorization", "Bearer $token")
+                }
             }
             // Existing backend contract requires a stable X-Device-ID header; use an app-scoped UUID.
             addHeader("X-Device-ID", resolveDeviceId())

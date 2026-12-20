@@ -1,15 +1,18 @@
 package cn.gdeiassistant.data
 
 import android.content.Context
+import cn.gdeiassistant.model.SessionSchool
 import cn.gdeiassistant.util.TokenUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
-import okhttp3.Cookie
-import okhttp3.CookieJar
-import okhttp3.HttpUrl
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
 
 @Singleton
 class SessionManager @Inject constructor(
@@ -18,6 +21,15 @@ class SessionManager @Inject constructor(
 
     private val accessTokenRef = AtomicReference(TokenUtils.GetUserAccessToken(context))
     private val usernameRef = AtomicReference(resolveUsername(accessTokenRef.get(), null))
+    private val activeSchool = MutableStateFlow(
+        accessTokenRef.get()?.takeIf(String::isNotBlank)?.let {
+            TokenUtils.GetSessionSchool(context) ?: SessionSchool()
+        }
+    )
+    val school = activeSchool.asStateFlow()
+
+    fun currentSchool(): SessionSchool? = activeSchool.value
+
     private val cookieStore = ConcurrentHashMap<String, MutableList<Cookie>>()
     private val cookieLock = Any()
 
@@ -80,10 +92,12 @@ class SessionManager @Inject constructor(
     }
 
     @Synchronized
-    fun saveToken(accessToken: String, username: String? = null) {
-        TokenUtils.SaveUserToken(accessToken, context)
+    fun saveToken(accessToken: String, username: String? = null, school: SessionSchool = SessionSchool()) {
+        TokenUtils.SaveUserToken(accessToken, context, school)
         accessTokenRef.set(accessToken)
-        usernameRef.set(resolveUsername(accessToken, username))
+        val principal = if (school.isDefault) username else TokenUtils.GetAccessTokenUsername(accessToken) ?: username
+        usernameRef.set(resolveUsername(accessToken, principal))
+        activeSchool.value = school
     }
 
     @Synchronized
@@ -91,6 +105,7 @@ class SessionManager @Inject constructor(
         TokenUtils.ClearUserToken(context)
         accessTokenRef.set(null)
         usernameRef.set(null)
+        activeSchool.value = null
         clearCookies()
     }
 

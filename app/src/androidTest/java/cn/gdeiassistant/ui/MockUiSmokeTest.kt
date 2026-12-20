@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as createSchedu
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -71,9 +72,9 @@ abstract class BaseMockUiSmokeTest(
     }
 
     protected fun signInToMockHome(username: String = MOCK_USERNAME) {
-        composeRule.onNodeWithTag("login.username").assertIsDisplayed().performTextReplacement(username)
-        composeRule.onNodeWithTag("login.password").assertIsDisplayed().performTextReplacement(MOCK_PASSWORD)
-        composeRule.onNodeWithTag("login.submit").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("login.username").performScrollTo().assertIsDisplayed().performTextReplacement(username)
+        composeRule.onNodeWithTag("login.password").performScrollTo().assertIsDisplayed().performTextReplacement(MOCK_PASSWORD)
+        composeRule.onNodeWithTag("login.submit").performScrollTo().assertIsEnabled().performClick()
 
         assertPrimaryTabsVisible()
     }

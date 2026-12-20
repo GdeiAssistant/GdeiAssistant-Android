@@ -66,6 +66,8 @@ class ScheduleRepository @Inject constructor(
         if (token.isNullOrBlank()) {
             return@withContext Result.failure(IllegalStateException(context.getString(R.string.common_login_required)))
         }
+        // The backend serves the same GDEI reference clock for every account.
+        if (sessionManager.currentSchool()?.isDefault == false) return@withContext Result.success(null)
         synchronized(sectionTimesLock) {
             if (cachedSectionTimesToken == token && cachedSectionTimes != null) {
                 return@withContext Result.success(cachedSectionTimes)
