@@ -10,5 +10,6 @@ data class LoginRequest(
     val campusCredentialConsent: Boolean? = null,
     val consentScene: String? = null,
     val policyDate: String? = null,
-    val effectiveDate: String? = null
+    val effectiveDate: String? = null,
+    val schoolId: String? = null
 ) : Serializable

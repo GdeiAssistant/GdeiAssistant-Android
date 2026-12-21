@@ -8,9 +8,13 @@ import cn.gdeiassistant.data.AuthRepository
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.model.CampusCredentialConsentMetadata
+import cn.gdeiassistant.model.SessionSchool
+import cn.gdeiassistant.network.AppException
 import cn.gdeiassistant.ui.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
@@ -41,49 +44,60 @@ class LoginViewModel @Inject constructor(
     private val _events = MutableSharedFlow<LoginEvent>()
     val events: SharedFlow<LoginEvent> = _events.asSharedFlow()
 
+    private var catalogueJob: Job? = null
+
     init {
         viewModelScope.launch {
             settingsRepository.isMockModeEnabled.collectLatest { enabled ->
-                _uiState.update { current ->
-                    if (current.isMockModeEnabled == enabled) {
-                        current
-                    } else {
-                        current.copy(
-                            isMockModeEnabled = enabled,
-                            errorMessage = null
-                        )
-                    }
+                val state = _uiState.value
+                if (state.isMockModeUpdating) return@collectLatest
+                if (state.isMockModeEnabled != enabled) {
+                    _uiState.update { it.withDataSource(enabled) }
+                    loadSchools()
+                } else if (catalogueJob == null) {
+                    loadSchools()
                 }
             }
         }
     }
 
+    private fun loadSchools() {
+        catalogueJob?.cancel()
+        catalogueJob = viewModelScope.launch {
+            val list = authRepository.schools()
+            _uiState.update { it.withCatalogue(list) }
+        }
+    }
+
+    fun selectSchool(id: String) {
+        _uiState.update { state ->
+            if (state.isLoading || !state.showSchoolPicker || state.schools.none { it.school.id == id }) state
+            else state.copy(selectedId = id, schoolRejected = false, errorMessage = null, showImportHint = false)
+        }
+    }
+
     fun updateUsername(value: String) {
-        _uiState.update { it.copy(username = value, errorMessage = null) }
+        _uiState.update { it.copy(username = value, showImportHint = false, errorMessage = null) }
     }
 
     fun updatePassword(value: String) {
-        _uiState.update { it.copy(password = value, errorMessage = null) }
+        _uiState.update { it.copy(password = value, showImportHint = false, errorMessage = null) }
     }
 
     fun setCampusCredentialConsentChecked(checked: Boolean) {
         _uiState.update {
             it.copy(
                 isCampusCredentialConsentChecked = checked,
+                showImportHint = false,
                 errorMessage = null
             )
         }
     }
 
     fun setMockModeEnabled(enabled: Boolean) {
-        if (!SettingsRepository.canUseDemoMode()) return
-        _uiState.update {
-            it.copy(
-                isMockModeEnabled = enabled,
-                isMockModeUpdating = true,
-                errorMessage = null
-            )
-        }
+        if (!SettingsRepository.canUseDemoMode() || _uiState.value.isLoading || _uiState.value.isMockModeUpdating) return
+        catalogueJob?.cancel()
+        _uiState.update { it.withDataSource(enabled).copy(isMockModeUpdating = true) }
         viewModelScope.launch {
             runCatching { settingsRepository.setMockModeEnabled(enabled) }
                 .onSuccess {
@@ -100,13 +114,14 @@ class LoginViewModel @Inject constructor(
                         )
                     }
                 }
+            loadSchools()
         }
     }
 
     fun login() {
         val state = _uiState.value
         if (state.isLoading) return
-        if (state.isMockModeUpdating) return
+        if (state.isMockModeUpdating || (state.showSchoolPicker && state.selectedSchool == null)) return
         if (state.username.isBlank() || state.password.isBlank()) {
             _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.login_error_empty)) }
             return
@@ -124,21 +139,34 @@ class LoginViewModel @Inject constructor(
             null
         }
 
+        val selected = state.selectedSchool
+        _uiState.update { it.copy(isLoading = true, errorMessage = null, showImportHint = false, schoolRejected = false) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             authRepository.login(
                 username = state.username.trim(),
                 password = state.password,
+                school = selected?.school ?: SessionSchool(),
                 consentMetadata = consentMetadata
             ).onSuccess {
                 socialSessionCoordinator.onLoginSuccess()
                 _uiState.update { it.copy(isLoading = false) }
                 _events.emit(LoginEvent.NavigateToHome)
             }.onFailure { error ->
+                if ((error as? AppException)?.errorCode == "SCHOOL_NOT_AVAILABLE") {
+                    catalogueJob?.cancel()
+                    val list = authRepository.schools()
+                    _uiState.update {
+                        val refreshed = it.copy(schoolRejected = true, selectedId = null).withCatalogue(list)
+                        // A single-school fallback has no picker to confirm the switch.
+                        refreshed.copy(isLoading = false, password = if (refreshed.showSchoolPicker) it.password else "")
+                    }
+                    return@onFailure
+                }
                 val message = error.message
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        showImportHint = selected?.experimental == true && error.isLoginServiceFailure(),
                         errorMessage = if (message.isNullOrBlank()) {
                             UiText.StringResource(R.string.service_unavailable)
                         } else {

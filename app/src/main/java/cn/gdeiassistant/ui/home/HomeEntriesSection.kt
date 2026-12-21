@@ -69,12 +69,13 @@ fun HomeEntriesSection(
     onCategoryChange: (Int) -> Unit,
     iconFor: (String) -> ImageVector,
     onNavigate: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    categories: List<HomeEntryCategory> = HomeEntryFilterCategories
 ) {
     val sections = groupHomeEntries(entries, category, query)
     val visibleCount = sections.sumOf { it.entries.size }
     val searchLabel = stringResource(R.string.home_search_label)
-    val categoryLabels = HomeEntryFilterCategories.map { group ->
+    val categoryLabels = categories.map { group ->
         stringResource(homeEntryCategoryLabelRes(group))
     }
 
@@ -84,7 +85,8 @@ fun HomeEntriesSection(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(R.string.home_entries_groups_eyebrow),
+                text = if (categories == HomeEntryFilterCategories) stringResource(R.string.home_entries_groups_eyebrow)
+                else categoryLabels.drop(1).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

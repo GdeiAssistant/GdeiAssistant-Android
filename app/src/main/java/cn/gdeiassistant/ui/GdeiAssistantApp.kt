@@ -73,6 +73,8 @@ import cn.gdeiassistant.ui.marketplace.MarketplaceScreen
 import cn.gdeiassistant.ui.messages.InteractionListScreen
 import cn.gdeiassistant.ui.messages.MessagesScreen
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.navigation.returnToLogin
+import cn.gdeiassistant.ui.navigation.schoolDestination
 import cn.gdeiassistant.ui.navigation.MainTabs
 import cn.gdeiassistant.ui.notice.NoticeDetailScreen
 import cn.gdeiassistant.ui.notice.NoticeListScreen
@@ -178,9 +180,7 @@ fun GdeiAssistantApp(
         GlobalEventManager.events.collect { event ->
             when (event) {
                 is GlobalEvent.Unauthorized -> {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                    }
+                    navController.returnToLogin()
                     Toast.makeText(context, loginExpiredToast, Toast.LENGTH_LONG).show()
                 }
                 is GlobalEvent.ShowToast -> {
@@ -299,24 +299,24 @@ private fun NavGraphBuilder.serviceGraph(navController: NavHostController) {
         startDestination = Routes.DISCOVERY,
         route = AppNavGraphs.SERVICE
     ) {
-        composable(Routes.DISCOVERY) { DiscoveryScreen(navController = navController) }
-        composable(Routes.GRADE) { GradeScreen(navController = navController) }
-        composable(Routes.SCHEDULE) { ScheduleScreen(navController = navController) }
-        composable(Routes.CET) { CetScreen(navController = navController) }
-        composable(Routes.EVALUATE) { EvaluateScreen(navController = navController) }
-        composable(Routes.PE) { PeGuideScreen(navController = navController) }
-        composable(Routes.SPARE) { SpareScreen(navController = navController) }
-        composable(Routes.GRADUATE_EXAM) { GraduateExamScreen(navController = navController) }
-        composable(Routes.LIBRARY) { LibraryScreen(navController = navController) }
-        composable(Routes.CARD) { CardScreen(navController = navController) }
-        composable(Routes.CHARGE) { ChargeScreen(navController = navController) }
-        composable(Routes.LOST) { LostScreen(navController = navController) }
-        composable(Routes.ABOUT) { AboutScreen(navController = navController) }
-        composable(Routes.DATA_CENTER) { DataCenterScreen(navController = navController) }
-        composable(Routes.ELECTRICITY_FEES) { ElectricityFeesScreen(navController = navController) }
-        composable(Routes.YELLOW_PAGE) { YellowPageScreen(navController = navController) }
-        composable(Routes.YELLOW_PAGE_DETAIL) { YellowPageDetailScreen(navController = navController) }
-        composable(Routes.GRADE_DETAIL) {
+        schoolDestination(navController, Routes.DISCOVERY) { DiscoveryScreen(navController = navController) }
+        schoolDestination(navController, Routes.GRADE) { GradeScreen(navController = navController) }
+        schoolDestination(navController, Routes.SCHEDULE) { ScheduleScreen(navController = navController) }
+        schoolDestination(navController, Routes.CET) { CetScreen(navController = navController) }
+        schoolDestination(navController, Routes.EVALUATE) { EvaluateScreen(navController = navController) }
+        schoolDestination(navController, Routes.PE) { PeGuideScreen(navController = navController) }
+        schoolDestination(navController, Routes.SPARE) { SpareScreen(navController = navController) }
+        schoolDestination(navController, Routes.GRADUATE_EXAM) { GraduateExamScreen(navController = navController) }
+        schoolDestination(navController, Routes.LIBRARY) { LibraryScreen(navController = navController) }
+        schoolDestination(navController, Routes.CARD) { CardScreen(navController = navController) }
+        schoolDestination(navController, Routes.CHARGE) { ChargeScreen(navController = navController) }
+        schoolDestination(navController, Routes.LOST) { LostScreen(navController = navController) }
+        schoolDestination(navController, Routes.ABOUT) { AboutScreen(navController = navController) }
+        schoolDestination(navController, Routes.DATA_CENTER) { DataCenterScreen(navController = navController) }
+        schoolDestination(navController, Routes.ELECTRICITY_FEES) { ElectricityFeesScreen(navController = navController) }
+        schoolDestination(navController, Routes.YELLOW_PAGE) { YellowPageScreen(navController = navController) }
+        schoolDestination(navController, Routes.YELLOW_PAGE_DETAIL) { YellowPageDetailScreen(navController = navController) }
+        schoolDestination(navController, Routes.GRADE_DETAIL) {
             val grade = navController.previousBackStackEntry
                 ?.savedStateHandle
                 ?.get<Grade>(Routes.GRADE_DETAIL_GRADE)
@@ -330,13 +330,14 @@ private fun NavGraphBuilder.serviceGraph(navController: NavHostController) {
             }
             GradeDetailScreen(navController = navController, args = args)
         }
-        composable(Routes.LIBRARY_DETAIL) {
+        schoolDestination(navController, Routes.LIBRARY_DETAIL) {
             val book = navController.previousBackStackEntry
                 ?.savedStateHandle
                 ?.get<CollectionBorrowItem>(Routes.LIBRARY_DETAIL_BOOK)
             LibraryDetailScreen(navController = navController, book = book)
         }
-        composable(
+        schoolDestination(
+            navController,
             route = Routes.LIBRARY_COLLECTION_DETAIL,
             arguments = listOf(
                 navArgument(Routes.LIBRARY_COLLECTION_DETAIL_URL) {
@@ -376,7 +377,7 @@ private fun NavGraphBuilder.accountGraph(navController: NavHostController) {
         composable(Routes.PROFILE_AVATAR) { AvatarEditScreen(navController = navController) }
         composable(Routes.PROFILE_DOWNLOAD_DATA) { DownloadDataScreen(navController = navController) }
         composable(Routes.PROFILE_FEEDBACK) { FeedbackScreen(navController = navController) }
-        composable(Routes.PROFILE_DELETE_ACCOUNT) { DeleteAccountScreen(navController = navController) }
+        schoolDestination(navController, Routes.PROFILE_DELETE_ACCOUNT) { DeleteAccountScreen(navController = navController) }
         composable(Routes.PROFILE_SETTINGS) { ProfileSettingsScreen(navController = navController) }
         composable(Routes.APPEARANCE) {
             AppearanceScreen(onBack = { navController.popBackStack() })

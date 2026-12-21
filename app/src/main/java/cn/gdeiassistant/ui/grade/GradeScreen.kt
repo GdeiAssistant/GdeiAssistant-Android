@@ -40,6 +40,7 @@ import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.navigation.SchoolUnavailableScreen
 import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
@@ -55,6 +56,7 @@ import cn.gdeiassistant.ui.util.asString
 fun GradeScreen(navController: NavHostController) {
     val viewModel: GradeViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    state.unavailableMessage?.let { return SchoolUnavailableScreen(navController, it.asString()) }
 
     GradeContent(
         state = state,

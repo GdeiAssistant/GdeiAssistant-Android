@@ -6,21 +6,22 @@ import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SettingsRepository
+import cn.gdeiassistant.network.isSchoolFeatureDisabled
 import cn.gdeiassistant.ui.schedule.presentation.ALL_WEEKS
 import cn.gdeiassistant.ui.schedule.presentation.campusWeekMonday
 import cn.gdeiassistant.ui.schedule.presentation.resolveWeekSelection
 import cn.gdeiassistant.ui.schedule.presentation.scheduleRequestWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
-import javax.inject.Inject
 
 @HiltViewModel
 class ScheduleViewModel @Inject constructor(
@@ -72,7 +73,7 @@ class ScheduleViewModel @Inject constructor(
         val generation = ++loadGeneration
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true, error = null, schoolUnavailable = false) }
             repository.loadSchedule(week).fold(
                 onSuccess = { result ->
                     if (generation != loadGeneration) return@fold
@@ -101,6 +102,10 @@ class ScheduleViewModel @Inject constructor(
                 },
                 onFailure = { e ->
                     if (generation != loadGeneration) return@fold
+                    if (e.isSchoolFeatureDisabled()) {
+                        _state.update { it.copy(isLoading = false, schoolUnavailable = true) }
+                        return@fold
+                    }
                     _state.update {
                         it.copy(isLoading = false, error = e.message ?: context.getString(R.string.load_failed))
                     }

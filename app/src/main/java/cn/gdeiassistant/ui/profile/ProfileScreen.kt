@@ -34,7 +34,9 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.navigation.returnToLogin
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import kotlinx.coroutines.flow.collectLatest
 
@@ -61,7 +63,7 @@ fun ProfileScreen(navController: NavHostController) {
     val socialActionsTitle = stringResource(R.string.social_profile_actions_title)
     val socialSearchTitle = stringResource(R.string.social_search_title)
     val socialConversationsTitle = stringResource(R.string.social_conversations_title)
-    val accountActionItems = listOf(
+    val accountActionItems = listOfNotNull(
         ProfileMenuItem(Icons.Rounded.Lock, stringResource(R.string.profile_privacy_title)) {
             navController.navigate(Routes.PROFILE_PRIVACY)
         },
@@ -74,13 +76,13 @@ fun ProfileScreen(navController: NavHostController) {
         ProfileMenuItem(Icons.Rounded.Email, stringResource(R.string.profile_bind_email_title)) {
             navController.navigate(Routes.PROFILE_BIND_EMAIL)
         },
-        ProfileMenuItem(
+        if (LocalSchool.current.isDefault) ProfileMenuItem(
             icon = Icons.Rounded.VerifiedUser,
             label = stringResource(R.string.profile_delete_title),
             destructive = true
         ) {
             navController.navigate(Routes.PROFILE_DELETE_ACCOUNT)
-        }
+        } else null
     )
     val serviceItems = listOf(
         ProfileMenuItem(Icons.Rounded.CloudDownload, stringResource(R.string.profile_download_data_title)) {
@@ -103,12 +105,7 @@ fun ProfileScreen(navController: NavHostController) {
                 is ProfileEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
                 }
-                ProfileEvent.NavigateToLogin -> {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
+                ProfileEvent.NavigateToLogin -> navController.returnToLogin()
             }
         }
     }

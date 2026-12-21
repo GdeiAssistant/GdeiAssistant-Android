@@ -15,6 +15,7 @@ enum class GradeTerm {
 @Immutable
 data class GradeUiState(
     val isLoading: Boolean = false,
+    val unavailableMessage: UiText? = null,
     val error: UiText? = null,
     val selectedYear: Int = 0,
     val selectedTerm: GradeTerm = GradeTerm.FIRST,

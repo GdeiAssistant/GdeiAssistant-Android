@@ -1,0 +1,10 @@
+<resources>
+    <string name="login_school_label">学校</string>
+    <string name="login_school_choose">学校を選択</string>
+    <string name="login_school_experimental">試験提供中</string>
+    <string name="login_school_reselect">この学校は現在利用できません。学校を選び直してください。</string>
+    <string name="login_school_default_only">選択した学校は現在利用できません。既定の学校のみログインできます。</string>
+    <string name="login_school_import_hint">この学校のログイン機能は試験提供中です。ログインせずに時間割を取り込むこともできます。</string>
+    <string name="school_feature_unavailable">この学校では現在この機能を利用できません。</string>
+    <string name="login_school_signin_only">この学校では現在ログインのみ可能です。教務情報は確認できません。</string>
+</resources>

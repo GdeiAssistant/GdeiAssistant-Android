@@ -35,7 +35,7 @@ import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
-import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.navigation.returnToLogin
 import cn.gdeiassistant.ui.theme.extendedColors
 import kotlinx.coroutines.flow.collectLatest
 
@@ -50,12 +50,7 @@ fun DeleteAccountScreen(navController: NavHostController) {
         viewModel.events.collectLatest { event ->
             when (event) {
                 is DeleteAccountEvent.ShowMessage -> Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
-                DeleteAccountEvent.Deleted -> {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
+                DeleteAccountEvent.Deleted -> navController.returnToLogin()
             }
         }
     }

@@ -1,0 +1,10 @@
+<resources>
+    <string name="login_school_label">학교</string>
+    <string name="login_school_choose">학교 선택</string>
+    <string name="login_school_experimental">시범 운영</string>
+    <string name="login_school_reselect">현재 이 학교를 이용할 수 없습니다. 학교를 다시 선택해 주세요.</string>
+    <string name="login_school_default_only">선택한 학교를 이용할 수 없습니다. 현재 기본 학교만 로그인할 수 있습니다.</string>
+    <string name="login_school_import_hint">이 학교의 로그인 기능은 시범 운영 중입니다. 로그인 없이 시간표를 가져올 수도 있습니다.</string>
+    <string name="school_feature_unavailable">현재 이 학교에서는 이 기능을 사용할 수 없습니다.</string>
+    <string name="login_school_signin_only">현재 이 학교는 로그인만 지원하며 학사 정보는 조회할 수 없습니다.</string>
+</resources>

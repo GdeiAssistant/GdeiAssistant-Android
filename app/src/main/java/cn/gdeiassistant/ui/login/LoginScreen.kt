@@ -103,6 +103,7 @@ fun LoginScreen(navController: NavHostController) {
 
     LoginContent(
         state = uiState,
+        onSchoolChange = viewModel::selectSchool,
         onUsernameChange = viewModel::updateUsername,
         onPasswordChange = viewModel::updatePassword,
         onCampusCredentialConsentChange = viewModel::setCampusCredentialConsentChecked,
@@ -115,6 +116,7 @@ fun LoginScreen(navController: NavHostController) {
 @Composable
 private fun LoginContent(
     state: LoginUiState,
+    onSchoolChange: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onCampusCredentialConsentChange: (Boolean) -> Unit,
@@ -134,12 +136,17 @@ private fun LoginContent(
                     .padding(innerPadding)
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(32.dp)
+                    .padding(
+                        start = 24.dp, end = 24.dp,
+                        top = if (state.showSchoolPicker) 24.dp else 48.dp,
+                        bottom = 96.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (state.showSchoolPicker) 16.dp else 32.dp)
             ) {
                 LoginHeader()
                 LoginForm(
                     state = state,
+                    onSchoolChange = onSchoolChange,
                     onUsernameChange = onUsernameChange,
                     onPasswordChange = onPasswordChange,
                     onCampusCredentialConsentChange = onCampusCredentialConsentChange,
@@ -194,6 +201,7 @@ private fun LoginHeader() {
 @Composable
 private fun LoginForm(
     state: LoginUiState,
+    onSchoolChange: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onCampusCredentialConsentChange: (Boolean) -> Unit,
@@ -234,6 +242,24 @@ private fun LoginForm(
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
             }
+        }
+
+        if (state.showSchoolPicker) {
+            LoginSchoolPicker(state, onSchoolChange)
+        }
+        if (state.schoolRejected || state.showImportHint || state.selectedSchool?.school?.hasAcademic == false) {
+            Text(
+                text = stringResource(
+                    when {
+                        state.showImportHint -> R.string.login_school_import_hint
+                        state.schoolRejected && state.showSchoolPicker -> R.string.login_school_reselect
+                        state.schoolRejected -> R.string.login_school_default_only
+                        else -> R.string.login_school_signin_only
+                    }
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -2,6 +2,7 @@ package cn.gdeiassistant.data
 
 import android.content.Context
 import cn.gdeiassistant.util.TokenUtils
+import cn.gdeiassistant.model.SessionSchool
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
@@ -52,6 +53,7 @@ class SessionManagerTest {
         assertTrue(sessionManager.hasActiveSession())
         assertEquals(token, sessionManager.currentToken())
         assertEquals("alice", sessionManager.currentUsername())
+        assertEquals(SessionSchool(), sessionManager.currentSchool())
     }
 
     @Test
@@ -61,7 +63,7 @@ class SessionManagerTest {
         val sessionManager = SessionManager(context)
         sessionManager.saveToken("fresh-token", "  alice  ")
 
-        tokenUtilsMock.verify { TokenUtils.SaveUserToken("fresh-token", context) }
+        tokenUtilsMock.verify { TokenUtils.SaveUserToken("fresh-token", context, SessionSchool()) }
         assertEquals("fresh-token", sessionManager.currentToken())
         assertEquals("alice", sessionManager.currentUsername())
     }
@@ -79,6 +81,23 @@ class SessionManagerTest {
         assertFalse(sessionManager.hasActiveSession())
         assertEquals(null, sessionManager.currentToken())
         assertEquals(null, sessionManager.currentUsername())
+    }
+
+    @Test
+    fun restoresSchoolAndClearsItWithTheSession() {
+        val school = SessionSchool("other", setOf("academic"))
+        tokenUtilsMock.`when`<String?> { TokenUtils.GetUserAccessToken(context) }.thenReturn("cached")
+        tokenUtilsMock.`when`<SessionSchool?> { TokenUtils.GetSessionSchool(context) }.thenReturn(school)
+        val manager = SessionManager(context)
+        assertEquals(school, manager.currentSchool())
+        manager.saveToken("new", "student", school)
+        tokenUtilsMock.verify { TokenUtils.SaveUserToken("new", context, school) }
+        assertFalse(manager.clearTokensIfCurrent("cached"))
+        assertEquals(school, manager.currentSchool())
+        manager.clearTokens()
+        assertEquals(null, manager.currentSchool())
+        manager.saveToken("default", "student")
+        assertEquals(SessionSchool(), manager.currentSchool())
     }
 
     @Test fun cookieForAnotherPathMustRemainStoredAfterUnrelatedRequest() {
