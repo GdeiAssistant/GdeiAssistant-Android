@@ -87,6 +87,22 @@ class SchoolAccessTest {
     }
 
     @Test
+    fun schoolErrorCodesTakePrecedenceOverLocalizedMessages() = runTest(dispatcher) {
+        val response = DataJsonResult<GradeQueryResult>(
+            success = false, message = "Feature unavailable", errorCode = "FEATURE_NOT_ENABLED"
+        )
+        val disabled = gradeFailure(academic, response)
+        assertEquals(UiText.StringResource(R.string.school_feature_unavailable), disabled.unavailableMessage)
+        assertEquals(null, disabled.error)
+
+        val year = gradeFailure(
+            academic, response.copy(message = "该功能未启用", errorCode = "ACADEMIC_YEAR_UNAVAILABLE")
+        )
+        assertEquals(UiText.DynamicString("该功能未启用"), year.unavailableMessage)
+        assertEquals(null, year.error)
+    }
+
+    @Test
     fun academicScreensSettleWithoutOfferingRetryForDisabledFeatures() = runTest(dispatcher) {
         val grades = mock<GradeRepository>()
         val settings = mock<SettingsRepository>()
@@ -123,6 +139,7 @@ class SchoolAccessTest {
         val response = DataJsonResult<GradeQueryResult>(success = false, message = "当前学年暂不可查询")
         listOf(
             SessionSchool() to response,
+            SessionSchool() to response.copy(errorCode = "ACADEMIC_YEAR_UNAVAILABLE"),
             academic to response.copy(code = 500),
             academic to response.copy(errorCode = "AUTH_REQUIRED"),
             academic to response.copy(message = "unrelated")
