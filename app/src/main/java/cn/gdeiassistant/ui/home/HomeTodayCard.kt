@@ -1,5 +1,6 @@
 package cn.gdeiassistant.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -114,17 +116,18 @@ private fun NotchedCard(
     val body: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp), content = content)
     }
-    val color = MaterialTheme.colorScheme.surface
+    // The shape is painted, not clipped: nothing inside reaches the corners.
+    val card = modifier
+        .fillMaxWidth()
+        .background(MaterialTheme.colorScheme.surface, AppShapes.notched)
     if (onClick == null) {
-        Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.notched, color = color, content = body)
+        Surface(modifier = card, color = Color.Transparent, content = body)
     } else {
         Surface(
             onClick = onClick,
-            modifier = modifier
-                .fillMaxWidth()
-                .semantics { role = Role.Button },
-            shape = AppShapes.notched,
-            color = color,
+            modifier = card.semantics { role = Role.Button },
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             content = body
         )
     }

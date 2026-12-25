@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,20 +19,28 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import cn.gdeiassistant.R
@@ -81,6 +87,7 @@ val LingnanSceneTownHeight = 196.dp
 private val StreetHeight = 90.dp
 private val StreetWidth = StreetHeight * (2280f / 504f)
 private val TempleHeight = 105.dp
+private const val TempleAspect = 650f / 483f
 private val WaterHeight = 50.dp
 private val HillsHeight = 122.dp
 private val RippleRows = listOf(
@@ -103,10 +110,8 @@ fun LingnanScene(
             .clearAndSetSemantics { }
     ) {
         val width = maxWidth
-        // The town and its reflection share the painters, so each drawing is rasterised once.
         val street = painterResource(time.street)
         val temple = painterResource(time.temple)
-        val streets = ceil(width / StreetWidth).toInt().coerceAtLeast(1)
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
@@ -144,45 +149,65 @@ fun LingnanScene(
         )
         Art(painterResource(time.rams), Modifier.align(Alignment.BottomStart).offset(4.dp, -133.dp).size(71.dp, 72.dp))
         Art(painterResource(time.tower), Modifier.align(Alignment.BottomEnd).offset(-(20.dp), -WaterHeight).size(52.dp, 206.dp))
-        Town(street, temple, width, streets, Modifier.align(Alignment.BottomStart).offset(y = -WaterHeight))
         Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .height(WaterHeight)
-                .clipToBounds()
-                .background(time.water)
-        ) {
-            Town(
-                street, temple, width, streets,
-                Modifier
-                    .align(Alignment.TopStart)
-                    .graphicsLayer {
-                        scaleY = -1f
-                        alpha = 0.4f
-                    }
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val unit = 0.52.dp.toPx()
-                        var left = 0f
-                        while (left < size.width) {
-                            RippleRows.forEach { (start, length) ->
-                                val from = Offset(left + start.x * unit, start.y * unit * 1.5f)
-                                drawLine(
-                                    time.ripple, from, from.copy(x = from.x + length * unit),
-                                    strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round, alpha = 0.75f
-                                )
-                            }
-                            left += 340f * unit
-                        }
-                        // The water dissolves into the page instead of ending in a hard edge.
-                        drawRect(Brush.verticalGradient(0.2f to page.copy(alpha = 0f), 0.94f to page))
-                    }
+                .height(TempleHeight + WaterHeight)
+                .townOverWater(time, street, temple, page)
+        )
+    }
+}
+
+/** The row of houses with the temple in front, and its reflection dissolving into the page. */
+private fun Modifier.townOverWater(time: SceneTime, street: Painter, temple: Painter, page: Color) = drawWithCache {
+    val shore = TempleHeight.toPx()
+    val town = drawTown(street, temple, Size(size.width, shore))
+    onDrawBehind {
+        drawRect(time.water, Offset(0f, shore), Size(size.width, size.height - shore))
+        clipRect(top = shore) {
+            scale(1f, -1f, Offset(0f, shore)) { drawImage(town, alpha = 0.4f) }
+        }
+        translate(top = shore) { drawRipples(time.ripple) }
+        drawRect(
+            Brush.verticalGradient(
+                0.2f to page.copy(alpha = 0f), 0.94f to page,
+                startY = shore, endY = size.height
+            ),
+            Offset(0f, shore)
+        )
+        drawImage(town)
+    }
+}
+
+/** The artwork has thousands of points, so it is rasterised once and then drawn as a picture. */
+private fun CacheDrawScope.drawTown(street: Painter, temple: Painter, area: Size): ImageBitmap {
+    val image = ImageBitmap(ceil(area.width).toInt().coerceAtLeast(1), ceil(area.height).toInt().coerceAtLeast(1))
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(image), area) {
+        val house = Size(StreetWidth.toPx(), StreetHeight.toPx())
+        var left = 0f
+        while (left < area.width) {
+            translate(left, area.height - house.height) { with(street) { draw(house) } }
+            left += house.width
+        }
+        val hall = Size(area.height * TempleAspect, area.height)
+        translate((area.width - hall.width) * 0.42f) { with(temple) { draw(hall) } }
+    }
+    return image
+}
+
+private fun DrawScope.drawRipples(color: Color) {
+    val unit = 0.52.dp.toPx()
+    var left = 0f
+    while (left < size.width) {
+        RippleRows.forEach { (start, length) ->
+            val from = Offset(left + start.x * unit, start.y * unit * 1.5f)
+            drawLine(
+                color, from, from.copy(x = from.x + length * unit),
+                strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round, alpha = 0.75f
             )
         }
+        left += 340f * unit
     }
 }
 
@@ -197,35 +222,6 @@ fun DarkSkyStatusBar() {
     SideEffect { controller.isAppearanceLightStatusBars = false }
     DisposableEffect(controller, darkTheme) {
         onDispose { controller.isAppearanceLightStatusBars = !darkTheme }
-    }
-}
-
-@Composable
-private fun Town(street: Painter, temple: Painter, width: Dp, streets: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(TempleHeight)
-            .clipToBounds()
-    ) {
-        repeat(streets) { index ->
-            Art(
-                street,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = StreetWidth * index)
-                    .wrapContentWidth(Alignment.Start, unbounded = true)
-                    .requiredSize(StreetWidth, StreetHeight)
-            )
-        }
-        val templeWidth = TempleHeight * (650f / 483f)
-        Art(
-            temple,
-            Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (width - templeWidth) * 0.42f)
-                .size(templeWidth, TempleHeight)
-        )
     }
 }
 
