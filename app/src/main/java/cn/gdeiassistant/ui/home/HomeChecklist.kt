@@ -12,10 +12,7 @@ import cn.gdeiassistant.model.DeliveryOrderState
  */
 enum class HomeChecklistKind { DELIVERY, INTERACTION, SERVICE, ANNOUNCEMENT }
 
-/** Urgency/state of a checklist item; drives the status dot colour. */
-enum class HomeChecklistUrgency { URGENT, IN_PROGRESS, NORMAL }
-
-/** Open parcel errands separated by state so waiting-for-pickup vs in-transit drives urgency. */
+/** Open parcel errands by state. */
 data class HomeDeliverySummary(
     val awaitingAcceptance: Int = 0,
     val delivering: Int = 0
@@ -26,15 +23,14 @@ data class HomeDeliverySummary(
 
 data class HomeChecklistItem(
     val kind: HomeChecklistKind,
-    val count: Int,
-    val urgency: HomeChecklistUrgency
+    val count: Int
 )
 
 private const val ChecklistMaxRows = 4
 
 /**
  * Builds the checklist in the design's order (errands first), drops every missing or zero source,
- * attaches urgency from each item's state, and keeps at most four rows. Negative counts from a
+ * and keeps at most four rows. Negative counts from a
  * malformed payload are treated as zero.
  */
 fun selectChecklistItems(
@@ -45,21 +41,16 @@ fun selectChecklistItems(
 ): List<HomeChecklistItem> {
     val items = buildList {
         if (deliverySummary != null && deliverySummary.total > 0) {
-            val urgency = if (deliverySummary.awaitingAcceptance > 0) {
-                HomeChecklistUrgency.URGENT
-            } else {
-                HomeChecklistUrgency.IN_PROGRESS
-            }
-            add(HomeChecklistItem(HomeChecklistKind.DELIVERY, deliverySummary.total, urgency))
+            add(HomeChecklistItem(HomeChecklistKind.DELIVERY, deliverySummary.total))
         }
         if (interactionUnread != null && interactionUnread > 0) {
-            add(HomeChecklistItem(HomeChecklistKind.INTERACTION, interactionUnread, HomeChecklistUrgency.NORMAL))
+            add(HomeChecklistItem(HomeChecklistKind.INTERACTION, interactionUnread))
         }
         if (serviceUnread != null && serviceUnread > 0) {
-            add(HomeChecklistItem(HomeChecklistKind.SERVICE, serviceUnread, HomeChecklistUrgency.IN_PROGRESS))
+            add(HomeChecklistItem(HomeChecklistKind.SERVICE, serviceUnread))
         }
         if (announcementUnread != null && announcementUnread > 0) {
-            add(HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, announcementUnread, HomeChecklistUrgency.IN_PROGRESS))
+            add(HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, announcementUnread))
         }
     }
     return items.take(ChecklistMaxRows)
@@ -77,10 +68,3 @@ fun summarizePendingDelivery(summary: DeliveryMineSummary?): HomeDeliverySummary
         delivering = allOrders.count { it.state == DeliveryOrderState.DELIVERING }
     )
 }
-
-/**
- * Pending parcel errands: orders waiting for an acceptor (state 0) or already accepted and still
- * in progress (state 1), across both "published" and "accepted" lists.
- */
-fun countPendingDelivery(summary: DeliveryMineSummary?): Int =
-    summarizePendingDelivery(summary).total

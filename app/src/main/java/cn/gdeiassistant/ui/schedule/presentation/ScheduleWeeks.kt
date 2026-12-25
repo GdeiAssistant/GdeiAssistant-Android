@@ -19,9 +19,6 @@ fun weekPickerOptions(maxWeeks: Int, includeAllWeeks: Boolean): List<Int> {
     return if (includeAllWeeks) listOf(ALL_WEEKS) + weeks else weeks
 }
 
-/** Lowest selection the previous-week button can reach. */
-fun firstSelectableWeek(weekUnknown: Boolean): Int = if (weekUnknown) ALL_WEEKS else 1
-
 /**
  * The selection a requested [week] resolves to. "All weeks" only exists while the current week is
  * unknown; any other value is clamped to a real teaching week.

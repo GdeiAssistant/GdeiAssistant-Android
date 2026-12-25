@@ -1,21 +1,11 @@
-# Lingnan Editorial Design Tokens & Homepage Notes
+# Design assets
 
-`GeneratedDesignTokens.kt` is synced directly from the generated Kotlin tokens in the main `GdeiAssistant` repository (`tokens.json`). Run `generate-tokens.mjs` in the main repository before copying updates; never hand-edit the generated token file.
+| Output | Source | Command |
+| --- | --- | --- |
+| `ui/theme/GeneratedDesignTokens.kt` | `design/tokens.json` in the main `GdeiAssistant` repository | run `generate-tokens.mjs` there, then copy the Kotlin file |
+| `res/drawable/scenery_*.xml` | `frontend/src/assets/scenery/*.svg` in the main repository | `python3 design/import-scenery.py ../GdeiAssistant/frontend/src/assets/scenery` |
+| `res/font/noto_serif_sc_black.ttf` | Noto Serif SC variable font (OFL, see `NOTO-SERIF-OFL.txt`) | `python3 design/build-display-font.py <NotoSerifSC-VF.ttf>` (needs `fonttools`) |
 
-## Theme System & Typography
+Never edit the outputs by hand. The font holds common Chinese characters plus every character used in the string resources, so run its script again when new copy brings new characters; anything missing falls back to the system font.
 
-`Theme.kt` and `Color.kt` implement the **Lingnan A** design system as a single palette across light mode (paper `#FBF4EC` canvas, Lingnan green `#2F6B4F`) and dark mode (ink `#15130F` canvas, jade `#7DBF9E`). All colours come from `GeneratedDesignTokens`; there are no selectable accents.
-
-`Shape.kt` defines restrained radii (`small = 6.dp`, `medium = 10.dp`, `large = 14.dp`) and `DesignKit.kt` uses `0.75.dp` hairlines in place of heavy stacked cards. `Type.kt` pairs serif editorial headlines with humanist sans body copy and tabular numeral styles (`tnum`), while respecting system font scaling and the in-app four-step font scale preference.
-
-## Homepage Schedule & Service Directory
-
-`HomeScreen.kt` reads authenticated `schedule`, `card`, `profile`, and `announcement` repositories. Today is resolved in `Asia/Shanghai`, filtering courses by current API week and course week bounds (`minScheduleWeek` / `maxScheduleWeek`) and displaying each course's actual `scheduleLesson` label rather than synthesized clock times.
-
-Missing payloads, unknown current weeks, or incomplete course metadata render an explicit unavailable state instead of an empty-day fallback, and `QuickStatusStrip` binds strictly to real `HomeUiState` fields.
-
-The homepage service grid maps entries to crisp monochrome `HomeFeatureIcons` ImageVectors matching the Lucide icon vocabulary (`1.8` stroke, unfilled rounded caps/joins), falling back to catalog defaults for new routes. Permission notices live in `design/LUCIDE-LICENSE`.
-
-## Local Verification
-
-Run `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` and `python3 scripts/check_locale_resources.py` before pushing changes.
+`HomeFeatureIcons` are Lucide icons (`LUCIDE-LICENSE`). The conventions for pages are in [`docs/design.md`](../docs/design.md).

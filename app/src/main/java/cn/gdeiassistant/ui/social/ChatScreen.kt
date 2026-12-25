@@ -17,13 +17,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Chat
@@ -55,7 +54,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,22 +64,25 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.ChatMessage
 import cn.gdeiassistant.model.ChatMessageType
 import cn.gdeiassistant.model.ChatSendStatus
+import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.ui.components.AppTopBar
 import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import kotlinx.coroutines.flow.collectLatest
 import java.io.File
+import kotlinx.coroutines.flow.collectLatest
 
-private val IncomingBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)
-private val OutgoingBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp)
+private val IncomingBubbleShape = AppShapes.card.copy(bottomStart = CornerSize(2.dp))
+private val OutgoingBubbleShape = AppShapes.card.copy(bottomEnd = CornerSize(2.dp))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -221,8 +222,9 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
-                title = "",
+                title = stringResource(R.string.social_chat_title),
                 onBackClick = onBack,
+                titleContent = conversation?.let { { ChatPeerTitle(it.peer) } },
                 actions = {
                     IconButton(
                         onClick = viewModel::refreshAll,
@@ -247,48 +249,6 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                 .imePadding()
                 .navigationBarsPadding()
         ) {
-            if (conversation != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SocialUserAvatar(user = conversation.peer, size = 34.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = conversation.peer.nickname,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (conversation.updatedAt.isNotBlank()) {
-                                Text(
-                                    text = formatSocialTime(conversation.updatedAt),
-                                    style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.social_chat_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                )
-            }
-
             if (!state.error.isNullOrBlank() && state.messages.isNotEmpty()) {
                 TradeRetryBanner(
                     message = state.error,
@@ -346,8 +306,7 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                         TradeErrorState(
                             message = state.error,
                             retryLabel = stringResource(R.string.grade_retry),
-                            onRetry = viewModel::refreshAll,
-                            icon = Icons.Rounded.Chat
+                            onRetry = viewModel::refreshAll
                         )
                     }
                 }
@@ -520,5 +479,21 @@ private fun ChatScreenBody(viewModel: ChatViewModel, onBack: (() -> Unit)?) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChatPeerTitle(peer: SocialUser) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SocialUserAvatar(user = peer, size = 34.dp)
+        Text(
+            text = peer.nickname,
+            style = LingnanTypography.barTitle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

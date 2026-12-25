@@ -4,11 +4,10 @@ import android.content.Context
 import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.AnnouncementRepository
-import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.CardRepository
+import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.MessagesRepository
-import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.model.DataJsonResult
@@ -17,7 +16,6 @@ import cn.gdeiassistant.model.MessageUnreadCounts
 import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.model.ScheduleQueryResult
 import cn.gdeiassistant.model.SectionTimesResult
-import cn.gdeiassistant.model.UserProfileSummary
 import cn.gdeiassistant.network.api.ScheduleApi
 import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.ui.awaitViewModelIdle
@@ -84,11 +82,9 @@ class HomeWeekUnknownTest {
         val announcementRepository: AnnouncementRepository = mock()
         val messagesRepository: MessagesRepository = mock()
         val deliveryRepository: DeliveryRepository = mock()
-        val profileRepository: ProfileRepository = mock()
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
         whenever(announcementRepository.getUnreadCount()).thenReturn(Result.success(0))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(Result.success(MessageUnreadCounts(0, 0)))
         whenever(messagesRepository.getUnreadCount()).thenReturn(Result.success(0))
         whenever(deliveryRepository.getMine()).thenReturn(Result.success(DeliveryMineSummary(emptyList(), emptyList())))
@@ -96,7 +92,7 @@ class HomeWeekUnknownTest {
         val viewModel = viewModels.track(
             HomeViewModel(
                 repository(serverWeek), cardRepository, announcementRepository, messagesRepository,
-                deliveryRepository, profileRepository, mock(), { monday }
+                deliveryRepository, mock(), { monday }
             )
         )
         viewModel.awaitViewModelIdle()
@@ -141,7 +137,6 @@ class HomeWeekUnknownTest {
         assertNull(state.currentWeek)
         assertFalse(state.isScheduleCurrentFor(monday))
         assertFalse(state.isScheduleLoadingFor(monday))
-        assertNull(state.greetingCourseCountFor(monday))
     }
 
     @Test
@@ -187,7 +182,6 @@ class HomeWeekUnknownTest {
         assertEquals(state.scheduleError, (notice as HomeTodayNotice.Failed).message)
         assertEquals(HomeTodayNoticeAction.RETRY, notice.action)
         assertSame(onRetry, notice.actionHandler(onRetry = onRetry, onOpenSchedule = onOpenSchedule))
-        assertNull(state.greetingCourseCountFor(monday))
 
         serverFails = false
         viewModel.refresh()
@@ -196,7 +190,6 @@ class HomeWeekUnknownTest {
         val recovered = viewModel.state.value
         assertNull(recovered.todayNotice())
         assertEquals(3, recovered.currentWeek)
-        assertEquals(1, recovered.greetingCourseCountFor(monday))
     }
 
     @Test
@@ -206,6 +199,5 @@ class HomeWeekUnknownTest {
         assertNull(state.todayNotice())
         assertFalse(state.scheduleWeekUnknown)
         assertEquals(listOf("mon"), state.todayCourses.map { it.id })
-        assertEquals(1, state.greetingCourseCountFor(monday))
     }
 }

@@ -1,9 +1,9 @@
 package cn.gdeiassistant.ui.profile
 
 import cn.gdeiassistant.MainDispatcherRule
-import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.UserPreferencesRepository
+import cn.gdeiassistant.ui.TrackedViewModels
 import cn.gdeiassistant.ui.cancelViewModelScope
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -142,22 +143,26 @@ class AppearanceViewModelTest {
 
         // Messages entries
         listOf(
-            "Routes.SOCIAL_CONVERSATIONS",
+            "Routes.socialChat",
+            "Routes.SOCIAL_SEARCH",
             "Routes.INTERACTION_LIST",
             "Routes.NOTICE_LIST",
             "Routes.NEWS",
             "Routes.noticeDetail",
             "Routes.newsDetail",
             "viewModel::markAllRead",
-            "viewModel::markMessageRead"
+            "viewModel.markMessageRead"
         ).forEach { token ->
             assertTrue("Expected MessagesScreen to keep $token wired", messagesSource.contains(token))
         }
 
         // Me / Profile entries
+        listOf("Routes.PROFILE_AVATAR", "Routes.PROFILE_SETTINGS", "Routes.socialRelations").forEach { token ->
+            assertTrue("Expected ProfileScreen to keep $token wired", profileSource.contains(token))
+        }
+
+        // Settings entries
         listOf(
-            "Routes.PROFILE_AVATAR",
-            "Routes.PROFILE_SETTINGS",
             "Routes.APPEARANCE",
             "Routes.PROFILE_PRIVACY",
             "Routes.PROFILE_LOGIN_RECORDS",
@@ -166,16 +171,8 @@ class AppearanceViewModelTest {
             "Routes.PROFILE_DOWNLOAD_DATA",
             "Routes.PROFILE_DELETE_ACCOUNT",
             "Routes.PROFILE_FEEDBACK",
-            "Routes.SOCIAL_SEARCH",
-            "Routes.SOCIAL_CONVERSATIONS",
-            "viewModel::logout"
-        ).forEach { token ->
-            assertTrue("Expected ProfileScreen to keep $token wired", profileSource.contains(token))
-        }
-
-        // Settings entries
-        listOf(
             "Routes.ABOUT",
+            "viewModel::logout",
             "viewModel::setQuickAuthEnabled",
             "viewModel.revokeCampusCredentialConsent()",
             "viewModel.deleteCampusCredential()",
@@ -183,6 +180,7 @@ class AppearanceViewModelTest {
             "state.canChangeNetworkEnvironment"
         ).forEach { token ->
             assertTrue("Expected ProfileSettingsScreen to keep $token wired", settingsSource.contains(token))
+            assertFalse("$token belongs to the settings page only", profileSource.contains(token))
         }
 
         // Privacy entries

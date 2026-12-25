@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LockPerson
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -55,7 +54,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,15 +69,11 @@ import cn.gdeiassistant.model.LostFoundItemState
 import cn.gdeiassistant.model.LostFoundType
 import cn.gdeiassistant.model.lostFoundItemTypeTitle
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
-import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
@@ -89,16 +83,18 @@ import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeDetailBottomBar
 import cn.gdeiassistant.ui.components.TradeErrorState
-import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeHeroImageGallery
 import cn.gdeiassistant.ui.components.TradeImagePreviewDialog
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeNoResultsState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeThumbnailBox
 import cn.gdeiassistant.ui.components.ValuePlaceholder
 import cn.gdeiassistant.ui.components.copyTradeContact
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.DisplayFont
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import kotlinx.coroutines.flow.collectLatest
 
@@ -135,7 +131,7 @@ fun LostFoundScreen(navController: NavHostController) {
                 actions = {
                     TextButton(onClick = { navController.navigate(Routes.LOST_FOUND_PROFILE) }) {
                         Text(
-                            text = stringResource(R.string.lost_found_my_items_title),
+                            text = stringResource(R.string.lost_found_profile_title),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -187,13 +183,13 @@ fun LostFoundScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.lost_found_v4_eyebrow),
-                        title = stringResource(R.string.lost_found_title)
+                        title = stringResource(R.string.lost_found_title),
+                        subtitle = stringResource(R.string.feature_lost_found_subtitle)
                     )
                 }
                 item {
@@ -252,15 +248,13 @@ fun LostFoundScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = stringResource(R.string.lost_found_item_type_all),
                             selected = state.selectedItemTypeId == null,
-                            onClick = { viewModel.selectItemType(null) },
-                            surfaceUnselected = true
+                            onClick = { viewModel.selectItemType(null) }
                         )
                         state.itemTypeOptions.forEach { option ->
                             LingnanPillChip(
                                 text = option.displayTitle(),
                                 selected = state.selectedItemTypeId == option.id,
-                                onClick = { viewModel.selectItemType(option.id) },
-                                surfaceUnselected = true
+                                onClick = { viewModel.selectItemType(option.id) }
                             )
                         }
                     }
@@ -274,8 +268,7 @@ fun LostFoundScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.lost_found_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.LockPerson
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -284,8 +277,7 @@ fun LostFoundScreen(navController: NavHostController) {
                             TradeNoResultsState(
                                 message = stringResource(R.string.lost_found_no_results),
                                 clearLabel = stringResource(R.string.lost_found_clear_filters),
-                                onClear = viewModel::clearFilters,
-                                icon = Icons.Rounded.LockPerson
+                                onClear = viewModel::clearFilters
                             )
                         }
                     }
@@ -297,8 +289,6 @@ fun LostFoundScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.LockPerson,
-                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.lost_found_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -320,8 +310,6 @@ fun LostFoundScreen(navController: NavHostController) {
                                         .height(200.dp)
                                 ) {
                                     EmptyState(
-                                        icon = Icons.Rounded.LockPerson,
-                                        category = EmptyCategory.Life,
                                         message = stringResource(R.string.lost_found_no_matches_loaded_yet),
                                         supporting = if (state.isLoadMoreErrorState) {
                                             state.loadMoreError?.takeIf { it.isNotBlank() }
@@ -493,6 +481,9 @@ fun LostFoundDetailScreen(navController: NavHostController) {
             contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.lost_found_detail_title), modifier = Modifier.padding(horizontal = 20.dp))
+            }
             when {
                 state.isLoading -> {
                     item {
@@ -507,8 +498,7 @@ fun LostFoundDetailScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.lost_found_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.LockPerson
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -522,8 +512,6 @@ fun LostFoundDetailScreen(navController: NavHostController) {
                                 .padding(horizontal = 20.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.LockPerson,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.lost_found_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -541,7 +529,6 @@ fun LostFoundDetailScreen(navController: NavHostController) {
                     item {
                         LostFoundDetailBody(
                             detail = detail,
-                            contactHint = contactHint,
                             onOpenOwner = detail.ownerAuthorId?.takeIf { it.isNotBlank() }?.let { authorId ->
                                 { navController.navigate(Routes.socialUser(authorId)) }
                             }
@@ -562,7 +549,6 @@ fun LostFoundDetailScreen(navController: NavHostController) {
 @Composable
 private fun LostFoundDetailBody(
     detail: LostFoundDetail,
-    contactHint: String,
     onOpenOwner: (() -> Unit)?
 ) {
     val ownerLabel = detail.ownerNickname ?: detail.ownerUsername ?: ValuePlaceholder
@@ -598,8 +584,7 @@ private fun LostFoundDetailBody(
         Text(
             text = detail.item.title,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
                 lineHeight = 28.sp
             ),
@@ -633,7 +618,6 @@ private fun LostFoundDetailBody(
         ) {
             RemoteAvatar(
                 imageModel = detail.ownerAvatarUrl,
-                fallbackLabel = ownerLabel,
                 size = 42.dp
             )
             Column(
@@ -663,32 +647,6 @@ private fun LostFoundDetailBody(
                     modifier = Modifier.size(18.dp)
                 )
             }
-        }
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            LingnanSectionTitle(title = stringResource(R.string.lost_found_owner_title))
-            Spacer(modifier = Modifier.height(4.dp))
-            LingnanInfoRow(
-                label = stringResource(R.string.lost_found_owner_name_label),
-                value = ownerLabel
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.lost_found_item_type_label),
-                value = itemTypeLabel
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.lost_found_location_label),
-                value = detail.item.location
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.lost_found_status_label),
-                value = stateLabel
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.lost_found_contact_title),
-                value = contactHint,
-                showBottomDivider = false
-            )
         }
     }
 }
@@ -732,12 +690,11 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.lost_found_title),
                 title = stringResource(R.string.lost_found_profile_title)
             )
         }
@@ -747,8 +704,7 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.lost_found_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.Person
+                    onRetry = viewModel::refresh
                 )
             }
             state.summary == null -> item {
@@ -758,8 +714,6 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.Person,
-                        category = EmptyCategory.Life,
                         message = stringResource(R.string.lost_found_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -788,7 +742,6 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                         ) {
                             RemoteAvatar(
                                 imageModel = summary.avatarUrl,
-                                fallbackLabel = summary.nickname,
                                 size = 56.dp
                             )
                             Column(
@@ -798,8 +751,7 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                                 Text(
                                     text = summary.nickname,
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 22.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -879,8 +831,6 @@ fun LostFoundProfileScreen(navController: NavHostController) {
                                     .height(220.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.LockPerson,
-                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.lost_found_profile_tab_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -937,9 +887,9 @@ private fun LostFoundStatColumn(value: String, label: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = FontFamily.Serif,
+                fontFamily = DisplayFont,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Black
             ).withTabularNumbers(),
             color = MaterialTheme.colorScheme.onSurface
         )

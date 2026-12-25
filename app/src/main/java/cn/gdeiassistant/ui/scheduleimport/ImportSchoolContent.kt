@@ -27,12 +27,12 @@ import cn.gdeiassistant.scheduleimport.ScheduleAdapter
 import cn.gdeiassistant.scheduleimport.School
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 
 /** School detail: eligible import methods, calmly explained hidden ones, and the trust note. */
 @Composable
@@ -50,12 +50,11 @@ fun ImportSchoolContent(
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.schedule_import_title),
                 title = school.name
             )
         }

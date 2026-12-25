@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,13 +18,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Grade
-import cn.gdeiassistant.ui.components.KeyValueRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanInfoRow
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -58,13 +57,13 @@ private fun GradeDetailContent(args: GradeDetailArgs?, onBack: () -> Unit) {
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = "$yearText · $termText",
-                title = grade?.gradeName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.grade_detail_title)
+                title = grade?.gradeName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.grade_detail_title),
+                subtitle = "$yearText · $termText"
             )
         }
         item {
@@ -120,7 +119,6 @@ private fun GradeDetailContent(args: GradeDetailArgs?, onBack: () -> Unit) {
 @Composable
 private fun DetailHairlineRow(label: String, value: String) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        KeyValueRow(label = label, value = value)
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        LingnanInfoRow(label = label, value = value)
     }
 }

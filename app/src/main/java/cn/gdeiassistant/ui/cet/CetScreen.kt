@@ -49,21 +49,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.Cet
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.ShimmerBox
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.asString
@@ -116,12 +113,11 @@ private fun CetContent(
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.cet_form_title),
                 title = stringResource(R.string.cet_title)
             )
         }
@@ -186,13 +182,6 @@ private fun QueryFormSection(
             .animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LingnanStatusTag(
-            text = stringResource(
-                if (state.showResult && state.result != null) R.string.cet_mode_ready_badge else R.string.cet_mode_query_badge
-            ),
-            tone = if (state.showResult && state.result != null) LingnanTagTone.PRIMARY else LingnanTagTone.NEUTRAL
-        )
-
         OutlinedTextField(
             value = state.ticketNumber,
             onValueChange = onTicketNumberChange,
@@ -457,8 +446,6 @@ private fun EmptyResultBlock() {
             .height(260.dp)
     ) {
         EmptyState(
-            icon = Icons.Rounded.School,
-            category = EmptyCategory.Study,
             message = stringResource(R.string.cet_result_empty_hint),
             modifier = Modifier.fillMaxSize()
         )

@@ -32,9 +32,9 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 
 @Composable
 fun PeGuideScreen(navController: NavHostController) {
@@ -77,12 +77,11 @@ internal fun PeGuideContent(
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.pe_subtitle),
                 title = stringResource(R.string.pe_page_title)
             )
         }

@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,15 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -69,14 +63,11 @@ import cn.gdeiassistant.model.Charge
 import cn.gdeiassistant.model.ChargeOrder
 import cn.gdeiassistant.model.ChargeOrderStatuses
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanIconBadge
 import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
@@ -85,6 +76,7 @@ import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import cn.gdeiassistant.ui.util.asString
@@ -194,13 +186,13 @@ private fun ChargeContent(
             }
         },
         showLoadingPlaceholder = state.isLoading && state.cardInfo == null,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = holderName,
-                title = stringResource(R.string.charge_title)
+                title = stringResource(R.string.charge_title),
+                subtitle = holderName
             )
         }
         item {
@@ -211,9 +203,6 @@ private fun ChargeContent(
                 cardNumber = state.cardNumber,
                 interimBalance = interimBalance
             )
-        }
-        item {
-            ChargeProcessSection()
         }
         state.latestOrder?.let { order ->
             item {
@@ -301,77 +290,6 @@ private fun ChargeOverviewCard(
                 label = stringResource(R.string.card_interim_balance),
                 value = interimBalance
             )
-            LingnanInfoRow(
-                label = stringResource(R.string.card_status),
-                value = status
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChargeProcessSection() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        LingnanSectionTitle(title = stringResource(R.string.charge_process_title))
-        Text(
-            text = stringResource(R.string.charge_process_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ProcessStep(
-                icon = Icons.Rounded.Lock,
-                title = stringResource(R.string.charge_step_verify),
-                modifier = Modifier.weight(1f)
-            )
-            ProcessStep(
-                icon = Icons.Rounded.Bolt,
-                title = stringResource(R.string.charge_step_order),
-                modifier = Modifier.weight(1f)
-            )
-            ProcessStep(
-                icon = Icons.Rounded.Payments,
-                title = stringResource(R.string.charge_step_payment),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProcessStep(
-    icon: ImageVector,
-    title: String,
-    modifier: Modifier = Modifier
-) {
-    SurfaceCard(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LingnanIconBadge(
-                icon = icon,
-                contentDescription = null,
-                size = 34.dp,
-                iconSize = 18.dp,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -401,7 +319,6 @@ private fun ChargeFormSection(
                     text = preset,
                     selected = state.amount == preset,
                     onClick = { onAmountChange(preset) },
-                    surfaceUnselected = true,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -585,8 +502,6 @@ private fun RecentChargeOrdersSection(
                         .height(200.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.Payments,
-                        category = EmptyCategory.Life,
                         message = stringResource(R.string.charge_order_empty),
                         modifier = Modifier.fillMaxSize()
                     )

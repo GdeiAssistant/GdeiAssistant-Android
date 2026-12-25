@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,13 +27,12 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.ProfileLocationCatalog
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 @Composable
@@ -56,12 +54,11 @@ fun LoginRecordsScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.profile_account_actions_title),
                 title = stringResource(R.string.profile_login_records_title)
             )
         }
@@ -70,8 +67,7 @@ fun LoginRecordsScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.grade_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.History
+                    onRetry = viewModel::refresh
                 )
             }
             state.items.isEmpty() && !state.isLoading -> item {
@@ -81,8 +77,6 @@ fun LoginRecordsScreen(navController: NavHostController) {
                         .height(260.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.History,
-                        category = EmptyCategory.Messages,
                         message = stringResource(R.string.profile_login_records_empty),
                         modifier = Modifier.fillMaxSize()
                     )

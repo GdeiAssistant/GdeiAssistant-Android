@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,8 +38,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,26 +49,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.LoginSkyline
 import cn.gdeiassistant.ui.components.hairline
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.DarkSkyStatusBar
+import cn.gdeiassistant.ui.components.scenery.LingnanScene
+import cn.gdeiassistant.ui.components.scenery.LingnanSceneTownHeight
+import cn.gdeiassistant.ui.components.scenery.SceneTime
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.scheduleimport.LocalModeEntry
 import cn.gdeiassistant.ui.theme.AppShapes
@@ -79,9 +80,7 @@ import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.util.asString
 import kotlinx.coroutines.flow.collectLatest
 
-private val LoginIconShape = RoundedCornerShape(16.dp)
-private val LoginFieldShape = RoundedCornerShape(12.dp)
-private val LoginButtonShape = RoundedCornerShape(14.dp)
+private val DuskText = Color(0xFFFFF6E6)
 
 @Composable
 fun LoginScreen(navController: NavHostController) {
@@ -126,75 +125,66 @@ private fun LoginContent(
 ) {
     val focusManager = LocalFocusManager.current
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Decorative skyline behind the form: no touch handling, no semantics.
-            LoginSkyline(modifier = Modifier.align(Alignment.BottomCenter))
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 24.dp, end = 24.dp,
-                        top = if (state.showSchoolPicker) 24.dp else 48.dp,
-                        bottom = 96.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(if (state.showSchoolPicker) 16.dp else 32.dp)
-            ) {
-                LoginHeader()
-                LoginForm(
-                    state = state,
-                    onSchoolChange = onSchoolChange,
-                    onUsernameChange = onUsernameChange,
-                    onPasswordChange = onPasswordChange,
-                    onCampusCredentialConsentChange = onCampusCredentialConsentChange,
-                    onLoginClick = {
-                        focusManager.clearFocus(force = true)
-                        onLoginClick()
-                    }
-                )
-                localEntry()
-                if (state.canUseDemoMode) {
-                    LoginMockCard(
-                        enabled = state.isMockModeEnabled,
-                        switchEnabled = !state.isLoading && !state.isMockModeUpdating,
-                        onToggle = onMockModeChange
-                    )
+    DarkSkyStatusBar()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .navigationBarsPadding()
+    ) {
+        LoginHeader()
+        Column(
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            LoginForm(
+                state = state,
+                onSchoolChange = onSchoolChange,
+                onUsernameChange = onUsernameChange,
+                onPasswordChange = onPasswordChange,
+                onCampusCredentialConsentChange = onCampusCredentialConsentChange,
+                onLoginClick = {
+                    focusManager.clearFocus(force = true)
+                    onLoginClick()
                 }
+            )
+            localEntry()
+            if (state.canUseDemoMode) {
+                LoginMockCard(
+                    enabled = state.isMockModeEnabled,
+                    switchEnabled = !state.isLoading && !state.isMockModeUpdating,
+                    onToggle = onMockModeChange
+                )
             }
         }
     }
 }
 
+/** The old town at dusk; the sky stays dark in both themes, so its text is always light. */
 @Composable
 private fun LoginHeader() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_brand_logo),
-            contentDescription = null,
+    Box(modifier = Modifier.fillMaxWidth()) {
+        LingnanScene(modifier = Modifier.matchParentSize(), time = SceneTime.DUSK)
+        Column(
             modifier = Modifier
-                .size(72.dp)
-                .clip(LoginIconShape)
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = LingnanTypography.pageTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.login_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+                .statusBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = LingnanSceneTownHeight + 20.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.app_name),
+                modifier = Modifier.semantics { heading() },
+                style = LingnanTypography.pageTitle,
+                color = DuskText
+            )
+            Text(
+                text = stringResource(R.string.login_subtitle),
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = DuskText
+            )
+        }
     }
 }
 
@@ -210,14 +200,7 @@ private fun LoginForm(
     val focusManager = LocalFocusManager.current
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = MaterialTheme.colorScheme.surface,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-        disabledContainerColor = MaterialTheme.colorScheme.surface,
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant
-    )
+    val fieldColors = lingnanTextFieldColors()
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -230,7 +213,7 @@ private fun LoginForm(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = LoginFieldShape,
+                shape = AppShapes.input,
                 color = MaterialTheme.colorScheme.errorContainer,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp
@@ -265,7 +248,7 @@ private fun LoginForm(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = stringResource(R.string.login_account_label),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
@@ -282,7 +265,7 @@ private fun LoginForm(
                 },
                 singleLine = true,
                 enabled = !state.isLoading,
-                shape = LoginFieldShape,
+                shape = AppShapes.input,
                 colors = fieldColors,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
@@ -294,7 +277,7 @@ private fun LoginForm(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = stringResource(R.string.login_password_hint),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
@@ -311,7 +294,7 @@ private fun LoginForm(
                 },
                 singleLine = true,
                 enabled = !state.isLoading,
-                shape = LoginFieldShape,
+                shape = AppShapes.input,
                 colors = fieldColors,
                 visualTransformation = if (passwordVisible) {
                     VisualTransformation.None
@@ -400,7 +383,7 @@ private fun LoginForm(
                 .fillMaxWidth()
                 .heightIn(min = 50.dp)
                 .testTag("login.submit"),
-            shape = LoginButtonShape,
+            shape = AppShapes.button,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary

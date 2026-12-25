@@ -31,24 +31,24 @@ import cn.gdeiassistant.network.mock.MockSocialProvider
 import cn.gdeiassistant.ui.navigation.Routes
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.io.File
+import java.io.OutputStream
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.io.OutputStream
-import java.util.UUID
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** Uses the actual OS picker and Android image pipeline; only the remote service is an in-memory demo. */
 @SdkSuppress(minSdkVersion = 33)
 @OptIn(ExperimentalTestApi::class)
 class MockSocialChatImageUiTest : BaseMockUiSmokeTest(
     seedSession = true,
-    initialRoute = Routes.SOCIAL_CONVERSATIONS
+    initialRoute = Routes.MESSAGES
 ) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation get() = instrumentation.uiAutomation

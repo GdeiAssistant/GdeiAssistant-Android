@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -45,15 +43,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeSelectedPhotoStrip
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.components.mergeSelectedPhotos
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -106,20 +103,13 @@ fun MarketplacePublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.marketplace_title),
-                title = stringResource(R.string.marketplace_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.marketplace_publish_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.marketplace_publish_title),
+                subtitle = stringResource(R.string.marketplace_publish_subtitle)
             )
         }
         item {
@@ -142,8 +132,7 @@ fun MarketplacePublishScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = option.displayTitle(),
                             selected = selectedTypeId == option.id,
-                            onClick = { selectedTypeId = option.id },
-                            surfaceUnselected = true
+                            onClick = { selectedTypeId = option.id }
                         )
                     }
                 }
@@ -264,17 +253,6 @@ fun MarketplacePublishScreen(navController: NavHostController) {
                         }
                     }
                 }
-                GhostButton(
-                    text = stringResource(R.string.marketplace_publish_pick_images),
-                    icon = Icons.Rounded.PhotoLibrary,
-                    onClick = {
-                        imagePicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    enabled = !state.isSubmitting && selectedImages.size < 4,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
         item {

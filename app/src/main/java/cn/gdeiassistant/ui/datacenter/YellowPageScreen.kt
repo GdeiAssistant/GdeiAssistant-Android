@@ -48,20 +48,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.YellowPageEntry
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -91,12 +90,11 @@ fun YellowPageScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.yellow_page_subtitle_short),
                 title = stringResource(R.string.yellow_page_title)
             )
         }
@@ -151,13 +149,6 @@ fun YellowPageScreen(navController: NavHostController) {
                 )
             }
         }
-        item {
-            Text(
-                text = "${stringResource(R.string.yellow_page_metric_categories)} ${state.categories.size} · ${stringResource(R.string.yellow_page_metric_entries)} ${entries.size}",
-                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         if (!state.error.isNullOrBlank()) {
             item {
                 StatusBanner(
@@ -197,8 +188,6 @@ fun YellowPageScreen(navController: NavHostController) {
                                     .height(220.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.PhoneAndroid,
-                                    category = if (hasSearchQuery) EmptyCategory.NoResults else EmptyCategory.Life,
                                     message = stringResource(
                                         if (hasSearchQuery) R.string.yellow_page_search_empty else R.string.yellow_page_empty
                                     ),
@@ -252,8 +241,7 @@ private fun CategoryRow(
             LingnanPillChip(
                 text = name,
                 selected = name == selectedName,
-                onClick = { onSelect(name) },
-                surfaceUnselected = true
+                onClick = { onSelect(name) }
             )
         }
     }
@@ -290,7 +278,7 @@ fun YellowPageDetailScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         if (entry == null) {
@@ -304,8 +292,6 @@ fun YellowPageDetailScreen(navController: NavHostController) {
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.PhoneAndroid,
-                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.yellow_page_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -318,8 +304,8 @@ fun YellowPageDetailScreen(navController: NavHostController) {
 
         item {
             LingnanPageHeader(
-                subtitle = campusLabel,
-                title = entry.section
+                title = entry.section,
+                subtitle = campusLabel
             )
         }
         item {

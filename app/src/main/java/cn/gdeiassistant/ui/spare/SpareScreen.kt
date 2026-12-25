@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,17 +53,17 @@ import cn.gdeiassistant.model.spareTypeOptions
 import cn.gdeiassistant.model.spareWeekTypeOptions
 import cn.gdeiassistant.model.spareWeekdayOptions
 import cn.gdeiassistant.model.spareZoneOptions
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
-import cn.gdeiassistant.ui.components.LingnanPillShape
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.RoomSeal
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
+import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
 private enum class SpareResultState {
@@ -91,12 +90,11 @@ fun SpareScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.spare_subtitle),
                 title = stringResource(R.string.spare_title)
             )
         }
@@ -183,18 +181,6 @@ fun SpareScreen(navController: NavHostController) {
                     )
                 }
 
-                Text(
-                    text = listOf(
-                        "${stringResource(R.string.spare_metric_zone)} ${zoneOptions.labelFor(query.zone)}",
-                        "${stringResource(R.string.spare_metric_time)} ${classNumberOptions.labelFor(query.classNumber)}",
-                        "${stringResource(R.string.spare_metric_results)} ${state.items.size}"
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
                 TintButton(
                     text = stringResource(R.string.spare_query_action),
                     onClick = viewModel::submitQuery,
@@ -244,8 +230,6 @@ fun SpareScreen(navController: NavHostController) {
                                 .height(260.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.Workspaces,
-                                category = EmptyCategory.Study,
                                 message = stringResource(R.string.spare_empty),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -261,12 +245,6 @@ fun SpareScreen(navController: NavHostController) {
                                 title = stringResource(R.string.spare_result_count_badge, state.items.size),
                                 meta = "${zoneOptions.labelFor(query.zone)} · ${typeOptions.labelFor(query.type)}"
                             )
-                            Text(
-                                text = stringResource(R.string.spare_result_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
                             state.items.forEach { item ->
                                 SpareRoomRow(item = item)
                             }
@@ -293,8 +271,8 @@ private fun SpareFilterChip(
             onClick = { expanded = true },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 40.dp),
-            shape = LingnanPillShape,
+                .heightIn(min = 48.dp),
+            shape = AppShapes.small,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp
@@ -308,7 +286,7 @@ private fun SpareFilterChip(
             ) {
                 Text(
                     text = "$title · $value",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -411,7 +389,11 @@ private fun SpareRoomRow(item: SpareRoomItem) {
                     color = MaterialTheme.colorScheme.primary
                 )
                 if (item.roomNumber.isNotBlank()) {
-                    RoomSeal(code = item.roomNumber)
+                    Text(
+                        text = item.roomNumber,
+                        style = LingnanTypography.figure,
+                        color = MaterialTheme.extendedColors.warmAccent
+                    )
                 }
             }
         }

@@ -32,12 +32,12 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.SocialFormFieldLabel
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeSelectedPhotoStrip
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.components.mergeSelectedPhotos
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -81,20 +81,13 @@ fun TopicPublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.topic_title),
-                title = stringResource(R.string.topic_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.topic_publish_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.topic_publish_title),
+                subtitle = stringResource(R.string.topic_publish_subtitle)
             )
         }
         item {

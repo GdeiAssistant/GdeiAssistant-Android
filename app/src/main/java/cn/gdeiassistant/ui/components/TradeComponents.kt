@@ -26,9 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -42,21 +42,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
+import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 
 /**
- * Shared mobile design v4 helpers for marketplace and lost-and-found screens:
+ * Shared helpers for marketplace and lost-and-found screens:
  * thumbnails, full-bleed detail galleries, dashed photo upload tiles, bottom action bars,
  * and distinct error-with-retry vs no-results empty states.
  */
@@ -107,7 +108,6 @@ fun TradeErrorState(
     message: String?,
     retryLabel: String,
     onRetry: () -> Unit,
-    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -123,8 +123,6 @@ fun TradeErrorState(
                 .height(220.dp)
         ) {
             EmptyState(
-                icon = icon,
-                category = EmptyCategory.LoadError,
                 message = stringResource(R.string.load_failed),
                 supporting = message?.takeIf { it.isNotBlank() },
                 modifier = Modifier.fillMaxSize()
@@ -149,7 +147,7 @@ fun TradeRetryBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.card,
         color = MaterialTheme.colorScheme.errorContainer
     ) {
         Row(
@@ -174,7 +172,6 @@ fun TradeNoResultsState(
     message: String,
     clearLabel: String,
     onClear: () -> Unit,
-    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -190,8 +187,6 @@ fun TradeNoResultsState(
                 .height(220.dp)
         ) {
             EmptyState(
-                icon = icon,
-                category = EmptyCategory.NoResults,
                 message = message,
                 modifier = Modifier.fillMaxSize()
             )
@@ -212,18 +207,18 @@ fun TradeThumbnailBox(
     modifier: Modifier = Modifier,
     width: Dp = 64.dp,
     height: Dp = 64.dp,
-    shape: RoundedCornerShape = LingnanTagShape
+    shape: RoundedCornerShape = AppShapes.small
 ) {
     Box(
         modifier = modifier
             .size(width = width, height = height)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (imageModel == null) {
             Icon(
-                imageVector = Icons.Rounded.Image,
+                imageVector = Icons.Outlined.Image,
                 contentDescription = contentDescription,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                 modifier = Modifier.size(22.dp)
@@ -234,25 +229,23 @@ fun TradeThumbnailBox(
                 contentDescription = contentDescription,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                loading = {
-                    Icon(
-                        imageVector = Icons.Rounded.Image,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.size(22.dp)
-                    )
-                },
-                error = {
-                    Icon(
-                        imageVector = Icons.Rounded.Image,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.size(22.dp)
-                    )
-                },
+                loading = { ThumbnailPlaceholder() },
+                error = { ThumbnailPlaceholder() },
                 success = { SubcomposeAsyncImageContent() }
             )
         }
+    }
+}
+
+@Composable
+private fun ThumbnailPlaceholder() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Outlined.Image,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -269,11 +262,11 @@ fun TradeHeroImageGallery(
             modifier = modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .background(MaterialTheme.colorScheme.surface),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Rounded.Image,
+                imageVector = Icons.Outlined.Image,
                 contentDescription = contentDescription,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(34.dp)
@@ -332,7 +325,7 @@ private fun TradeHeroImageTile(
 ) {
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(role = Role.Button, onClick = onClick)
     ) {
         SubcomposeAsyncImage(
@@ -357,7 +350,7 @@ private fun TradeHeroImageTile(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Image,
+                        imageVector = Icons.Outlined.Image,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.size(32.dp)
@@ -370,15 +363,15 @@ private fun TradeHeroImageTile(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(12.dp),
-            shape = LingnanPillShape,
+            shape = AppShapes.small,
             color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = Color.White
         ) {
             Text(
                 text = badgeText,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onPrimary
+                color = Color.White
             )
         }
     }
@@ -420,7 +413,7 @@ fun TradeImagePreviewDialog(
                     },
                     error = {
                         Icon(
-                            imageVector = Icons.Rounded.Image,
+                            imageVector = Icons.Outlined.Image,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(32.dp)
@@ -472,7 +465,7 @@ fun TradeDetailBottomBar(
                 TintButton(
                     text = primaryLabel,
                     onClick = onPrimary,
-                    modifier = Modifier.weight(2f)
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -551,13 +544,13 @@ fun TradeSelectedPhotoStrip(
                         .size(22.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    contentColor = Color.White
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = removeContentDescription,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = Color.White,
                             modifier = Modifier.size(14.dp)
                         )
                     }

@@ -30,10 +30,10 @@ class ThemeResolutionTest {
     }
 
     @Test
-    fun extendedColors_mapIllustrationAndKapok() {
-        assertEquals(GeneratedDesignTokens.Light.illustration, BrandLightIllustration)
+    fun extendedColors_mapBandAndKapok() {
+        assertEquals(GeneratedDesignTokens.Light.band, BrandLightBand)
         assertEquals(GeneratedDesignTokens.Light.kapok, BrandLightWarmAccent)
-        assertEquals(GeneratedDesignTokens.Dark.illustration, BrandDarkIllustration)
+        assertEquals(GeneratedDesignTokens.Dark.band, BrandDarkBand)
         assertEquals(GeneratedDesignTokens.Dark.kapok, BrandDarkWarmAccent)
     }
 }

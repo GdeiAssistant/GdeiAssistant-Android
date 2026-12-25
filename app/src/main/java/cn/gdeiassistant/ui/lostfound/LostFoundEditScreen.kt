@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,18 +44,17 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.LostFoundItemTypeOption
 import cn.gdeiassistant.model.LostFoundType
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.NativeImageGallery
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -121,12 +119,11 @@ fun LostFoundEditScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.lost_found_title),
                 title = stringResource(R.string.lost_found_edit_title)
             )
         }
@@ -141,8 +138,7 @@ fun LostFoundEditScreen(navController: NavHostController) {
                     isError -> TradeErrorState(
                         message = state.error,
                         retryLabel = stringResource(R.string.lost_found_retry),
-                        onRetry = viewModel::refresh,
-                        icon = Icons.Rounded.EditNote
+                        onRetry = viewModel::refresh
                     )
                     !hasItem -> Box(
                         modifier = Modifier
@@ -150,8 +146,6 @@ fun LostFoundEditScreen(navController: NavHostController) {
                             .height(240.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.EditNote,
-                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.lost_found_edit_missing),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -222,11 +216,6 @@ private fun LostFoundEditContent(
 ) {
     val fieldColors = lingnanTextFieldColors()
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            text = stringResource(R.string.lost_found_edit_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         if (imageUrls.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -280,8 +269,7 @@ private fun LostFoundEditContent(
                     LingnanPillChip(
                         text = option.displayTitle(),
                         selected = selectedItemTypeId == option.id,
-                        onClick = { onItemTypeSelected(option.id) },
-                        surfaceUnselected = true
+                        onClick = { onItemTypeSelected(option.id) }
                     )
                 }
             }

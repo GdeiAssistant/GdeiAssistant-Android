@@ -41,58 +41,21 @@
     <string name="web_browser_failed">搵唔到可用瀏覽器</string>
     <string name="web_untrusted_title">呢條連結唔喺 App 白名單入面</string>
     <string name="web_untrusted_message">為咗避免喺 App 內載入未知網站，呢條連結只可以用瀏覽器開啟。</string>
-    <string name="web_service_hint">App 內只會載入可信網站，其他連結會改用瀏覽器開啟。</string>
-    <string name="web_metric_mode">訪問模式</string>
-    <string name="web_metric_progress">載入進度</string>
-    <string name="web_metric_javascript">腳本能力</string>
-    <string name="web_mode_secure">站內載入</string>
-    <string name="web_mode_browser_only">僅瀏覽器</string>
-    <string name="web_js_enabled">已啟用</string>
-    <string name="web_js_disabled">未啟用</string>
-    <string name="web_progress_ready">已完成</string>
     <string name="web_host_unknown">未知站點</string>
     <string name="login_expired_toast">登入會話已過期，請重新登入</string>
 
     <!-- 首頁 -->
-    <string name="home_greeting_morning">早晨</string>
-    <string name="home_greeting_noon">午安</string>
-    <string name="home_greeting_afternoon">下午好</string>
-    <string name="home_greeting_evening">晚上好</string>
-    <string name="home_greeting_night">夜喇，早啲休息</string>
-    <string name="home_greeting_with_name">%1$s，%2$s同學</string>
-    <string name="home_greeting_without_name">%1$s，同學</string>
-    <string name="home_student_suffix">同學</string>
-    <string name="home_feature_group_service">校園服務</string>
-    <string name="home_feature_group_service_subtitle">課程、成績、卡務與學業支援</string>
     <string name="home_feature_group_life">生活服務</string>
-    <string name="home_feature_group_life_subtitle">校園卡、電費、黃頁同生活工具</string>
     <string name="home_system_notice_title">系統公告</string>
-    <string name="home_notice_count">共 %1$d 條</string>
     <string name="menu_grade">成績查詢</string>
     <string name="menu_schedule">課表查詢</string>
     <string name="menu_card">校園卡</string>
     <string name="menu_library">圖書館</string>
-    <string name="home_today_schedule_title">今日課表</string>
-    <string name="home_today_schedule_empty_summary">今日冇堂，好好休息吓</string>
-    <string name="home_today_schedule_count">共 %1$d 節課</string>
     <string name="home_today_schedule_empty_title">今日冇堂</string>
-    <string name="home_today_schedule_empty_body">可以放鬆吓喇</string>
-    <string name="home_week_label">第 %1$d 週</string>
     <string name="home_week_ruler_description">第 %1$d 週，共 %2$d 週</string>
-    <string name="home_today_headline_none">今天沒有課</string>
-    <string name="home_today_headline_one">今天 %1$d 節課</string>
-    <string name="home_today_headline_many">今天 %1$d 節課</string>
-    <string name="home_today_headline_one_room">今天 %1$d 節課，第一節在%2$s</string>
-    <string name="home_today_headline_many_room">今天 %1$d 節課，第一節在%2$s</string>
-    <string name="home_today_section_title">今日</string>
     <string name="home_section_unit">節</string>
     <string name="home_room_fallback">課室</string>
-    <string name="home_today_first_class">今日第一堂</string>
-    <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">查看課表</string>
-    <string name="home_stats_course_count">今日 %1$d 節課</string>
-    <string name="home_stats_no_course">今日冇堂</string>
-    <string name="home_stats_card_balance">校園卡 ¥%1$s</string>
     <string name="home_view_all">查看全部</string>
     <string name="home_interim_balance">過渡餘額</string>
     <string name="home_card_status_frozen">已凍結</string>
@@ -100,22 +63,17 @@
     <!-- 校園卡 -->
     <string name="card_title">校園卡</string>
     <string name="card_balance">餘額</string>
-    <string name="card_number_status">卡號 %1$s · 狀態 %2$s</string>
     <string name="card_recharge">充值</string>
     <string name="card_lost">掛失</string>
     <string name="card_status_title">狀態</string>
     <string name="card_status_lost">已掛失</string>
     <string name="card_status_normal">正常</string>
     <string name="card_holder_default">校園卡</string>
-    <string name="card_action_charge_subtitle">進入充值頁</string>
-    <string name="card_action_lost_subtitle">快速前往掛失</string>
     <string name="card_recent_records">消費流水</string>
-    <string name="card_recent_records_hint">按月份查看最近消費情況</string>
     <string name="card_empty_records">暫時未有消費流水</string>
     <string name="card_select_date">選擇日期查詢</string>
     <string name="card_date_filter_clear">清除</string>
     <string name="card_date_filter_confirm">查詢</string>
-    <string name="card_notice_title">使用提示</string>
     <string name="card_notice_body">如校園卡已掛失，請及時到教務處或相關窗口辦理激活後再繼續使用。</string>
     <string name="card_record_balance">餘額 %s</string>
     <string name="card_record_default">消費記錄</string>
@@ -139,8 +97,6 @@
     <string name="schedule_week_range">第%1$d周～第%2$d周</string>
     <string name="schedule_week_chip">%1$d周</string>
     <string name="schedule_week_chip_current">%1$d周 · 本周</string>
-    <string name="schedule_previous_week">上一周</string>
-    <string name="schedule_next_week">下一周</string>
     <string name="schedule_metric_course_count">課程</string>
     <string name="schedule_metric_today">今日</string>
     <string name="schedule_metric_busiest">最滿</string>
@@ -149,7 +105,6 @@
     <string name="schedule_hero_other_week">而家睇緊第%1$d周安排</string>
     <string name="schedule_current_week_badge">本周</string>
     <string name="schedule_viewing_week_badge">查看中</string>
-    <string name="schedule_week_selector_hint">左右切換，或者撳呢度睇晒所有週次</string>
     <string name="schedule_busiest_day_none">暫時未有</string>
     <string name="schedule_weekday_monday">周一</string>
     <string name="schedule_weekday_tuesday">周二</string>
@@ -169,8 +124,6 @@
     <string name="schedule_focus_empty_current">今日冇課程安排</string>
     <string name="schedule_focus_empty_day">呢日冇課程安排</string>
     <string name="schedule_focus_empty_other">呢個星期仲未有課程安排</string>
-    <string name="schedule_grid_title">周課表</string>
-    <string name="schedule_grid_subtitle">撳課程卡片可查看上課地點、教師與周次</string>
     <string name="schedule_list_title">完整課程列表</string>
     <string name="schedule_section_header">節次</string>
     <string name="schedule_empty_grid">呢個星期冇課程安排</string>
@@ -206,15 +159,9 @@
     <string name="grade_year_two">大二</string>
     <string name="grade_year_three">大三</string>
     <string name="grade_year_four">大四</string>
-    <string name="grade_selector_year">學年</string>
-    <string name="grade_selector_term">學期</string>
-    <string name="grade_filter_hint">而家學年共收錄 %1$d 門課程</string>
     <string name="grade_summary_title">%1$d 門課程</string>
-    <string name="grade_summary_subtitle">切換學期即可查看對應績點與成績明細</string>
     <string name="grade_metric_courses">課程數</string>
     <string name="grade_metric_igp">績分</string>
-    <string name="grade_list_title">%1$s成績</string>
-    <string name="grade_list_subtitle">撳課程可查看完整詳情</string>
 
     <!-- 首頁課表摘要 -->
     <string name="feature_schedule_subtitle">按周瀏覽課程安排</string>
@@ -223,10 +170,8 @@
     <string name="feature_evaluate_subtitle">提交教學評價</string>
     <string name="feature_library_subtitle">查看借閱、續借與館藏狀態</string>
     <string name="feature_card_subtitle">餘額與消費流水</string>
-    <string name="feature_about_subtitle">版本與反饋</string>
     <string name="feature_spare_subtitle">按校區和時段查詢教室</string>
     <string name="feature_graduate_exam_subtitle">查詢考研成績結果</string>
-    <string name="feature_data_center_subtitle">電費與校園黃頁工具</string>
 
     <!-- 掛失 -->
     <string name="lost_title">校園卡掛失</string>
@@ -242,13 +187,7 @@
     <string name="lost_form_title">身份校驗</string>
     <string name="lost_processing">提交緊掛失請求…</string>
     <string name="lost_success_hint">系統已受理掛失，建議盡快到線下服務點確認狀態並辦理後續手續。</string>
-    <string name="lost_step_verify">驗證密碼</string>
-    <string name="lost_step_report">提交掛失</string>
-    <string name="lost_step_followup">線下處理</string>
     <string name="lost_form_hint">輸入 6 位校園卡密碼後即可提交掛失。</string>
-    <string name="lost_action_hint">提交後校園卡消費會立即停用，請確認而家卡片確實已經遺失。</string>
-    <string name="lost_process_title">處理流程</string>
-    <string name="lost_notice_title">辦理提醒</string>
 
     <!-- 關於 -->
     <string name="about_title">關於</string>
@@ -258,11 +197,6 @@
     <string name="about_backend_title">聯繫與支援</string>
     <string name="about_official_site_url">https://gdeiassistant.cn</string>
     <string name="about_support_email">support@gdeiassistant.cn</string>
-    <string name="about_developer_title">示例數據設定</string>
-    <string name="about_mock_mode_title">啟用本地示例數據</string>
-    <string name="about_mock_mode_desc">開啟後，應用會優先使用本地示例數據，適合預覽界面和演示展示。</string>
-    <string name="about_mock_mode_restart_hint">切換後建議重啟應用，確保網絡請求與頁面狀態全部刷新。</string>
-    <string name="about_mock_mode_toast">已切換示例數據設定，建議重啟應用後繼續使用</string>
     <string name="about_open_failed">唔可以打開外部連結</string>
     <string name="about_file_size">文件大小 %s</string>
     <string name="about_metric_version">而家版本</string>
@@ -296,13 +230,8 @@
     <string name="charge_opening_alipay">開啟緊支付寶，請稍等…</string>
     <string name="charge_external_open_failed">搵唔到可以處理呢條付款連結嘅 App</string>
     <string name="charge_payment_loading">支付頁面載入中…</string>
-    <string name="charge_step_verify">校驗身份</string>
-    <string name="charge_step_order">安全下單</string>
-    <string name="charge_step_payment">拉起支付</string>
     <string name="charge_quick_amount_title">常用金額</string>
     <string name="charge_currency_unit">元</string>
-    <string name="charge_process_title">鏈路說明</string>
-    <string name="charge_process_hint">先確認賬戶狀態，再提交金額，最後在支付頁完成付款即可。</string>
     <string name="charge_order_status_title">充值訂單狀態</string>
     <string name="charge_order_recent_title">近期充值訂單</string>
     <string name="charge_order_recent_hint">睇最近提交嘅增值申請狀態</string>
@@ -327,16 +256,10 @@
     <string name="charge_order_status_label_failed">失敗</string>
     <string name="charge_order_status_label_unknown">待確認</string>
     <string name="charge_order_status_label_manual_review">核實中</string>
-    <string name="notice_detail_subtitle">睇學校公告詳情同原文。</string>
     <string name="notice_detail_body_title">通知正文</string>
-    <string name="notice_detail_notice_id_label">公告編號</string>
-    <string name="notice_detail_channel_default">校園公告</string>
-    <string name="notice_detail_paragraph_count_label">段落</string>
-    <string name="notice_detail_date_label">發佈時間</string>
     <string name="notice_detail_not_found_support">而家公告不存在，或已從本地通知列表中移除。</string>
     <string name="card_card_number">卡號</string>
     <string name="card_interim_balance">過渡餘額</string>
-    <string name="card_status">狀態</string>
 
     <!-- 成績詳情 -->
     <string name="grade_detail_title">成績詳情</string>
@@ -370,7 +293,6 @@
     <string name="cet_reset">重置</string>
     <string name="cet_refresh_checkcode">刷新驗證碼</string>
     <string name="cet_no_data">暫時未有成績數據</string>
-    <string name="cet_form_title">查詢表單</string>
     <string name="cet_result_title">查詢結果</string>
     <string name="cet_total_score">總分</string>
     <string name="cet_query_hint">看不清驗證碼時可直接刷新圖片。</string>
@@ -381,8 +303,6 @@
     <string name="cet_result_empty_hint">完成查詢後，成績結果會顯示在呢度。</string>
     <string name="cet_loading_result">查詢緊成績，請稍等…</string>
     <string name="cet_loading_title">查詢緊</string>
-    <string name="cet_mode_query_badge">待查詢</string>
-    <string name="cet_mode_ready_badge">已出結果</string>
     <string name="cet_result_type_placeholder">考試級別</string>
     <string name="cet_result_school_placeholder">學校信息待補充</string>
 
@@ -398,10 +318,7 @@
     <string name="evaluate_submit_toast">教學評價請求已完成</string>
     <string name="evaluate_notice_title">提交說明</string>
     <string name="evaluate_notice_body">評教提交後通常唔可以再次修改，請先確認而家學期課程評價內容已經準備完成。</string>
-    <string name="evaluate_form_title">評教設定</string>
     <string name="evaluate_form_subtitle">你可以先儲存，再稍後確認提交；也可以一次完成儲存並直接提交。</string>
-    <string name="evaluate_mode_saved_badge">先儲存</string>
-    <string name="evaluate_mode_direct_badge">直接提交</string>
     <string name="evaluate_mode_saved_hint">而家僅儲存評教內容，稍後仍可再次進入確認提交。</string>
     <string name="evaluate_mode_direct_hint">而家會在儲存後直接提交，請確認信息無誤後再繼續。</string>
     <string name="evaluate_notice_tip">若學校暫未開放評教，頁面會直接提示原因。</string>
@@ -409,7 +326,6 @@
     <string name="evaluate_confirm_saved_message">本次會先儲存評教內容，你仍可稍後再次進入確認並最終提交。</string>
     <string name="evaluate_confirm_direct_message">本次會儲存並直接提交評教信息，提交後通常唔可以再次修改。</string>
     <string name="evaluate_confirm_action">確認提交</string>
-    <string name="evaluate_toggle_action">切換模式</string>
 
     <!-- 資訊與消息 -->
     <string name="tab_home">首頁</string>
@@ -421,13 +337,8 @@
     <string name="news_category_college_notice">院部通知</string>
     <string name="news_category_campus_notice">通知公告</string>
     <string name="news_category_academic_update">學術動態</string>
-    <string name="messages_title">資訊信息</string>
-    <string name="messages_metric_news">新聞</string>
-    <string name="messages_metric_unread">未讀</string>
-    <string name="messages_news_action_subtitle">睇學校官網最新公開資訊</string>
     <string name="messages_system_notice_title">系統公告</string>
     <string name="messages_system_notice_empty">而家冇系統公告</string>
-    <string name="messages_system_notice_badge">系統公告</string>
     <string name="messages_interaction_title">互動消息</string>
     <string name="messages_mark_all_read">全部已讀</string>
     <string name="messages_mark_read_failed">標記消息失敗</string>
@@ -445,10 +356,6 @@
     <string name="messages_module_delivery">快遞代取</string>
     <string name="messages_module_photograph">拍好校園</string>
     <string name="spare_title">空課室</string>
-    <string name="spare_subtitle">按校區、課室類別、星期、單雙周與課節組查詢空課室。</string>
-    <string name="spare_metric_zone">校區</string>
-    <string name="spare_metric_time">節次</string>
-    <string name="spare_metric_results">結果</string>
     <string name="spare_condition_title">查詢條件</string>
     <string name="spare_zone_label">校區</string>
     <string name="spare_type_label">課室類型</string>
@@ -461,14 +368,12 @@
     <string name="spare_query_action">查詢空教室</string>
     <string name="spare_empty">設定條件後開始查詢空教室</string>
     <string name="spare_result_title">查詢結果</string>
-    <string name="spare_result_subtitle">按你揀嘅條件搵到嘅空課室</string>
     <string name="spare_result_count_badge">%1$d 間教室</string>
     <string name="spare_room_section_label">節次</string>
     <string name="spare_room_seating_label">座位</string>
     <string name="spare_room_exam_seating">考試座位：%1$s</string>
     <string name="graduate_exam_title">考研查詢</string>
     <string name="graduate_exam_backup_url">https://yz.chsi.com.cn/apply/cjcxa/</string>
-    <string name="graduate_exam_form_title">查詢信息</string>
     <string name="graduate_exam_name_hint">姓名</string>
     <string name="graduate_exam_exam_number_hint">准考證號</string>
     <string name="graduate_exam_id_number_hint">證件號碼</string>
@@ -481,8 +386,6 @@
     <string name="graduate_exam_loading_title">查詢緊</string>
     <string name="graduate_exam_loading_subtitle">成績返回後會直接展示在下方。</string>
     <string name="graduate_exam_backup_action">備用入口</string>
-    <string name="graduate_exam_mode_idle">待查詢</string>
-    <string name="graduate_exam_mode_ready">已出結果</string>
     <string name="graduate_exam_name_label">姓名</string>
     <string name="graduate_exam_signup_number_label">報名號</string>
     <string name="graduate_exam_exam_number_label">准考證號</string>
@@ -490,17 +393,11 @@
     <string name="graduate_exam_foreign_label">外國語</string>
     <string name="graduate_exam_business_one_label">業務課一</string>
     <string name="graduate_exam_business_two_label">業務課二</string>
-    <string name="data_center_title">數據查詢</string>
-    <string name="data_center_metric_tools">工具</string>
-    <string name="data_center_metric_scope">覆蓋</string>
-    <string name="data_center_metric_scope_value">電費 / 黃頁</string>
     <string name="electricity_title">電費查詢</string>
     <string name="electricity_subtitle">輸入姓名、學號同年份，就可以睇宿舍嗰一年嘅電費同用電情況。</string>
     <string name="electricity_subtitle_short">查詢宿舍電費信息</string>
     <string name="electricity_metric_year">年份</string>
     <string name="electricity_metric_total">總電費</string>
-    <string name="electricity_form_title">查詢條件</string>
-    <string name="electricity_form_hint">姓名和學號用於定位你嘅宿舍電費信息。</string>
     <string name="electricity_name_hint">姓名</string>
     <string name="electricity_student_number_hint">學號</string>
     <string name="electricity_query_action">查詢電費</string>
@@ -521,8 +418,6 @@
     <string name="electricity_error_student_number">請輸入正確學號（11 位數字）</string>
     <string name="yellow_page_title">校園黃頁</string>
     <string name="yellow_page_subtitle_short">查詢校園部門聯繫方式</string>
-    <string name="yellow_page_metric_categories">分類</string>
-    <string name="yellow_page_metric_entries">條目</string>
     <string name="yellow_page_refresh">刷新黃頁</string>
     <string name="yellow_page_empty">呢個分類暫時未有黃頁資料</string>
     <string name="yellow_page_major_phone_label">主要電話</string>
@@ -566,7 +461,6 @@
     <string name="marketplace_search_label">搜索商品關鍵詞</string>
     <string name="marketplace_search_action">搜索商品</string>
     <string name="marketplace_search_clear_action">清空搜索</string>
-    <string name="marketplace_my_items_title">個人中心</string>
     <string name="marketplace_my_items_subtitle">管理出售中與歷史狀態</string>
     <string name="marketplace_publish_title">發佈商品</string>
     <string name="marketplace_publish_subtitle">快啲將閒置物品上架</string>
@@ -577,19 +471,13 @@
     <string name="marketplace_detail_missing">搵唔到而家商品信息</string>
     <string name="marketplace_contact_title">聯繫方式</string>
     <string name="marketplace_description_title">商品說明</string>
-    <string name="marketplace_seller_title">賣家信息</string>
-    <string name="marketplace_seller_name_label">暱稱</string>
-    <string name="marketplace_seller_college_label">學院</string>
-    <string name="marketplace_seller_major_label">專業</string>
-    <string name="marketplace_seller_grade_label">年級</string>
-    <string name="marketplace_profile_title">個人中心</string>
+    <string name="marketplace_profile_title">我的發佈</string>
     <string name="marketplace_profile_empty">而家冇個人交易數據</string>
     <string name="marketplace_profile_tab_empty">而家分組下仲未有商品</string>
     <string name="marketplace_profile_tab_doing">出售中</string>
     <string name="marketplace_profile_tab_sold">已售出</string>
     <string name="marketplace_profile_tab_off">已下架</string>
     <string name="marketplace_price_label">價格</string>
-    <string name="marketplace_location_label">交易地點</string>
     <string name="marketplace_action_sold">標記售出</string>
     <string name="marketplace_action_off_shelf">下架商品</string>
     <string name="marketplace_action_put_back">恢復上架</string>
@@ -632,7 +520,6 @@
     <string name="marketplace_publish_success">商品已發佈</string>
     <string name="marketplace_publish_failed">商品發佈失敗</string>
     <string name="marketplace_edit_title">編輯商品</string>
-    <string name="marketplace_edit_subtitle">調整商品信息，圖片暫時保持不變</string>
     <string name="marketplace_edit_submit">儲存修改</string>
     <string name="marketplace_edit_submitting">儲存緊…</string>
     <string name="marketplace_edit_success">商品信息已更新</string>
@@ -646,7 +533,6 @@
     <!-- 失物招領 -->
     <string name="lost_found_title">失物招領</string>
     <string name="lost_found_refresh">刷新失物信息</string>
-    <string name="lost_found_my_items_title">個人中心</string>
     <string name="lost_found_my_items_subtitle">睇已發佈嘅尋物同招領資料</string>
     <string name="lost_found_publish_title">發佈信息</string>
     <string name="lost_found_publish_subtitle">發佈新嘅尋物或者招領資料</string>
@@ -660,16 +546,12 @@
     <string name="lost_found_detail_missing">搵唔到而家失物招領信息</string>
     <string name="lost_found_contact_title">聯繫方式</string>
     <string name="lost_found_description_title">詳細描述</string>
-    <string name="lost_found_owner_title">發佈者信息</string>
-    <string name="lost_found_owner_name_label">發佈者</string>
-    <string name="lost_found_status_label">狀態</string>
-    <string name="lost_found_profile_title">個人中心</string>
+    <string name="lost_found_profile_title">我的發佈</string>
     <string name="lost_found_profile_empty">而家冇個人失物招領記錄</string>
     <string name="lost_found_profile_tab_empty">而家分組下仲未有記錄</string>
     <string name="lost_found_profile_tab_lost">尋物</string>
     <string name="lost_found_profile_tab_found">招領</string>
     <string name="lost_found_profile_tab_did_found">已找回</string>
-    <string name="lost_found_location_label">地點</string>
     <string name="lost_found_action_edit">編輯信息</string>
     <string name="lost_found_action_mark_found">確認找回</string>
     <string name="lost_found_default_title">未命名物品</string>
@@ -712,7 +594,6 @@
     <string name="lost_found_publish_success">失物招領已發佈</string>
     <string name="lost_found_publish_failed">失物招領發佈失敗</string>
     <string name="lost_found_edit_title">編輯信息</string>
-    <string name="lost_found_edit_subtitle">調整條目內容，圖片暫時保持不變</string>
     <string name="lost_found_edit_submit">儲存修改</string>
     <string name="lost_found_edit_submitting">儲存緊…</string>
     <string name="lost_found_edit_success">失物招領信息已更新</string>
@@ -735,7 +616,6 @@
     <string name="secret_like_action">點贊這條樹洞</string>
     <string name="secret_like_count_value">點贊 %1$d</string>
     <string name="secret_comment_count_value">評論 %1$d</string>
-    <string name="secret_content_title">正文內容</string>
     <string name="secret_comment_title">寫下回應</string>
     <string name="secret_comment_placeholder">寫下你嘅回應…</string>
     <string name="secret_comment_send">發送評論</string>
@@ -747,7 +627,6 @@
     <string name="secret_toast_like_failed">點贊操作失敗</string>
     <string name="secret_missing_id">缺少樹洞編號</string>
     <string name="secret_profile_title">我嘅樹洞</string>
-    <string name="secret_profile_subtitle">睇自己發佈過嘅文字同語音樹洞。</string>
     <string name="secret_profile_empty">你仲未發佈樹洞內容</string>
     <string name="secret_voice_badge">語音樹洞</string>
     <string name="secret_text_badge">文本樹洞</string>
@@ -757,21 +636,15 @@
     <string name="secret_default_anonymous">匿名同學</string>
     <string name="secret_default_comment_empty">暫時未有評論內容</string>
     <string name="secret_timer_hint">24 小時後自動刪除</string>
-    <string name="secret_like_metric">點贊</string>
-    <string name="secret_comment_metric">評論</string>
     <string name="feature_secret_subtitle">查看匿名樹洞與回應</string>
 
     <!-- 賣室友 -->
     <string name="dating_title">賣室友</string>
     <string name="dating_feed_refresh">刷新賣室友</string>
-    <string name="dating_feed_subtitle">睇吓校園交友資料，搵你想認識嘅人。</string>
     <string name="dating_feed_empty">呢個分區暫時未有新嘅賣室友資料</string>
     <string name="dating_center_entry_title">互動中心</string>
     <string name="dating_center_entry_subtitle">睇收到嘅互動同自己嘅發佈</string>
     <string name="dating_refresh">刷新互動中心</string>
-    <string name="dating_subtitle">睇收到嘅互動、發出嘅請求，同自己嘅發佈。</string>
-    <string name="dating_metric_received">收到嘅互動</string>
-    <string name="dating_metric_posts">我嘅發佈</string>
     <string name="dating_tab_received">收到嘅互動</string>
     <string name="dating_tab_sent">我發出嘅</string>
     <string name="dating_tab_posts">我嘅發佈</string>
@@ -858,15 +731,11 @@
     <string name="express_refresh">刷新表白牆</string>
     <string name="express_my_posts_title">我嘅表白</string>
     <string name="express_my_posts_subtitle">睇自己發過嘅內容</string>
-    <string name="express_guide_title">互動說明</string>
-    <string name="express_guide_body">可以估名字、留言同讚好，睇吓同學點回應。</string>
     <string name="express_empty">而家仲未有表白內容</string>
     <string name="express_detail_title">表白詳情</string>
     <string name="express_detail_missing">搵唔到而家表白內容</string>
     <string name="express_profile_title">我嘅表白</string>
-    <string name="express_profile_subtitle">睇自己發佈過嘅表白同互動狀態。</string>
     <string name="express_profile_empty">你仲未發佈表白</string>
-    <string name="express_content_title">正文內容</string>
     <string name="express_comment_title">寫下留言</string>
     <string name="express_comment_placeholder">給這條表白留一句話…</string>
     <string name="express_comment_send">發送評論</string>
@@ -878,9 +747,6 @@
     <string name="express_guess_placeholder">輸入你估嘅名字</string>
     <string name="express_guess_action">猜一猜</string>
     <string name="express_real_name_title">真實姓名</string>
-    <string name="express_stat_like">點贊</string>
-    <string name="express_stat_comment">評論</string>
-    <string name="express_stat_guess">猜測</string>
     <string name="express_stat_matched">猜中</string>
     <string name="express_can_guess">可猜名</string>
     <string name="express_cannot_guess">不可猜名</string>
@@ -906,17 +772,11 @@
     <string name="topic_refresh">刷新話題列表</string>
     <string name="topic_my_posts_title">我嘅話題</string>
     <string name="topic_my_posts_subtitle">睇自己發佈過嘅話題</string>
-    <string name="topic_guide_title">瀏覽提示</string>
-    <string name="topic_guide_body">睇話題內容同配圖，撳圖片就可以逐張睇。</string>
     <string name="topic_empty">而家仲未有話題內容</string>
     <string name="topic_detail_title">話題詳情</string>
     <string name="topic_detail_missing">搵唔到而家話題內容</string>
     <string name="topic_profile_title">我嘅話題</string>
-    <string name="topic_profile_subtitle">睇自己發佈過嘅話題。</string>
     <string name="topic_profile_empty">你仲未發佈話題</string>
-    <string name="topic_content_title">話題正文</string>
-    <string name="topic_gallery_title">配圖</string>
-    <string name="topic_gallery_empty">呢個話題冇附圖</string>
     <string name="topic_like_action">點贊話題</string>
     <string name="topic_liked_action">已點贊</string>
     <string name="topic_stat_like">點贊</string>
@@ -949,8 +809,6 @@
     <string name="delivery_info_address">送達地址</string>
     <string name="delivery_info_phone">聯繫電話</string>
     <string name="delivery_info_pickup_code">取件碼</string>
-    <string name="delivery_info_reward">賞金</string>
-    <string name="delivery_info_time">發佈時間</string>
     <string name="delivery_info_remarks">備註</string>
     <string name="delivery_info_runner">接單者</string>
     <string name="delivery_info_accept_time">接單時間</string>
@@ -978,7 +836,6 @@
     <string name="delivery_toast_accept_failed">接單失敗</string>
     <string name="delivery_toast_finish_failed">操作失敗</string>
     <string name="delivery_mine_title">我嘅訂單</string>
-    <string name="delivery_mine_subtitle">睇自己發佈嘅訂單同接單配送記錄。</string>
     <string name="delivery_mine_empty">而家分組下仲未有相關訂單</string>
     <string name="delivery_mine_tab_published">我發佈嘅</string>
     <string name="delivery_mine_tab_accepted">我接嘅</string>
@@ -1022,15 +879,11 @@
     <string name="photograph_detail_title">作品詳情</string>
     <string name="photograph_detail_missing">搵唔到而家作品內容</string>
     <string name="photograph_profile_title">我嘅作品</string>
-    <string name="photograph_profile_subtitle">睇自己發佈過嘅拍好校園作品。</string>
     <string name="photograph_profile_empty">你仲未發佈作品</string>
     <string name="photograph_stat_photo">照片</string>
     <string name="photograph_stat_comment">評論</string>
     <string name="photograph_stat_like">點贊</string>
-    <string name="photograph_section_info">作品信息</string>
-    <string name="photograph_section_gallery">圖片</string>
     <string name="photograph_section_comments">評論</string>
-    <string name="photograph_gallery_empty">呢份作品暫時未有圖片</string>
     <string name="photograph_like_action">點贊作品</string>
     <string name="photograph_liked_action">已點贊</string>
     <string name="photograph_comment_placeholder">寫下你嘅評論</string>
@@ -1063,8 +916,6 @@
     <string name="feature_photograph_subtitle">睇吓同學影低嘅校園瞬間</string>
 
     <!-- 賬號中心與館藏重構補充 -->
-    <string name="library_collection_metric_borrowed">借閱中</string>
-    <string name="library_collection_metric_search">搜索結果</string>
     <string name="library_collection_search_title">館藏檢索</string>
     <string name="library_collection_search_label">輸入書名、作者或出版社</string>
     <string name="library_collection_search_action">開始搜索</string>
@@ -1111,15 +962,12 @@
     <string name="library_borrow_password_required">請輸入圖書館密碼</string>
     <string name="library_borrow_query_action">查詢借閱記錄</string>
     <string name="library_borrow_refresh_action">刷新借閱記錄</string>
-    <string name="library_borrow_idle">輸入圖書館密碼後即可查看而家借閱記錄。</string>
     <string name="library_borrow_loading">載入緊借閱記錄…</string>
     <string name="library_renew_dialog_title">圖書續借</string>
     <string name="library_renew_dialog_message">請輸入圖書館密碼完成續借校驗，密碼只用於本次請求。</string>
 
     <string name="profile_default_username">校園帳戶</string>
-    <string name="profile_more_services_title">更多服務</string>
     <string name="profile_account_data_title">帳戶資料</string>
-    <string name="profile_account_actions_title">帳戶功能</string>
     <string name="profile_avatar_title">頭像管理</string>
     <string name="profile_avatar_hint">建議揀清晰嘅正方形頭像圖片。上傳後會同步更新普通同高清頭像。</string>
     <string name="profile_avatar_picker_title">選擇新頭像</string>
@@ -1159,7 +1007,6 @@
     <string name="profile_bio_placeholder">一句話介紹自己…</string>
     <string name="profile_fill_nickname">請填寫暱稱</string>
     <string name="profile_select_college_first">請先選擇院系</string>
-    <string name="profile_save_profile_action">儲存資料</string>
     <string name="profile_confirm_action">確定</string>
     <string name="profile_empty_title">暫時未有個人資料</string>
     <string name="profile_empty_message">請稍後重試</string>
@@ -1170,7 +1017,6 @@
     <string name="profile_export_exporting_badge">準備中</string>
     <string name="profile_export_exported_badge">可下載</string>
     <string name="profile_export_start_action">發起導出</string>
-    <string name="profile_export_start_hint">申請匯出一份新嘅個人資料</string>
     <string name="profile_export_download_action">下載文件</string>
     <string name="profile_export_started">已提交數據導出請求</string>
     <string name="profile_export_submit_failed">提交導出請求失敗</string>
@@ -1254,11 +1100,9 @@
     <string name="profile_settings_environment_subtitle">可查看而家服務環境與服務地址信息</string>
     <string name="profile_settings_environment_release_subtitle">呢個版本只會顯示已連接嘅服務環境資料</string>
     <string name="profile_settings_environment_endpoint_title">而家服務地址</string>
-    <string name="profile_settings_version_title">而家版本</string>
     <string name="profile_settings_toggle_failed">切換設定失敗</string>
     <string name="profile_settings_campus_credentials_title">校園憑證管理</string>
     <string name="profile_settings_campus_credentials_subtitle">查看授權狀態、已儲存憑證和快速認證，並可隨時撤回授權或刪除已儲存憑證。</string>
-    <string name="profile_settings_campus_credentials_danger_title">危險操作</string>
     <string name="profile_settings_campus_credentials_loading">同步緊校園憑證狀態…</string>
     <string name="profile_settings_campus_credentials_consent_status_label">授權狀態</string>
     <string name="profile_settings_campus_credentials_saved_label">已儲存憑證</string>
@@ -1270,8 +1114,6 @@
     <string name="profile_settings_campus_credentials_status_unauthorized">未授權</string>
     <string name="profile_settings_campus_credentials_boolean_yes">是</string>
     <string name="profile_settings_campus_credentials_boolean_no">否</string>
-    <string name="profile_settings_campus_credentials_quick_auth_on">已開啟</string>
-    <string name="profile_settings_campus_credentials_quick_auth_off">已關閉</string>
     <string name="profile_settings_campus_credentials_quick_auth_enabled_subtitle">關閉後，平台將停止基於已儲存憑證進行快速認證或會話同步。</string>
     <string name="profile_settings_campus_credentials_quick_auth_disabled_subtitle">開啟前需要先授權並儲存校園憑證。</string>
     <string name="profile_settings_campus_credentials_revoke_title">撤回校園帳戶憑證授權</string>
@@ -1308,20 +1150,6 @@
     <string name="profile_info_save_failed">儲存失敗</string>
 
 
-    <string name="discovery_title">發現</string>
-    <string name="discovery_metric_secret">樹洞</string>
-    <string name="discovery_metric_express">表白</string>
-    <string name="discovery_metric_topic">話題</string>
-    <string name="discovery_secret_title">樹洞</string>
-    <string name="discovery_secret_subtitle">睇吓最近嘅匿名心情同同學嘅回應。</string>
-    <string name="discovery_express_title">表白牆</string>
-    <string name="discovery_express_subtitle">瀏覽最新留言，也可以繼續進入詳情互動。</string>
-    <string name="discovery_topic_title">話題</string>
-    <string name="discovery_topic_subtitle">按話題看看最近校園裏都在討論甚麼。</string>
-    <string name="discovery_open_secret">打開樹洞</string>
-    <string name="discovery_open_express">打開表白牆</string>
-    <string name="discovery_open_topic">打開話題</string>
-    <string name="discovery_empty">暫時未有社區內容</string>
 
     <string name="topic_search_label">搜索話題關鍵詞</string>
     <string name="topic_search_action">搜索話題</string>
@@ -1401,9 +1229,7 @@
     <string name="appearance_language_label">語言</string>
 
     <!-- Locale-aware strings -->
-    <string name="home_date_format">M月d日 EEEE</string>
     <string name="notification_channel_service">系統公告</string>
-    <string name="language_picker_title">語言 / Language</string>
     <string name="news_error_missing_id">缺少新聞編號</string>
     <string name="news_detail_not_found">搵唔到新聞內容</string>
     <string name="news_source_important">學校要聞</string>
@@ -1421,7 +1247,6 @@
     <string name="network_error_request_failed">請求失敗</string>
     <string name="network_error_server">伺服器錯誤: %d</string>
     <string name="accessibility_selected">已選擇</string>
-    <string name="accessibility_not_selected">未選擇</string>
     <string name="cet_check_code_load_failed">驗證碼載入失敗</string>
     <string name="messages_interaction_default_content">你有一則新嘅互動訊息</string>
     <string name="profile_data_missing">暫時未有個人資料</string>
@@ -1456,13 +1281,9 @@
     <string name="social_blocks_title">黑名單</string>
     <string name="social_blocks_empty_title">黑名單暫時未有人</string>
     <string name="social_blocks_empty_body">你仲未封鎖任何用戶。</string>
-    <string name="social_conversations_title">私訊對話</string>
-    <string name="social_conversations_subtitle">未讀私訊 %1$d 則</string>
     <string name="social_conversations_empty_title">暫時未有私訊</string>
     <string name="social_conversations_empty_body">可以去用戶主頁開始私訊對話。</string>
     <string name="social_conversation_no_message">暫時未有訊息</string>
-    <string name="social_messages_entry_subtitle">睇私訊對話、未讀訊息，同對方傾偈。</string>
-    <string name="social_dm_badge">私訊</string>
     <string name="social_chat_title">傾偈</string>
     <string name="social_compose_hint">輸入訊息</string>
     <string name="social_send_action">傳送</string>
@@ -1513,7 +1334,6 @@
     <string name="social_image_disabled">呢個對話暫時唔支援圖片私訊</string>
     <string name="social_error_invalid_image">圖片用唔到，或者超過大小限制</string>
 
-    <string name="social_profile_actions_title">社交同私訊</string>
     <string name="social_blocks_entry_subtitle">管理你封鎖咗嘅用戶，或者解除封鎖。</string>
     <string name="spare_room_unnamed">空課室</string>
     <string name="spare_room_default_type">一般課室</string>
@@ -1531,53 +1351,26 @@
     <string name="login_password_placeholder">請輸入密碼</string>
     <string name="login_show_password">顯示密碼</string>
     <string name="login_hide_password">隱藏密碼</string>
-    <string name="home_month_format">MMMM</string>
     <string name="home_weekday_format">EEEE</string>
-    <string name="home_week_summary">第 %1$d 週 · 共 %2$d 週</string>
-    <string name="home_greeting_clause_with_name">%1$s，%2$s。</string>
-    <string name="home_greeting_clause_without_name">%1$s。</string>
-    <string name="home_greeting_courses_none">今日冇堂。</string>
-    <string name="home_greeting_courses_one">今日有 %1$d 堂。</string>
-    <string name="home_greeting_courses_many">今日有 %1$d 堂。</string>
-    <string name="home_greeting_sentence">%1$s%2$s</string>
     <string name="home_first_class_kicker">今日第一堂</string>
-    <string name="home_remaining_courses">其餘課堂</string>
     <string name="home_section_numbered">第 %1$s 節</string>
-    <string name="home_todo_title">待辦事項</string>
-    <string name="home_todo_count">%1$d 項</string>
     <string name="home_todo_delivery">未完成嘅快遞代取</string>
-    <string name="home_todo_delivery_meta">共 %1$d 單</string>
-    <string name="home_todo_tag_delivery">代取</string>
     <string name="home_todo_interaction">未讀互動訊息</string>
-    <string name="home_todo_unread">%1$d 條未讀</string>
-    <string name="home_todo_tag_message">訊息</string>
     <string name="home_todo_service">未讀服務通知</string>
     <string name="home_todo_announcements">未讀通知公告</string>
-    <string name="home_todo_tag_notice">公告</string>
-    <string name="home_common_services_title">常用服務</string>
-    <string name="home_service_schedule">課表</string>
-    <string name="home_service_grade">成績</string>
-    <string name="home_service_library">圖書館</string>
-    <string name="home_service_card">校園卡</string>
-    <string name="home_service_spare">空課室</string>
-    <string name="home_service_cet">四六級</string>
     <string name="home_search_label">搜尋校園功能</string>
     <string name="home_search_placeholder">搜尋校園服務或入口</string>
     <string name="home_search_clear">清除搜尋</string>
-    <string name="home_category_all">全部</string>
     <string name="home_entries_title">全部功能</string>
-    <string name="home_entries_count">共 %1$d 項</string>
     <string name="home_entries_empty">搵唔到符合嘅功能</string>
 
     <!-- Mobile design v4: study screens, PE guide & next class -->
     <string name="home_next_class_kicker_with_time">下一堂 · %1$s</string>
     <string name="home_today_classes_ended_title">今日啲堂已經上完</string>
-    <string name="home_today_classes_ended_body">今日排好嘅堂已經全部完晒，撳呢度睇完整課表</string>
     <string name="home_today_schedule_week_unknown_body">學校暫未提供當前教學週，無法顯示今日課程。課表中可查看全部週次的課程。</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">週視圖</string>
     <string name="schedule_day_view_action">日視圖</string>
-    <string name="schedule_first_section_time">第一堂 %1$s</string>
     <string name="schedule_all_weeks">全部週次</string>
     <string name="schedule_week_unknown_badge">當前週次未知</string>
     <string name="schedule_empty_all_weeks">暫時冇課程安排</string>
@@ -1585,7 +1378,6 @@
     <string name="spare_room_status_free">空閒</string>
     <string name="pe_title">體測</string>
     <string name="feature_pe_subtitle">喺微信度睇學校體測成績</string>
-    <string name="pe_subtitle">學校體測系統</string>
     <string name="pe_page_title">體測成績</string>
     <string name="pe_guide_lead">體測成績由學校體測系統提供，需要喺微信入面打開。</string>
     <string name="pe_guide_body">你可以複製連結貼去微信任何傾計視窗度開，或者直接分享去微信。</string>
@@ -1597,23 +1389,16 @@
 
     <!-- Mobile design v4: all-features groups & life services -->
     <string name="home_feature_group_study">學業</string>
-    <string name="home_feature_group_study_subtitle">課表、成績、考試同圖書館</string>
     <string name="home_feature_group_social">校園社交</string>
-    <string name="home_feature_group_social_subtitle">話題、表白牆、樹洞同校園動態</string>
-    <string name="home_feature_group_other">其他</string>
-    <string name="home_entries_groups_eyebrow">學業 · 生活服務 · 校園社交</string>
-    <string name="card_v4_eyebrow">餘額 · 消費 · 掛失</string>
     <string name="yellow_page_search_placeholder">搜尋部門、校區或者電話</string>
     <string name="yellow_page_search_clear">清除搜尋條件</string>
     <string name="yellow_page_search_empty">搵唔到符合嘅黃頁資料</string>
     <string name="yellow_page_copy_action">複製號碼</string>
     <string name="yellow_page_copy_success">已經複製電話號碼</string>
     <string name="delivery_tab_hall">任務大廳</string>
-    <string name="delivery_action_mine_short">我嘅</string>
-    <string name="delivery_v4_eyebrow">代取 · 接單 · 發佈</string>
+    <string name="delivery_action_mine_short">我的</string>
 
     <!-- Mobile design v4: marketplace & lost and found -->
-    <string name="marketplace_v4_eyebrow">圖書教材 · 數碼 · 校園代步 · 生活娛樂</string>
     <string name="marketplace_no_results">搵唔到符合條件嘅商品</string>
     <string name="marketplace_clear_filters">清除篩選條件</string>
     <string name="marketplace_copy_contact">複製聯絡方式</string>
@@ -1622,7 +1407,6 @@
     <string name="marketplace_retry">重新載入</string>
     <string name="marketplace_publish_photos_label">商品圖片（至少 1 張，最多 4 張）</string>
     <string name="marketplace_remove_image">移除圖片</string>
-    <string name="lost_found_v4_eyebrow">尋物啟事 · 失物招領</string>
     <string name="lost_found_item_type_all">全部物品</string>
     <string name="lost_found_search_placeholder">搜尋物品名、地點或者分類</string>
     <string name="lost_found_search_clear">清空搜尋</string>
@@ -1632,7 +1416,6 @@
     <string name="lost_found_contact_copied">已經複製聯絡方式</string>
     <string name="lost_found_contact_owner">聯絡發佈者</string>
     <string name="lost_found_retry">重新載入</string>
-    <string name="lost_found_item_type_label">物品分類</string>
     <string name="lost_found_publish_photos_label">物品相片（至少 1 張，最多 4 張）</string>
     <string name="lost_found_remove_image">移除相片</string>
     <string name="lost_found_load_more">載入更多</string>
@@ -1644,16 +1427,11 @@
     <string name="social_v4_load_more">載入更多</string>
     <string name="social_v4_loading_more">載入緊更多…</string>
     <string name="social_v4_remove_image">移除圖片</string>
-    <string name="topic_v4_eyebrow">校園討論 · 話題交流</string>
     <string name="topic_no_results">搵唔到相關話題</string>
     <string name="topic_publish_photos_label">配圖（選填，最多 4 張）</string>
-    <string name="express_v4_eyebrow">匿名表白 · 估名互動</string>
     <string name="express_no_results">搵唔到相關表白</string>
-    <string name="secret_v4_eyebrow">匿名發佈 · 只講俾樹聽</string>
     <string name="secret_publish_mode_label">發佈形式</string>
-    <string name="dating_v4_eyebrow">校園交友 · 室友推薦</string>
     <string name="dating_publish_photo_label">配圖（選填，最多 1 張）</string>
-    <string name="photograph_v4_eyebrow">最美校園 · 最美生活</string>
     <string name="photograph_publish_photos_label">作品相片（至少 1 張，最多 4 張）</string>
     <string name="photograph_publish_category_label">作品分區</string>
     <string name="photograph_no_results">呢個分區暫時搵唔到符合條件嘅作品</string>
@@ -1661,13 +1439,9 @@
     <string name="photograph_like_count_short">%1$d 讚</string>
 
     <!-- Mobile design v4: messages, me & settings -->
-    <string name="messages_v4_eyebrow">公告 · 互動 · 私訊</string>
-    <string name="messages_tab_all">全部</string>
     <string name="messages_tab_notices">公告</string>
     <string name="messages_tab_interactions">互動</string>
     <string name="messages_tab_private">私訊</string>
-    <string name="profile_settings_v4_eyebrow">外觀 · 私隱 · 帳號安全</string>
-    <string name="appearance_v4_eyebrow">主題 · 字體大小 · 語言</string>
     <string name="schedule_import_http_warning">學校網站使用未加密的 HTTP 連線。你的登入資料和課表資料可能被他人查看或竄改。</string>
     <string name="local_mode_entry_title">其他學校的同學？毋須登入即可匯入課表</string>
     <string name="local_mode_entry_subtitle">課表只會儲存在這部手機上，不會建立帳戶。</string>
@@ -1747,4 +1521,9 @@
     <string name="schedule_import_warning_no_slots">未有提供上課時間，因此只顯示節次。</string>
     <string name="schedule_import_warning_outside_grid">部分週次或節次超出課表檢視的顯示範圍，但仍會完整儲存。</string>
     <string name="schedule_import_warning_beyond_term">部分課堂超出學校網站設定的學期週數。</string>
+    <string name="home_day_format">M月d日</string>
+    <string name="home_card_balance">校園卡結餘</string>
+    <string name="schedule_next_class">下一節課</string>
+    <string name="profile_settings_account_title">帳號與私隱</string>
+    <string name="profile_settings_more_title">其他</string>
 </resources>

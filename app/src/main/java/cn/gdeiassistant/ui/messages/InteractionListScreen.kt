@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -45,13 +43,12 @@ import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.InteractionMessage
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import kotlinx.coroutines.flow.collectLatest
@@ -98,12 +95,11 @@ fun InteractionListScreen(navController: NavController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.messages_interaction_badge),
                         title = stringResource(R.string.messages_interaction_title)
                     )
                 }
@@ -125,8 +121,7 @@ fun InteractionListScreen(navController: NavController) {
                             TradeErrorState(
                                 message = errorMessage,
                                 retryLabel = stringResource(R.string.grade_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Bolt
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -138,8 +133,6 @@ fun InteractionListScreen(navController: NavController) {
                                     .height(260.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Bolt,
-                                    category = EmptyCategory.Messages,
                                     message = stringResource(R.string.messages_interaction_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )

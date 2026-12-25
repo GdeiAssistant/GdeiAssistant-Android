@@ -27,12 +27,6 @@ class ScheduleWeeksTest {
     }
 
     @Test
-    fun previousButtonReachesAllWeeksOnlyWhenTheWeekIsUnknown() {
-        assertEquals(1, firstSelectableWeek(weekUnknown = false))
-        assertEquals(ALL_WEEKS, firstSelectableWeek(weekUnknown = true))
-    }
-
-    @Test
     fun selectionKeepsAllWeeksOnlyWhenUnknownAndClampsRealWeeks() {
         assertEquals(ALL_WEEKS, resolveWeekSelection(ALL_WEEKS, 20, weekUnknown = true))
         assertEquals(1, resolveWeekSelection(ALL_WEEKS, 20, weekUnknown = false))

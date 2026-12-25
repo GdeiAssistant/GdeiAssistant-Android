@@ -12,8 +12,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOn
@@ -25,15 +23,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToLog
 import androidx.core.view.descendants
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,6 +42,11 @@ import cn.gdeiassistant.scheduleimport.LocalTimetableStore
 import cn.gdeiassistant.scheduleimport.SourceImportCatalog
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.scheduleimport.weekSpan
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import okhttp3.Request
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -52,11 +55,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
 class MockTimetableUiTest : BaseMockUiSmokeTest() {
@@ -129,6 +127,8 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
         signIn()
         composeRule.onNodeWithTag("tab.${Routes.PROFILE}").performClick()
         await(hasTestTag("profile.identity"))
+        composeRule.onNodeWithTag("profile.settings").performScrollTo().performClick()
+        await(label(R.string.profile_settings_general_title))
         scrollTo(label(R.string.profile_logout)).performClick()
         loginEntry(saved = true).performClick()
         assertSavedTimetable()
@@ -171,18 +171,15 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
     fun unknownWeekOpensAllWeeksWithBothOverlappingCourses() {
         signIn(MockAllWeeksSchedule.USERNAME)
         val card = hasTestTag("home.scheduleWeekUnknownCard")
-        await(card).performScrollTo().assertIsDisplayed().assertHasNoClickAction()
-        val inside = hasAnyAncestor(card)
-        composeRule.onNode(inside and label(R.string.schedule_week_unknown_badge)).assertIsDisplayed()
-        composeRule.onNode(inside and label(R.string.home_today_schedule_week_unknown_body)).assertIsDisplayed()
-        val action = inside and hasClickAction()
-        composeRule.onAllNodes(action).assertCountEquals(1)
-        composeRule.onNode(action).assert(label(R.string.home_view_schedule)).performClick()
+        await(card).performScrollTo().assertIsDisplayed()
+            .assert(label(R.string.home_today_schedule_week_unknown_body))
+            .assert(label(R.string.home_view_schedule))
+            .performClick()
 
         val allWeeks = localized.getString(R.string.schedule_all_weeks)
         val badge = localized.getString(R.string.schedule_week_unknown_badge)
         await(label(R.string.schedule_week_header_subtitle, allWeeks, badge)).assertIsDisplayed()
-        composeRule.onNode(hasText(allWeeks) and hasClickAction()).assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("schedule.week").assertIsDisplayed().performClick()
         dialogNode(R.string.schedule_select_week_title).assertIsDisplayed()
         val options = composeRule.onNode(inDialog and hasScrollToIndexAction()).onChildren()
         options[0].assert(hasText(allWeeks)).assertIsDisplayed()
@@ -308,7 +305,7 @@ class MockTimetableUiTest : BaseMockUiSmokeTest() {
         if (composeRule.onAllNodes(toggle).fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNode(toggle).performClick()
         }
-        scrollTo(label(R.string.schedule_grid_title))
+        scrollTo(hasTestTag("schedule.grid"))
     }
 
     private fun gridCourse(name: String) {

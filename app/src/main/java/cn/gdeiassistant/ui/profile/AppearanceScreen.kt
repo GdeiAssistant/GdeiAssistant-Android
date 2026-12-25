@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,13 +44,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
+import cn.gdeiassistant.ui.theme.AppShapes
+import cn.gdeiassistant.ui.theme.GeneratedDesignTokens
 import kotlin.math.roundToInt
 
-private val SwatchLightColor = Color(0xFFFBF4EC)
-private val SwatchDarkColor = Color(0xFF15130F)
+private val SwatchLightColor = GeneratedDesignTokens.Light.bg
+private val SwatchDarkColor = GeneratedDesignTokens.Dark.bg
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,12 +67,11 @@ fun AppearanceScreen(
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.appearance_v4_eyebrow),
                 title = stringResource(R.string.appearance_title)
             )
         }
@@ -111,7 +110,7 @@ private fun ThemeSection(selected: String, onSelect: (String) -> Unit) {
                             onClick = { onSelect(value) },
                             role = Role.RadioButton
                         ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppShapes.card,
                     color = MaterialTheme.colorScheme.background,
                     border = BorderStroke(
                         width = if (isSelected) 2.dp else 1.dp,
@@ -151,7 +150,7 @@ private fun ThemeSection(selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 private fun ThemeSwatch(themeValue: String) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = AppShapes.small
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     when (themeValue) {
         UserPreferencesRepository.THEME_LIGHT -> {

@@ -6,11 +6,10 @@ import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.data.CardRepository
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.GradeRepository
-import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.data.MessagesRepository
-import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
+import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.DataJsonResult
 import cn.gdeiassistant.model.GradeQueryResult
 import cn.gdeiassistant.model.SessionSchool
@@ -25,6 +24,7 @@ import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.navigation.supportsService
 import cn.gdeiassistant.ui.schedule.ScheduleViewModel
 import cn.gdeiassistant.ui.util.UiText
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,7 +44,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
-import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SchoolAccessTest {
@@ -69,8 +68,6 @@ class SchoolAccessTest {
         assertTrue(routes.all(SessionSchool()::supportsService))
         assertEquals(shared, routes.filter(loginOnly::supportsService).toSet())
         assertEquals(shared + Routes.GRADE + Routes.SCHEDULE, routes.filter(academic::supportsService).toSet())
-        assertEquals(listOf(Routes.SCHEDULE, Routes.GRADE), CommonServiceRoutes.filter(academic::supportsService))
-        assertTrue(CommonServiceRoutes.none(loginOnly::supportsService))
         assertTrue(academic.supportsService(Routes.GRADE_DETAIL))
         assertFalse(loginOnly.supportsService(Routes.GRADE_DETAIL))
         listOf(Routes.LIBRARY_DETAIL, Routes.CHARGE, Routes.LOST, Routes.PROFILE_DELETE_ACCOUNT, "unknown")
@@ -198,14 +195,12 @@ class SchoolAccessTest {
         val announcements = mock<AnnouncementRepository>()
         val messages = mock<MessagesRepository>()
         val delivery = mock<DeliveryRepository>()
-        val profile = mock<ProfileRepository>()
         whenever(session.currentSchool()).thenReturn(school)
         whenever(announcements.getAnnouncements(any())).thenReturn(Result.success(emptyList()))
         whenever(announcements.getUnreadCount()).thenReturn(Result.success(0))
         whenever(messages.getCategoryUnreadCounts()).thenReturn(Result.failure(Exception("offline")))
         whenever(messages.getUnreadCount()).thenReturn(Result.success(0))
         whenever(delivery.getMine()).thenReturn(Result.failure(Exception("offline")))
-        whenever(profile.getProfile()).thenReturn(Result.failure(Exception("offline")))
-        return views.track(HomeViewModel(schedule, card, announcements, messages, delivery, profile, session) { today })
+        return views.track(HomeViewModel(schedule, card, announcements, messages, delivery, session) { today })
     }
 }

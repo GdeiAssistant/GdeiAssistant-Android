@@ -44,11 +44,12 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.RemoteAvatar
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.extendedColors
 import kotlinx.coroutines.flow.collectLatest
@@ -91,12 +92,11 @@ fun AvatarEditScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.profile_title),
                 title = stringResource(R.string.profile_avatar_title)
             )
         }
@@ -107,9 +107,8 @@ fun AvatarEditScreen(navController: NavHostController) {
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "avatar-preview"
                 ) { previewModel ->
-                    ProfileAvatar(
+                    RemoteAvatar(
                         imageModel = previewModel,
-                        fallbackLabel = state.fallbackLabel,
                         size = 128.dp
                     )
                 }

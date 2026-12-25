@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -38,20 +37,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.GraduateExamScore
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
-import cn.gdeiassistant.ui.components.KeyValueRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.LingnanInfoRow
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
@@ -71,12 +67,11 @@ fun GraduateExamScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.graduate_exam_form_title),
                 title = stringResource(R.string.graduate_exam_title)
             )
         }
@@ -139,13 +134,6 @@ private fun GraduateQuerySection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LingnanStatusTag(
-            text = stringResource(
-                if (state.score == null) R.string.graduate_exam_mode_idle else R.string.graduate_exam_mode_ready
-            ),
-            tone = if (state.score == null) LingnanTagTone.NEUTRAL else LingnanTagTone.PRIMARY
-        )
-
         OutlinedTextField(
             value = state.query.name,
             onValueChange = onNameChange,
@@ -231,8 +219,6 @@ private fun EmptyBlock() {
             .height(260.dp)
     ) {
         EmptyState(
-            icon = Icons.Rounded.School,
-            category = EmptyCategory.Study,
             message = stringResource(R.string.graduate_exam_empty),
             modifier = Modifier.fillMaxSize()
         )
@@ -292,7 +278,6 @@ private fun ScoreDetailSection(score: GraduateExamScore) {
 @Composable
 private fun ScoreInfoRow(label: String, value: String) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        KeyValueRow(label = label, value = value)
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        LingnanInfoRow(label = label, value = value)
     }
 }

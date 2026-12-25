@@ -1,9 +1,7 @@
 package cn.gdeiassistant.ui.profile
 
-import cn.gdeiassistant.MainDispatcherRule
-import cn.gdeiassistant.ui.TrackedViewModels
-import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ProfileOptionsRepository
 import cn.gdeiassistant.data.ProfileRepository
@@ -20,6 +18,8 @@ import cn.gdeiassistant.network.api.ProfileMajorOptionDto
 import cn.gdeiassistant.network.api.ProfileOptionsDto
 import cn.gdeiassistant.network.api.ProfilePatchDto
 import cn.gdeiassistant.network.api.UserProfileDto
+import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -250,13 +250,5 @@ class ProfileViewModelTest {
         assertNotNull(viewModel.state.value.profile)
         assertEquals("林知远", viewModel.state.value.profile?.nickname)
         assertEquals("资料刷新失败", viewModel.state.value.error)
-
-        // Logout clears session state and notifies coordinator + session manager.
-        viewModel.logout()
-        viewModel.awaitViewModelIdle()
-        assertNull(viewModel.state.value.profile)
-        verify(socialSessionCoordinator).onLogout()
-        verify(sessionManager).clearTokens()
-        assertFalse(viewModel.state.value.isLoading)
     }
 }

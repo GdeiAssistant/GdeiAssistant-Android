@@ -8,33 +8,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,18 +31,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -62,705 +51,363 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.model.AnnouncementItem
-import cn.gdeiassistant.model.Festival
 import cn.gdeiassistant.model.InteractionMessage
-import cn.gdeiassistant.model.SchoolNews
 import cn.gdeiassistant.model.newsSourceLabel
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.LingnanIconBadge
+import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
-import cn.gdeiassistant.ui.components.SurfaceCard
-import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.TwoPaneScreen
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
-import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.social.ChatPane
+import cn.gdeiassistant.ui.social.ChatViewModel
+import cn.gdeiassistant.ui.social.ConversationListViewModel
+import cn.gdeiassistant.ui.social.conversationItems
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
+import cn.gdeiassistant.ui.util.GdeiWindowWidthClass
+import cn.gdeiassistant.ui.util.rememberGdeiWindowWidthClass
 import kotlinx.coroutines.flow.collectLatest
 
+private const val FeedPreviewSize = 3
+
+/** Private chats, interactions and notices, one tab each. */
 @Composable
 fun MessagesScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: MessagesViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val conversationsViewModel: ConversationListViewModel = hiltViewModel()
+    val conversations by conversationsViewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasResumedOnce by remember { mutableStateOf(false) }
+    var openConversation by rememberSaveable { mutableStateOf<String?>(null) }
+    val showsChats = state.selectedTab == MessagesFilterTab.PRIVATE_CHATS
+    val isTwoPane = showsChats && rememberGdeiWindowWidthClass() == GdeiWindowWidthClass.Expanded
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (hasResumedOnce) {
-                    viewModel.refresh()
-                } else {
-                    hasResumedOnce = true
-                }
+                if (hasResumedOnce) viewModel.refresh() else hasResumedOnce = true
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
+    DisposableEffect(conversationsViewModel, showsChats) {
+        if (showsChats) conversationsViewModel.onVisible(true)
+        onDispose { if (showsChats) conversationsViewModel.onVisible(false) }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
-                is MessagesEvent.ShowMessage -> {
+                is MessagesEvent.ShowMessage ->
                     Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
-                }
             }
         }
     }
 
-    val tabs = MessagesFilterTab.entries
-    val tabLabels = listOf(
-        stringResource(R.string.messages_tab_all),
-        stringResource(R.string.messages_tab_notices),
-        stringResource(R.string.messages_tab_interactions),
-        stringResource(R.string.messages_tab_private)
-    )
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            item {
-                MessagesPlaqueHeader(
-                    isLoading = state.isLoading,
-                    onRefresh = viewModel::refresh
-                )
-            }
-
-            item {
-                LingnanUnderlineTabs(
-                    labels = tabLabels,
-                    selectedIndex = tabs.indexOf(state.selectedTab).coerceAtLeast(0),
-                    onSelect = { index -> tabs.getOrNull(index)?.let(viewModel::selectTab) }
-                )
-            }
-
-            if (state.selectedTab == MessagesFilterTab.ALL) {
-                item {
-                    MessagesOverviewBar(state = state)
-                }
-            }
-
-            if (state.selectedTab == MessagesFilterTab.ALL || state.selectedTab == MessagesFilterTab.PRIVATE_CHATS) {
-                item {
-                    PrivateChatEntryRow(
-                        dmUnreadCount = state.dmUnreadCount,
-                        onClick = { navController.navigate(Routes.SOCIAL_CONVERSATIONS) }
-                    )
-                }
-            }
-
-            if (state.selectedTab == MessagesFilterTab.ALL || state.selectedTab == MessagesFilterTab.NOTICES) {
-                item {
-                    AnnouncementSection(
-                        items = state.announcementItems.take(3),
-                        error = state.announcementError,
-                        isLoading = state.isLoading,
-                        onRetry = viewModel::refresh,
-                        onOpenAll = { navController.navigate(Routes.NOTICE_LIST) },
-                        onOpenItem = { item -> navController.navigate(Routes.noticeDetail(item.id)) }
-                    )
-                }
-                item {
-                    NewsSection(
-                        items = state.newsItems.take(3),
-                        error = state.newsError,
-                        isLoading = state.isLoading,
-                        onRetry = viewModel::refresh,
-                        onOpenAll = { navController.navigate(Routes.NEWS) },
-                        onOpenItem = { item -> navController.navigate(Routes.newsDetail(item.id)) }
-                    )
-                }
-                state.festival?.let { festival ->
-                    item {
-                        FestivalCard(festival = festival)
-                    }
-                }
-            }
-
-            if (state.selectedTab == MessagesFilterTab.ALL || state.selectedTab == MessagesFilterTab.INTERACTIONS) {
-                item {
-                    InteractionSection(
-                        items = state.interactionItems.take(3),
-                        error = state.interactionError,
-                        isLoading = state.isLoading,
-                        unreadCount = state.unreadCount,
-                        onRetry = viewModel::refresh,
-                        onMarkRead = viewModel::markMessageRead,
-                        onOpenItem = { item -> navController.openInteractionMessage(item) },
-                        onMarkAllRead = viewModel::markAllRead,
-                        onViewAll = { navController.navigate(Routes.INTERACTION_LIST) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MessagesPlaqueHeader(
-    isLoading: Boolean,
-    onRefresh: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.messages_v4_eyebrow),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = stringResource(R.string.messages_title),
-                style = LingnanTypography.pageTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        IconButton(onClick = onRefresh, enabled = !isLoading) {
+    val actions: @Composable RowScope.() -> Unit = {
+        IconButton(onClick = { navController.navigate(Routes.SOCIAL_SEARCH) }) {
             Icon(
-                imageVector = Icons.Rounded.Refresh,
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(R.string.social_search_title),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        IconButton(
+            onClick = {
+                viewModel.refresh()
+                if (showsChats) conversationsViewModel.refresh()
+            },
+            enabled = !state.isLoading
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Refresh,
                 contentDescription = stringResource(R.string.schedule_refresh),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
     }
-}
+    val tabs: LazyListScope.() -> Unit = {
+        item {
+            LingnanUnderlineTabs(
+                labels = MessagesFilterTab.entries.map { stringResource(it.labelRes) },
+                counts = listOf(state.dmUnreadCount, state.unreadCount, 0),
+                selectedIndex = state.selectedTab.ordinal,
+                onSelect = { viewModel.selectTab(MessagesFilterTab.entries[it]) }
+            )
+        }
+    }
 
-@Composable
-private fun MessagesOverviewBar(state: MessagesUiState) {
-    val totalUnread = (state.unreadCount + state.dmUnreadCount).coerceAtLeast(0)
-    SurfaceCard(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            OverviewStatColumn(
-                label = stringResource(R.string.messages_metric_news),
-                value = state.newsItems.size.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            OverviewStatColumn(
-                label = stringResource(R.string.messages_system_notice_badge),
-                value = state.announcementItems.size.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            OverviewStatColumn(
-                label = stringResource(R.string.messages_metric_unread),
-                value = totalUnread.toString(),
-                valueColor = if (totalUnread > 0) {
-                    MaterialTheme.extendedColors.warmAccent
+    if (isTwoPane) {
+        TwoPaneScreen(
+            title = stringResource(R.string.tab_messages),
+            actions = actions,
+            listPane = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)
+                ) {
+                    tabs()
+                    conversationItems(
+                        state = conversations,
+                        onRetry = conversationsViewModel::refresh,
+                        onOpen = { openConversation = it },
+                        onLoadMore = conversationsViewModel::loadMore
+                    )
+                }
+            },
+            detailPane = {
+                val conversationId = openConversation
+                if (conversationId == null) {
+                    EmptyState(
+                        message = stringResource(R.string.two_pane_empty_hint),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun OverviewStatColumn(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text = value,
-            style = LingnanTypography.sectionTitle.copy(fontSize = 19.sp).withTabularNumbers(),
-            color = valueColor,
-            maxLines = 1
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun PrivateChatEntryRow(
-    dmUnreadCount: Int,
-    onClick: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MessagesBadgedIcon(
-                icon = Icons.Rounded.ChatBubbleOutline,
-                badgeCount = dmUnreadCount
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.social_conversations_title),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    LingnanStatusTag(
-                        text = stringResource(R.string.social_dm_badge),
-                        tone = LingnanTagTone.PRIMARY
-                    )
+                    val chatViewModel: ChatViewModel = hiltViewModel()
+                    ChatPane(viewModel = chatViewModel, conversationId = conversationId)
                 }
-                Text(
-                    text = stringResource(R.string.social_messages_entry_subtitle),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
+        )
+        return
+    }
+
+    openConversation?.let { conversationId ->
+        // Window shrank below the expanded bucket: fall back to route navigation.
+        LaunchedEffect(conversationId) {
+            openConversation = null
+            navController.navigate(Routes.socialChat(conversationId))
+        }
+    }
+    LazyScreen(
+        title = "",
+        actions = actions,
+        verticalArrangement = Arrangement.Top
+    ) {
+        item { LingnanPageHeader(title = stringResource(R.string.tab_messages)) }
+        item { Box(Modifier.size(12.dp)) }
+        tabs()
+        when (state.selectedTab) {
+            MessagesFilterTab.PRIVATE_CHATS -> conversationItems(
+                state = conversations,
+                onRetry = conversationsViewModel::refresh,
+                onOpen = { navController.navigate(Routes.socialChat(it)) },
+                onLoadMore = conversationsViewModel::loadMore
+            )
+            MessagesFilterTab.INTERACTIONS -> interactionItems(
+                state = state,
+                onRetry = viewModel::refresh,
+                onMarkAllRead = viewModel::markAllRead,
+                onViewAll = { navController.navigate(Routes.INTERACTION_LIST) },
+                onOpen = { item ->
+                    viewModel.markMessageRead(item.id)
+                    navController.openInteractionMessage(item)
+                }
+            )
+            MessagesFilterTab.NOTICES -> noticeItems(
+                state = state,
+                navController = navController,
+                onRetry = viewModel::refresh
             )
         }
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-@Composable
-private fun MessagesBadgedIcon(
-    icon: ImageVector,
-    badgeCount: Int,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
-) {
-    Box(modifier = Modifier.size(40.dp)) {
-        LingnanIconBadge(
-            icon = icon,
-            contentDescription = null,
-            size = 38.dp,
-            iconSize = 19.dp,
-            containerColor = containerColor,
-            contentColor = contentColor,
-            modifier = Modifier.align(Alignment.BottomStart)
-        )
-        if (badgeCount > 0) {
-            Surface(
-                modifier = Modifier.align(Alignment.TopEnd),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.extendedColors.warmAccent,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Text(
-                    text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp).withTabularNumbers(),
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun InteractionSection(
-    items: List<InteractionMessage>,
-    error: String?,
-    isLoading: Boolean,
-    unreadCount: Int,
+private fun LazyListScope.interactionItems(
+    state: MessagesUiState,
     onRetry: () -> Unit,
-    onMarkRead: (String) -> Unit,
-    onOpenItem: (InteractionMessage) -> Unit,
     onMarkAllRead: () -> Unit,
-    onViewAll: () -> Unit
+    onViewAll: () -> Unit,
+    onOpen: (InteractionMessage) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.messages_interaction_title),
-            meta = if (unreadCount > 0) "$unreadCount" else null,
-            trailing = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (unreadCount > 0) {
-                        TextButton(
-                            onClick = onMarkAllRead,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.messages_mark_all_read),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                    TextButton(
-                        onClick = onViewAll,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_view_all),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
+    feedState(
+        isEmpty = state.interactionItems.isEmpty(),
+        isLoading = state.isLoading,
+        error = state.interactionError,
+        emptyMessage = R.string.messages_interaction_empty,
+        onRetry = onRetry
+    )
+    items(state.interactionItems.size) { index ->
+        val item = state.interactionItems[index]
+        FeedRow(
+            title = item.title,
+            body = item.content,
+            date = item.createdAt,
+            label = interactionModuleLabel(item.module),
+            unread = !item.isRead,
+            onClick = { onOpen(item) }
         )
-        SectionStateBody(
-            isEmpty = items.isEmpty(),
-            isLoading = isLoading,
-            error = error,
-            icon = Icons.Rounded.Bolt,
-            emptyMessage = stringResource(R.string.messages_interaction_empty),
-            onRetry = onRetry
-        ) {
-            items.forEach { item ->
-                MessageFeedRow(
-                    icon = Icons.Rounded.Bolt,
-                    title = item.title,
-                    body = item.content,
-                    date = item.createdAt,
-                    badge = interactionModuleLabel(item.module),
-                    unreadDot = !item.isRead,
-                    trailingStatus = if (item.isRead) {
-                        stringResource(R.string.messages_read)
-                    } else {
-                        stringResource(R.string.messages_unread)
-                    },
-                    onClick = {
-                        onMarkRead(item.id)
-                        onOpenItem(item)
-                    }
-                )
+    }
+    if (state.interactionItems.isNotEmpty()) item {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onViewAll, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.home_view_all))
+            }
+            if (state.unreadCount > 0) {
+                TextButton(onClick = onMarkAllRead, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.messages_mark_all_read))
+                }
             }
         }
     }
 }
 
-@Composable
-private fun AnnouncementSection(
-    items: List<AnnouncementItem>,
-    error: String?,
-    isLoading: Boolean,
-    onRetry: () -> Unit,
-    onOpenAll: () -> Unit,
-    onOpenItem: (AnnouncementItem) -> Unit
+private fun LazyListScope.noticeItems(
+    state: MessagesUiState,
+    navController: NavHostController,
+    onRetry: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.messages_system_notice_title),
-            trailing = {
-                TextButton(
-                    onClick = onOpenAll,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                ) {
+    state.festival?.takeIf { !it.name.isNullOrBlank() }?.let { festival ->
+        item {
+            Column(
+                modifier = Modifier.padding(top = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                LingnanSectionTitle(title = festival.name.orEmpty())
+                festival.description?.forEach { line ->
                     Text(
-                        text = stringResource(R.string.home_view_all),
-                        style = MaterialTheme.typography.labelLarge
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+        }
+    }
+    feedTitle(R.string.messages_system_notice_title) { navController.navigate(Routes.NOTICE_LIST) }
+    feedState(
+        isEmpty = state.announcementItems.isEmpty(),
+        isLoading = state.isLoading,
+        error = state.announcementError,
+        emptyMessage = R.string.messages_system_notice_empty,
+        onRetry = onRetry
+    )
+    items(state.announcementItems.size.coerceAtMost(FeedPreviewSize)) { index ->
+        val item = state.announcementItems[index]
+        FeedRow(
+            title = item.title,
+            body = item.content,
+            date = item.publishTime,
+            onClick = { navController.navigate(Routes.noticeDetail(item.id)) }
         )
-        SectionStateBody(
-            isEmpty = items.isEmpty(),
-            isLoading = isLoading,
-            error = error,
-            icon = Icons.Rounded.Campaign,
-            emptyMessage = stringResource(R.string.messages_system_notice_empty),
-            onRetry = onRetry
-        ) {
-            items.forEach { item ->
-                MessageFeedRow(
-                    icon = Icons.Rounded.Campaign,
-                    title = item.title,
-                    body = item.content.ifBlank { stringResource(R.string.article_detail_empty_body) },
-                    date = item.publishTime,
-                    badge = stringResource(R.string.messages_system_notice_badge),
-                    onClick = { onOpenItem(item) }
-                )
-            }
-        }
     }
-}
-
-@Composable
-private fun NewsSection(
-    items: List<SchoolNews>,
-    error: String?,
-    isLoading: Boolean,
-    onRetry: () -> Unit,
-    onOpenAll: () -> Unit,
-    onOpenItem: (SchoolNews) -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.news_title),
-            trailing = {
-                TextButton(
-                    onClick = onOpenAll,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_view_all),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
+    feedTitle(R.string.news_title) { navController.navigate(Routes.NEWS) }
+    feedState(
+        isEmpty = state.newsItems.isEmpty(),
+        isLoading = state.isLoading,
+        error = state.newsError,
+        emptyMessage = R.string.news_empty,
+        onRetry = onRetry
+    )
+    items(state.newsItems.size.coerceAtMost(FeedPreviewSize)) { index ->
+        val item = state.newsItems[index]
+        FeedRow(
+            title = item.title,
+            body = item.content,
+            date = item.publishDate,
+            label = newsSourceLabel(item.type),
+            onClick = { navController.navigate(Routes.newsDetail(item.id)) }
         )
-        SectionStateBody(
-            isEmpty = items.isEmpty(),
-            isLoading = isLoading,
-            error = error,
-            icon = Icons.Rounded.Newspaper,
-            emptyMessage = stringResource(R.string.news_empty),
-            onRetry = onRetry
-        ) {
-            items.forEach { item ->
-                MessageFeedRow(
-                    icon = Icons.Rounded.Newspaper,
-                    title = item.title,
-                    body = item.content.ifBlank { stringResource(R.string.article_detail_empty_body) },
-                    date = item.publishDate,
-                    badge = newsSourceLabel(item.type),
-                    onClick = { onOpenItem(item) }
-                )
+    }
+}
+
+private fun LazyListScope.feedTitle(titleRes: Int, onViewAll: () -> Unit) = item {
+    LingnanSectionTitle(
+        title = stringResource(titleRes),
+        modifier = Modifier.padding(top = 16.dp),
+        trailing = {
+            TextButton(onClick = onViewAll, contentPadding = PaddingValues(start = 12.dp)) {
+                Text(stringResource(R.string.home_view_all), style = MaterialTheme.typography.bodyMedium)
             }
         }
-    }
+    )
 }
 
-@Composable
-private fun FestivalCard(festival: Festival) {
-    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LingnanIconBadge(
-                icon = Icons.Rounded.Celebration,
-                contentDescription = null,
-                size = 38.dp,
-                iconSize = 19.dp,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                text = festival.name.orEmpty(),
-                style = LingnanTypography.sectionTitle,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        festival.description?.forEach { line ->
-            Text(
-                text = line,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionStateBody(
+/** Failure or empty line of a feed; a failure keeps the rows that are already there. */
+private fun LazyListScope.feedState(
     isEmpty: Boolean,
     isLoading: Boolean,
     error: String?,
-    icon: ImageVector,
-    emptyMessage: String,
-    onRetry: () -> Unit,
-    content: @Composable () -> Unit
+    emptyMessage: Int,
+    onRetry: () -> Unit
 ) {
-    when {
-        !error.isNullOrBlank() && isEmpty -> {
-            TradeErrorState(
-                message = error,
-                retryLabel = stringResource(R.string.grade_retry),
-                onRetry = onRetry,
-                icon = icon
-            )
-        }
-        isEmpty && !isLoading -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(176.dp)
-            ) {
-                EmptyState(
-                    icon = icon,
-                    category = EmptyCategory.Messages,
-                    message = emptyMessage,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-        else -> {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                if (!error.isNullOrBlank()) {
-                    TradeRetryBanner(
-                        message = error,
-                        retryLabel = stringResource(R.string.grade_retry),
-                        onRetry = onRetry,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-                content()
-            }
-        }
+    if (!error.isNullOrBlank()) item {
+        TradeRetryBanner(
+            message = error,
+            retryLabel = stringResource(R.string.grade_retry),
+            onRetry = onRetry,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+    } else if (isEmpty && !isLoading) item {
+        Text(
+            text = stringResource(emptyMessage),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 40.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun MessageFeedRow(
-    icon: ImageVector,
+private fun FeedRow(
     title: String,
     body: String,
     date: String,
-    badge: String,
-    unreadDot: Boolean = false,
-    trailingStatus: String? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    label: String? = null,
+    unread: Boolean = false
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
+    val unreadText = stringResource(R.string.messages_unread)
+    Column(
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (unread) contentDescription = unreadText }
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Box(modifier = Modifier.padding(top = 2.dp)) {
-                LingnanIconBadge(
-                    icon = icon,
-                    contentDescription = null,
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                if (unreadDot) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (unread) {
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(9.dp)
+                        Modifier
+                            .padding(end = 8.dp)
+                            .size(7.dp)
                             .background(MaterialTheme.extendedColors.warmAccent, CircleShape)
                     )
                 }
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 15.sp,
-                            fontWeight = if (unreadDot) FontWeight.SemiBold else FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = date,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp).withTabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
+            if (body.isNotBlank()) {
                 Text(
                     text = body,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    modifier = Modifier.padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LingnanStatusTag(
-                        text = badge,
-                        tone = LingnanTagTone.NEUTRAL
-                    )
-                    trailingStatus?.let { status ->
-                        Text(
-                            text = status,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (unreadDot) {
-                                MaterialTheme.extendedColors.warmAccent
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                }
             }
+            Text(
+                text = listOfNotNull(label, date.takeIf(String::isNotBlank)).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }

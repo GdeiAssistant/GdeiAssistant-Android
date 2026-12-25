@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -58,7 +57,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,17 +72,13 @@ import cn.gdeiassistant.model.DatingProfileDetail
 import cn.gdeiassistant.model.LocalizedProfileCatalog
 import cn.gdeiassistant.model.ProfileFormSupport
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.showEmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagShape
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
 import cn.gdeiassistant.ui.components.SocialFormFieldLabel
@@ -100,7 +94,10 @@ import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeSelectedPhotoStrip
 import cn.gdeiassistant.ui.components.TradeThumbnailBox
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
+import cn.gdeiassistant.ui.components.showEmptyState
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.AppShapes
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,20 +162,13 @@ fun DatingScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.dating_v4_eyebrow),
-                        title = stringResource(R.string.dating_title)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.dating_feed_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        title = stringResource(R.string.dating_title),
+                        subtitle = stringResource(R.string.feature_dating_subtitle)
                     )
                 }
                 item {
@@ -197,8 +187,7 @@ fun DatingScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.People
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -210,8 +199,6 @@ fun DatingScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.People,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.dating_feed_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -305,6 +292,9 @@ fun DatingDetailScreen(navController: NavHostController) {
             contentPadding = PaddingValues(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.dating_detail_title), modifier = Modifier.padding(horizontal = 20.dp))
+            }
             when {
                 state.isLoading && detail == null -> {
                     item {
@@ -319,8 +309,7 @@ fun DatingDetailScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.People
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -334,8 +323,6 @@ fun DatingDetailScreen(navController: NavHostController) {
                                 .padding(horizontal = 20.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.People,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.dating_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -442,20 +429,13 @@ fun DatingPublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.dating_title),
-                title = stringResource(R.string.dating_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.dating_publish_page_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.dating_publish_title),
+                subtitle = stringResource(R.string.dating_publish_page_subtitle)
             )
         }
         item {
@@ -466,8 +446,7 @@ fun DatingPublishScreen(navController: NavHostController) {
                     LingnanPillChip(
                         text = datingAreaLabel(area),
                         selected = selectedArea == area,
-                        onClick = { selectedArea = area },
-                        surfaceUnselected = true
+                        onClick = { selectedArea = area }
                     )
                 }
             }
@@ -480,8 +459,7 @@ fun DatingPublishScreen(navController: NavHostController) {
                     LingnanPillChip(
                         text = datingGradeLabel(grade),
                         selected = selectedGrade == grade,
-                        onClick = { selectedGrade = grade },
-                        surfaceUnselected = true
+                        onClick = { selectedGrade = grade }
                     )
                 }
             }
@@ -494,8 +472,7 @@ fun DatingPublishScreen(navController: NavHostController) {
                     LingnanPillChip(
                         text = LocalizedProfileCatalog.localizeFacultyName(faculty),
                         selected = selectedFaculty == faculty,
-                        onClick = { selectedFaculty = faculty },
-                        surfaceUnselected = true
+                        onClick = { selectedFaculty = faculty }
                     )
                 }
             }
@@ -635,7 +612,7 @@ private fun DatingFeedCard(
                 contentDescription = item.nickname,
                 width = 84.dp,
                 height = 104.dp,
-                shape = LingnanTagShape
+                shape = AppShapes.small
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -649,9 +626,8 @@ private fun DatingFeedCard(
                     Text(
                         text = item.nickname,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = FontFamily.Serif,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -707,8 +683,7 @@ private fun DatingDetailBody(
         Text(
             text = detail.profile.nickname,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 23.sp,
                 lineHeight = 31.sp
             ),

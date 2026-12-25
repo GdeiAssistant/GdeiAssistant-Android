@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SessionSchool
 import cn.gdeiassistant.ui.components.LazyScreen
@@ -18,7 +17,7 @@ internal val LocalSchool = compositionLocalOf { SessionSchool() }
 /** The service graph is opt-in for other schools. Community routes use the platform account. */
 internal fun SessionSchool.supportsService(route: String): Boolean = isDefault || when (route) {
     Routes.GRADE, Routes.GRADE_DETAIL, Routes.SCHEDULE -> hasAcademic
-    Routes.DISCOVERY, Routes.ABOUT,
+    Routes.ABOUT,
     Routes.DELIVERY, Routes.MARKETPLACE, Routes.LOST_FOUND,
     Routes.SECRET, Routes.TOPIC, Routes.EXPRESS, Routes.DATING, Routes.PHOTOGRAPH -> true
     else -> false
@@ -31,7 +30,7 @@ internal fun NavGraphBuilder.schoolDestination(
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable () -> Unit
 ) {
-    composable(route, arguments = arguments) {
+    page(route, arguments = arguments) {
         if (LocalSchool.current.supportsService(route)) content()
         else SchoolUnavailableScreen(navController)
     }

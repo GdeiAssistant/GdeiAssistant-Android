@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import cn.gdeiassistant.ui.components.ListDivider
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -22,7 +20,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -46,8 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AppLocaleSupport
-import cn.gdeiassistant.model.ProfileLocationCatalog
 import cn.gdeiassistant.model.ProfileFormSupport
+import cn.gdeiassistant.model.ProfileLocationCatalog
 import cn.gdeiassistant.model.UserProfileSummary
 import cn.gdeiassistant.ui.theme.AppShapes
 
@@ -127,209 +123,6 @@ internal fun ProfileSummaryContent(
             multiline = true
         )
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-internal fun ProfileEditingContent(
-    state: ProfileUiState,
-    onNicknameChange: (String) -> Unit,
-    onBirthdayChange: (String) -> Unit,
-    onSelectCollege: (Int) -> Unit,
-    onSelectMajor: (String?) -> Unit,
-    onSelectEnrollment: (Int?) -> Unit,
-    onBioChange: (String) -> Unit,
-    onOpenLocationPicker: (ProfileLocationField) -> Unit,
-    onCancel: () -> Unit,
-    onSave: () -> Unit,
-    onShowBirthdayPicker: () -> Unit
-) {
-    val locale = AppLocaleSupport.normalizeLocale(LocalConfiguration.current.locales[0].toLanguageTag())
-    val draft = state.draft
-    val profileOptions = state.profileOptions.localizedForLocale(locale)
-    val facultyOptions = profileOptions.faculties
-    val majorOptions = profileOptions.majorOptionsFor(draft.facultyCode, locale)
-    val canSelectMajor = profileOptions.canSelectMajor(draft.facultyCode)
-    val enrollmentYearOptions = ProfileFormSupport.enrollmentYearOptions
-    val enrollmentLabels = listOf(ProfileFormSupport.UnselectedOption) + enrollmentYearOptions.map(Int::toString)
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ProfileTextInput(
-            title = stringResource(R.string.profile_info_nickname),
-            value = draft.nickname,
-            placeholder = stringResource(R.string.profile_nickname_placeholder),
-            onValueChange = onNicknameChange
-        )
-
-        ProfileValueField(
-            title = stringResource(R.string.profile_info_birthday),
-            value = displayText(draft.birthday, stringResource(R.string.profile_not_selected)),
-            onClick = onShowBirthdayPicker,
-            leadingIcon = Icons.Rounded.CalendarMonth
-        )
-
-        ProfileSelectionField(
-            title = stringResource(R.string.profile_college_label),
-            value = profileOptions.facultyNameFor(draft.facultyCode) ?: ProfileFormSupport.UnselectedOption,
-            options = facultyOptions.map { it.label },
-            onSelect = { selectedLabel ->
-                val selectedCode = facultyOptions.firstOrNull { it.label == selectedLabel }?.code ?: 0
-                onSelectCollege(selectedCode)
-            }
-        )
-
-        ProfileSelectionField(
-            title = stringResource(R.string.profile_info_major),
-            value = profileOptions.majorLabelFor(draft.facultyCode, draft.majorCode) ?: ProfileFormSupport.UnselectedOption,
-            options = majorOptions.map { it.label },
-            enabled = canSelectMajor,
-            disabledLabel = stringResource(R.string.profile_select_college_first),
-            onSelect = { selectedLabel ->
-                val selectedCode = majorOptions.firstOrNull { it.label == selectedLabel }?.code
-                    ?.takeUnless { it == ProfileFormSupport.UnselectedCode }
-                onSelectMajor(selectedCode)
-            }
-        )
-
-        ProfileSelectionField(
-            title = stringResource(R.string.profile_info_enrollment),
-            value = draft.enrollment?.toString() ?: ProfileFormSupport.UnselectedOption,
-            options = enrollmentLabels,
-            onSelect = { selectedLabel ->
-                val index = enrollmentLabels.indexOf(selectedLabel)
-                val selectedYear = if (index > 0) enrollmentYearOptions.getOrNull(index - 1) else null
-                onSelectEnrollment(selectedYear)
-            },
-            monospace = true
-        )
-
-        ProfileValueField(
-            title = stringResource(R.string.profile_country_region_label),
-            value = displayText(ProfileLocationCatalog.selectionDisplayName(draft.locationSelection, draft.location, locale), stringResource(R.string.profile_not_selected)),
-            onClick = { onOpenLocationPicker(ProfileLocationField.Location) }
-        )
-
-        ProfileValueField(
-            title = stringResource(R.string.profile_info_hometown),
-            value = displayText(ProfileLocationCatalog.selectionDisplayName(draft.hometownSelection, draft.hometown, locale), stringResource(R.string.profile_not_selected)),
-            onClick = { onOpenLocationPicker(ProfileLocationField.Hometown) }
-        )
-
-        ProfileTextInput(
-            title = stringResource(R.string.profile_info_intro),
-            value = draft.bio,
-            placeholder = stringResource(R.string.profile_bio_placeholder),
-            onValueChange = onBioChange,
-            minLines = 3,
-            maxLines = 6,
-            singleLine = false
-        )
-
-        state.saveError?.takeIf(String::isNotBlank)?.let { errorMessage ->
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileGhostButton(
-                text = stringResource(R.string.profile_info_cancel),
-                onClick = onCancel,
-                modifier = Modifier.weight(1f)
-            )
-            ProfileTintButton(
-                text = stringResource(R.string.profile_save_profile_action),
-                onClick = onSave,
-                enabled = draft.isFormValid && !state.isSaving,
-                loading = state.isSaving,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-internal fun ProfileTextInput(
-    title: String,
-    value: String,
-    placeholder: String,
-    onValueChange: (String) -> Unit,
-    minLines: Int = 1,
-    maxLines: Int = 1,
-    singleLine: Boolean = true
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder) },
-            singleLine = singleLine,
-            minLines = minLines,
-            maxLines = maxLines,
-            shape = AppShapes.button
-        )
-    }
-}
-
-@Composable
-internal fun ProfileValueField(
-    title: String,
-    value: String,
-    onClick: () -> Unit,
-    leadingIcon: ImageVector? = null,
-    trailingContent: @Composable (() -> Unit)? = null
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            shape = AppShapes.button,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                leadingIcon?.let {
-                    Icon(
-                        imageVector = it,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                trailingContent?.invoke()
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                )
-            }
-        }
     }
 }
 

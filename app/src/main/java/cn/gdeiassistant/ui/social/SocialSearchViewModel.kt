@@ -8,6 +8,7 @@ import cn.gdeiassistant.data.SocialRepository
 import cn.gdeiassistant.model.SocialUser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class SocialSearchUiState(
     val query: String = "",
@@ -24,6 +24,8 @@ data class SocialSearchUiState(
     val nextCursor: String? = null,
     val hasMore: Boolean = false,
     val isLoading: Boolean = false,
+    /** True once a search has answered; before that an empty list is not a result. */
+    val hasSearched: Boolean = false,
     val error: String? = null
 )
 
@@ -69,6 +71,7 @@ class SocialSearchViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isLoading = false,
+                        hasSearched = true,
                         items = if (reset) page.items else (it.items + page.items).distinctBy(SocialUser::id),
                         nextCursor = page.nextCursor,
                         hasMore = page.hasMore,

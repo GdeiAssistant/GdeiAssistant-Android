@@ -6,9 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,16 +22,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AnnouncementItem
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
-import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.StatusDot
-import cn.gdeiassistant.ui.components.StatusDotTone
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 
 @Composable
 fun NoticeListScreen(
@@ -55,12 +50,11 @@ fun NoticeListScreen(
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.messages_system_notice_badge),
                 title = stringResource(R.string.home_system_notice_title)
             )
         }
@@ -69,8 +63,7 @@ fun NoticeListScreen(
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.grade_retry),
-                    onRetry = viewModel::load,
-                    icon = Icons.Rounded.Campaign
+                    onRetry = viewModel::load
                 )
             }
             state.notices.isEmpty() && !state.isLoading -> item {
@@ -80,8 +73,6 @@ fun NoticeListScreen(
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.Campaign,
-                        category = EmptyCategory.Messages,
                         message = stringResource(R.string.messages_system_notice_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -97,21 +88,10 @@ fun NoticeListScreen(
                         )
                     }
                 }
-                item {
-                    LingnanSectionTitle(
-                        title = stringResource(R.string.messages_system_notice_title),
-                        meta = stringResource(R.string.home_notice_count, state.notices.size)
-                    )
-                }
-                itemsIndexed(state.notices, key = { _, item -> item.id }) { index, notice ->
+                items(state.notices, key = { it.id }) { notice ->
                     HairlineListRow(
                         title = notice.title,
                         subtitle = notice.publishTime,
-                        leading = {
-                            StatusDot(
-                                tone = if (index == 0) StatusDotTone.KAPOK else StatusDotTone.PRIMARY
-                            )
-                        },
                         onClick = { onOpenNotice(notice) }
                     )
                 }

@@ -42,12 +42,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 
 /**
- * Shared mobile design v4 helpers for campus-social modules (topic, express, secret,
+ * Shared helpers for campus-social modules (topic, express, secret,
  * dating and photograph): circular initial avatars, subtle inline metrics, hairline
  * comment rows, search bars, circular publish FABs, photo covers and pagination footers.
  */
@@ -67,7 +68,6 @@ fun SocialAuthorAvatar(
     }
     RemoteAvatar(
         imageModel = imageModel,
-        fallbackLabel = label,
         size = size,
         modifier = clickableModifier
     )
@@ -221,14 +221,6 @@ fun SocialInlineSearchBar(
                 overflow = TextOverflow.Ellipsis
             )
         },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        },
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (query.isNotBlank()) {
@@ -276,7 +268,7 @@ fun SocialPhotoCover(
     contentDescription: String,
     modifier: Modifier = Modifier,
     height: Dp = 216.dp,
-    shape: RoundedCornerShape = RoundedCornerShape(12.dp)
+    shape: RoundedCornerShape = AppShapes.card
 ) {
     Box(
         modifier = modifier

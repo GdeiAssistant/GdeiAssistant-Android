@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,11 +25,11 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -66,13 +62,13 @@ fun PrivacySettingsScreen(navController: NavHostController) {
         // Present only once the settings have loaded, so tests can wait on it before scrolling.
         listModifier = if (state.isLoaded) Modifier.testTag("profile.privacy.list") else Modifier,
         showLoadingPlaceholder = state.isLoading && !state.isLoaded,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.profile_privacy_subtitle),
-                title = stringResource(R.string.profile_privacy_title)
+                title = stringResource(R.string.profile_privacy_title),
+                subtitle = stringResource(R.string.profile_privacy_subtitle)
             )
         }
         val errorMessage = state.error
@@ -81,8 +77,7 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = errorMessage,
                     retryLabel = stringResource(R.string.grade_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.Lock
+                    onRetry = viewModel::refresh
                 )
             }
         } else if (!errorMessage.isNullOrBlank()) {
@@ -169,28 +164,12 @@ fun PrivacySettingsScreen(navController: NavHostController) {
                 HairlineListRow(
                     title = stringResource(R.string.social_dm_privacy_title),
                     subtitle = stringResource(R.string.social_dm_privacy_entry_subtitle),
-                    leading = {
-                        Icon(
-                            imageVector = Icons.Rounded.ChatBubbleOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
                     modifier = Modifier.testTag("profile.privacy.dm"),
                     onClick = { navController.navigate(Routes.SOCIAL_DM_PRIVACY) }
                 )
                 HairlineListRow(
                     title = stringResource(R.string.social_blocks_title),
                     subtitle = stringResource(R.string.social_blocks_entry_subtitle),
-                    leading = {
-                        Icon(
-                            imageVector = Icons.Rounded.Block,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
                     modifier = Modifier.testTag("profile.privacy.blocks"),
                     onClick = { navController.navigate(Routes.SOCIAL_BLOCKS) }
                 )

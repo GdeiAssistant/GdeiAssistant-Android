@@ -35,14 +35,13 @@ import androidx.compose.ui.unit.dp
 import cn.gdeiassistant.R
 import cn.gdeiassistant.scheduleimport.ImportProblem
 import cn.gdeiassistant.scheduleimport.School
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 
 /** School search. [openingId] marks the row being opened; [openFailed] shows a retry for it. */
 @Composable
@@ -63,13 +62,13 @@ fun ImportSearchContent(
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.schedule_import_search_subtitle),
-                title = stringResource(R.string.schedule_import_title)
+                title = stringResource(R.string.schedule_import_title),
+                subtitle = stringResource(R.string.schedule_import_search_subtitle)
             )
         }
         item {
@@ -93,15 +92,12 @@ fun ImportSearchContent(
                     ),
                     retryLabel = stringResource(R.string.schedule_import_retry),
                     onRetry = onRetryIndex,
-                    icon = Icons.Rounded.School,
                     modifier = Modifier.padding(top = 24.dp)
                 )
             }
             results.isEmpty() -> item {
                 Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
                     EmptyState(
-                        icon = Icons.Rounded.Search,
-                        category = EmptyCategory.NoResults,
                         message = stringResource(R.string.schedule_import_empty_title),
                         supporting = stringResource(R.string.schedule_import_empty_body)
                     )

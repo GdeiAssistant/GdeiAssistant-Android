@@ -28,7 +28,7 @@ private fun createMockComposeRule(
     seedSession: Boolean = false,
     initialRoute: String? = null
 ): AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity> {
-    if (initialRoute == Routes.SOCIAL_CONVERSATIONS) {
+    if (initialRoute == Routes.MESSAGES) {
         MockSocialProvider.resetDemoGraph()
     }
     // Queue recomposition on Compose's test scheduler. The legacy unconfined rule
@@ -101,10 +101,11 @@ class MockMessagesUiSmokeTest : BaseMockUiSmokeTest(
 ) {
 
     @Test
-    fun mockMessagesRouteShowsAnnouncementsAndInteractions() {
-        waitForText("资讯信息")
-        composeRule.onNodeWithText("资讯信息").assertIsDisplayed()
-        composeRule.onNodeWithText("私信会话").assertIsDisplayed()
+    fun mockMessagesRouteShowsChatsInteractionsAndNotices() {
+        waitForText("苏晚晴")
+        composeRule.onNodeWithText("公告").assertIsDisplayed().performClick()
+        waitForText("系统公告")
+        composeRule.onNodeWithText("系统公告").assertIsDisplayed()
     }
 }
 
@@ -117,7 +118,7 @@ class MockMarketplaceUiSmokeTest : BaseMockUiSmokeTest(
     fun mockMarketplaceRouteShowsListAndDetail() {
         waitForText("二手交易")
         composeRule.onNodeWithText("二手交易").assertIsDisplayed()
-        composeRule.onNodeWithText("个人中心").assertIsDisplayed()
+        composeRule.onNodeWithText("我的发布").assertIsDisplayed()
         composeRule.onNodeWithText("发布商品").assertIsDisplayed()
     }
 }
@@ -131,7 +132,7 @@ class MockGradeUiSmokeTest : BaseMockUiSmokeTest(
     fun mockGradeRouteShowsAcademicContent() {
         waitForText("成绩查询")
         composeRule.onNodeWithText("成绩查询").assertIsDisplayed()
-        composeRule.onNodeWithText("学年").assertIsDisplayed()
-        composeRule.onNodeWithText("当前学年共收录 5 门课程").assertIsDisplayed()
+        composeRule.onNodeWithText("大一").assertIsDisplayed()
+        composeRule.onNodeWithText("3 门课程").assertIsDisplayed()
     }
 }

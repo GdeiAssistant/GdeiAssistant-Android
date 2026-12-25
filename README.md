@@ -115,7 +115,7 @@ Debug 构建可以在应用内切换环境和数据源；Release 构建固定 `r
 app/src/main/java/cn/gdeiassistant/
 ├── data/          本地存储与仓库层（含 UserPreferencesRepository）
 ├── di/            Hilt 模块
-├── model/         领域模型（含 CampusAccent 主题色模型）
+├── model/         领域模型
 ├── network/       Retrofit 接口与 mock 路由
 ├── scheduleimport/ 端上课表导入引擎与本地课表存储
 ├── service/       后台服务
@@ -154,7 +154,7 @@ Retrofit + OkHttp 负责 API Service 注入、Bearer Token 注入、Cookie 持�
 
 ### 主题
 
-采用《岭南书院人文风》（Warm Editorial Lingnan Academy）设计系统，与 Web / iOS / 微信小程序四端对齐：提供浅色「岭南晨纸」（`#F7F6F2`）、深色「珠江夜读」（`#0D1311`）和跟随系统三种明暗模式，内置 **榕荫翠 / 木棉丹 / 海珠蓝 / 紫荆紫** 四套正交校园主题色、4 档字体缩放与 6 种语言本地化，偏好持久保存在 `user_preferences` DataStore 中。界面效果见下方 [界面预览](#界面预览)。
+四端共用一套岭南风景与配色：首页是陈家祠、骑楼、五羊石像与广州塔，其他页面各有一座地标。提供浅色、深色和跟随系统三种模式、4 档字体缩放与 6 种语言，偏好保存在 `user_preferences` DataStore 中。设计约定见 [docs/design.md](docs/design.md)，界面效果见下方 [界面预览](#界面预览)。
 
 ## 社交与私信
 
@@ -162,7 +162,7 @@ Retrofit + OkHttp 负责 API Service 注入、Bearer Token 注入、Cookie 持�
 
 ## 界面预览
 
-Android 端在演示数据模式下的实际界面截图，由 CI 的模拟器界面测试生成（v4 岭南设计系统）：首页镂空日期与今日课程、课表、消息和个人中心，含浅色与深色；消息、个人中心为大字号。
+演示数据模式下的实际界面：首页、课表、消息和个人中心，含浅色与深色。
 
 <p align="center">
   <img src="assets/screenshots/android-home-light.png" alt="Android 首页浅色" width="260" />
@@ -171,9 +171,9 @@ Android 端在演示数据模式下的实际界面截图，由 CI 的模拟器�
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/android-messages-light.png" alt="Android 消息浅色（大字号）" width="260" />
-  <img src="assets/screenshots/android-profile-light.png" alt="Android 个人中心（大字号）" width="260" />
-  <img src="assets/screenshots/android-messages-dark.png" alt="Android 消息深色（大字号）" width="260" />
+  <img src="assets/screenshots/android-messages-light.png" alt="Android 消息浅色" width="260" />
+  <img src="assets/screenshots/android-profile-light.png" alt="Android 个人中心" width="260" />
+  <img src="assets/screenshots/android-messages-dark.png" alt="Android 消息深色" width="260" />
 </p>
 
 ## 参与贡献

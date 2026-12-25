@@ -7,7 +7,6 @@ import cn.gdeiassistant.data.CardRepository
 import cn.gdeiassistant.data.CurrentWeekUnknownException
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.MessagesRepository
-import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.data.selectScheduleForDate
@@ -36,7 +35,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
-    val displayName: String? = null,
     val isLoading: Boolean = false,
     val isScheduleLoading: Boolean = false,
     val todayCourses: List<Schedule> = emptyList(),
@@ -62,7 +60,6 @@ data class HomeUiState(
     val noticeError: String? = null,
     /** Checklist sources; null means unavailable, so the row is hidden instead of shown as zero. */
     val deliverySummary: HomeDeliverySummary? = null,
-    val deliveryPending: Int? = null,
     val interactionUnread: Int? = null,
     val serviceUnread: Int? = null,
     val announcementUnread: Int? = null
@@ -80,10 +77,6 @@ data class HomeUiState(
     fun isScheduleLoadingFor(today: LocalDate): Boolean =
         isLoading || isScheduleLoading ||
             (scheduleError == null && !scheduleUnavailable && !scheduleWeekUnknown && !isScheduleCurrentFor(today))
-
-    /** Course count for the greeting line, or null while loading, stale, or unavailable. */
-    fun greetingCourseCountFor(today: LocalDate): Int? =
-        if (isScheduleCurrentFor(today)) todayCourses.size else null
 }
 
 private fun Result<*>.isWeekUnknown(): Boolean = exceptionOrNull() is CurrentWeekUnknownException
@@ -108,7 +101,6 @@ class HomeViewModel internal constructor(
     private val announcementRepository: AnnouncementRepository,
     private val messagesRepository: MessagesRepository,
     private val deliveryRepository: DeliveryRepository,
-    private val profileRepository: ProfileRepository,
     sessionManager: SessionManager,
     private val todayProvider: () -> LocalDate
 ) : ViewModel() {
@@ -120,7 +112,6 @@ class HomeViewModel internal constructor(
         announcementRepository: AnnouncementRepository,
         messagesRepository: MessagesRepository,
         deliveryRepository: DeliveryRepository,
-        profileRepository: ProfileRepository,
         sessionManager: SessionManager
     ) : this(
         scheduleRepository = scheduleRepository,
@@ -128,7 +119,6 @@ class HomeViewModel internal constructor(
         announcementRepository = announcementRepository,
         messagesRepository = messagesRepository,
         deliveryRepository = deliveryRepository,
-        profileRepository = profileRepository,
         sessionManager = sessionManager,
         todayProvider = ::campusToday
     )
@@ -136,10 +126,7 @@ class HomeViewModel internal constructor(
     val school = sessionManager.currentSchool() ?: SessionSchool()
 
     private val _state = MutableStateFlow(
-        HomeUiState(
-            displayName = sessionManager.currentUsername()?.trim()?.takeIf(String::isNotBlank),
-            isLoading = true
-        )
+        HomeUiState(isLoading = true)
     )
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
@@ -208,14 +195,12 @@ class HomeViewModel internal constructor(
                     if (school.isDefault) cardRepository.getCardInfo() else Result.success(null)
                 }
                 val noticeDeferred = async { announcementRepository.getAnnouncements(limit = 5) }
-                val profileDeferred = async { profileRepository.getProfile() }
                 val checklistDeferred = async { loadChecklistSnapshot() }
 
                 val todayResult = todayScheduleDeferred.await()
                 val sectionTimes = sectionTimesDeferred.await()
                 val cardResult = cardDeferred.await()
                 val noticeResult = noticeDeferred.await()
-                val profileResult = profileDeferred.await()
                 val checklist = checklistDeferred.await()
 
                 if (refreshGen != fullRefreshGeneration || scheduleGen != scheduleGeneration || !isActive) {
@@ -234,9 +219,6 @@ class HomeViewModel internal constructor(
                     cachedWeekMonday = null
                 }
 
-                val nickname = profileResult.getOrNull()?.nickname?.takeIf { it.isNotBlank() }
-                    ?: _state.value.displayName
-
                 val shouldRefreshChecklistAfter = pendingChecklistRefresh
                 pendingChecklistRefresh = false
                 loadingScheduleDate = null
@@ -245,7 +227,6 @@ class HomeViewModel internal constructor(
                     current.copy(
                         isLoading = false,
                         isScheduleLoading = false,
-                        displayName = nickname,
                         todayCourses = todaySnapshot?.courses.orEmpty().sortedBy { it.position ?: Int.MAX_VALUE },
                         scheduleDate = todayResult.scheduleDateFor(requestDate),
                         currentWeek = todaySnapshot?.week,
@@ -259,7 +240,6 @@ class HomeViewModel internal constructor(
                         notices = noticeResult.getOrNull().orEmpty(),
                         noticeError = noticeResult.exceptionOrNull()?.message,
                         deliverySummary = if (applyChecklist) checklist.deliverySummary else current.deliverySummary,
-                        deliveryPending = if (applyChecklist) checklist.deliverySummary?.total else current.deliveryPending,
                         interactionUnread = if (applyChecklist) checklist.interactionUnread else current.interactionUnread,
                         serviceUnread = if (applyChecklist) checklist.serviceUnread else current.serviceUnread,
                         announcementUnread = if (applyChecklist) checklist.announcementUnread else current.announcementUnread
@@ -440,7 +420,6 @@ class HomeViewModel internal constructor(
             _state.update {
                 it.copy(
                     deliverySummary = checklist.deliverySummary,
-                    deliveryPending = checklist.deliverySummary?.total,
                     interactionUnread = checklist.interactionUnread,
                     serviceUnread = checklist.serviceUnread,
                     announcementUnread = checklist.announcementUnread

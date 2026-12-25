@@ -1,20 +1,15 @@
 package cn.gdeiassistant.ui.evaluate
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,22 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
-import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.util.asString
 import kotlinx.coroutines.flow.collectLatest
 
@@ -86,13 +76,13 @@ private fun EvaluateContent(
     LazyScreen(
         title = "",
         onBack = onBack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.evaluate_form_subtitle),
-                title = stringResource(R.string.evaluate_title)
+                title = stringResource(R.string.evaluate_title),
+                subtitle = stringResource(R.string.evaluate_form_subtitle)
             )
         }
         if (!errorText.isNullOrBlank()) {
@@ -114,9 +104,6 @@ private fun EvaluateContent(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
-        }
-        item {
-            EvaluateModeSummaryCard(state = state)
         }
         item {
             EvaluateControlsSection(
@@ -159,52 +146,6 @@ private fun EvaluateContent(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun EvaluateModeSummaryCard(state: EvaluateUiState) {
-    SurfaceCard(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.evaluate_form_title),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            LingnanStatusTag(
-                text = stringResource(
-                    if (state.directSubmit) R.string.evaluate_mode_direct_badge else R.string.evaluate_mode_saved_badge
-                ),
-                tone = if (state.directSubmit) LingnanTagTone.KAPOK else LingnanTagTone.PRIMARY
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(
-                if (state.directSubmit) R.string.evaluate_mode_direct_badge else R.string.evaluate_mode_saved_badge
-            ),
-            style = LingnanTypography.cardTitle,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        AnimatedContent(targetState = state.directSubmit, label = "evaluate_mode_description") { direct ->
-            Text(
-                text = if (direct) {
-                    stringResource(R.string.evaluate_mode_direct_hint)
-                } else {
-                    stringResource(R.string.evaluate_mode_saved_hint)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
@@ -260,17 +201,7 @@ private fun EvaluateControlsSection(
             onClick = onRequestSubmit,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isSubmitting,
-            icon = Icons.AutoMirrored.Rounded.Send
-        )
-        GhostButton(
-            text = stringResource(R.string.evaluate_toggle_action),
-            onClick = { onDirectSubmitChange(!state.directSubmit) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isSubmitting,
-            icon = Icons.Rounded.TaskAlt,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+                    )
     }
 }
 
@@ -286,12 +217,10 @@ private fun EvaluateNoticeSection() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.evaluate_notice_tip),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text(
+            text = stringResource(R.string.evaluate_notice_tip),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

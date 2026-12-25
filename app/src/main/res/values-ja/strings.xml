@@ -42,58 +42,21 @@
     <string name="web_browser_failed">利用可能なブラウザが見つかりません</string>
     <string name="web_untrusted_title">このリンクはアプリのホワイトリストに含まれていません</string>
     <string name="web_untrusted_message">アプリ内で未知のサイトを読み込まないよう、このリンクはブラウザでのみ開けるようになっています。</string>
-    <string name="web_service_hint">アプリ内では信頼済みサイトのみ読み込みます。不明なリンクは自動的にブラウザで開きます。</string>
-    <string name="web_metric_mode">アクセスモード</string>
-    <string name="web_metric_progress">読み込み進捗</string>
-    <string name="web_metric_javascript">スクリプト機能</string>
-    <string name="web_mode_secure">アプリ内読み込み</string>
-    <string name="web_mode_browser_only">ブラウザのみ</string>
-    <string name="web_js_enabled">有効</string>
-    <string name="web_js_disabled">無効</string>
-    <string name="web_progress_ready">完了</string>
     <string name="web_host_unknown">不明なサイト</string>
     <string name="login_expired_toast">ログインセッションが期限切れです。再ログインしてください</string>
 
     <!-- ホーム -->
-    <string name="home_greeting_morning">おはようございます</string>
-    <string name="home_greeting_noon">こんにちは</string>
-    <string name="home_greeting_afternoon">こんにちは</string>
-    <string name="home_greeting_evening">こんばんは</string>
-    <string name="home_greeting_night">夜遅くなりました</string>
-    <string name="home_greeting_with_name">%1$s、%2$sさん</string>
-    <string name="home_greeting_without_name">%1$s</string>
-    <string name="home_student_suffix">さん</string>
-    <string name="home_feature_group_service">キャンパスサービス</string>
-    <string name="home_feature_group_service_subtitle">授業・成績・カード・学業サポート</string>
     <string name="home_feature_group_life">生活サービス</string>
-    <string name="home_feature_group_life_subtitle">カード・電気料金・連絡先・生活ツール</string>
     <string name="home_system_notice_title">システムからのお知らせ</string>
-    <string name="home_notice_count">全 %1$d 件</string>
     <string name="menu_grade">成績照会</string>
     <string name="menu_schedule">時間割照会</string>
     <string name="menu_card">キャンパスカード</string>
     <string name="menu_library">図書館</string>
-    <string name="home_today_schedule_title">今日の時間割</string>
-    <string name="home_today_schedule_empty_summary">今日は授業なし、ゆっくり休んでください</string>
-    <string name="home_today_schedule_count">全 %1$d コマ</string>
     <string name="home_today_schedule_empty_title">本日は授業がありません</string>
-    <string name="home_today_schedule_empty_body">リラックスしましょう</string>
-    <string name="home_week_label">第 %1$d 週</string>
     <string name="home_week_ruler_description">第 %1$d 週（全 %2$d 週）</string>
-    <string name="home_today_headline_none">今日は授業がありません</string>
-    <string name="home_today_headline_one">今日は %1$d コマ</string>
-    <string name="home_today_headline_many">今日は %1$d コマ</string>
-    <string name="home_today_headline_one_room">今日は %1$d コマ、1 コマ目は%2$s</string>
-    <string name="home_today_headline_many_room">今日は %1$d コマ、1 コマ目は%2$s</string>
-    <string name="home_today_section_title">今日</string>
     <string name="home_section_unit">限</string>
     <string name="home_room_fallback">教室</string>
-    <string name="home_today_first_class">今日の最初の授業</string>
-    <string name="schedule_day_date_format">M月d日</string>
     <string name="home_view_schedule">時間割を見る</string>
-    <string name="home_stats_course_count">今日 %1$d コマ</string>
-    <string name="home_stats_no_course">今日は授業なし</string>
-    <string name="home_stats_card_balance">キャンパスカード ¥%1$s</string>
     <string name="home_view_all">すべて表示</string>
     <string name="home_interim_balance">暫定残高</string>
     <string name="home_card_status_frozen">凍結済み</string>
@@ -101,22 +64,17 @@
     <!-- キャンパスカード -->
     <string name="card_title">キャンパスカード</string>
     <string name="card_balance">残高</string>
-    <string name="card_number_status">カード番号 %1$s · ステータス %2$s</string>
     <string name="card_recharge">チャージ</string>
     <string name="card_lost">利用停止届</string>
     <string name="card_status_title">ステータス</string>
     <string name="card_status_lost">利用停止済み</string>
     <string name="card_status_normal">正常</string>
     <string name="card_holder_default">キャンパスカード</string>
-    <string name="card_action_charge_subtitle">チャージ画面へ</string>
-    <string name="card_action_lost_subtitle">利用停止届へ</string>
     <string name="card_recent_records">利用履歴</string>
-    <string name="card_recent_records_hint">月ごとに最近の利用状況を確認できます</string>
     <string name="card_empty_records">利用履歴はありません</string>
     <string name="card_select_date">日付を選択して照会</string>
     <string name="card_date_filter_clear">クリア</string>
     <string name="card_date_filter_confirm">照会</string>
-    <string name="card_notice_title">ご利用の案内</string>
     <string name="card_notice_body">キャンパスカードの利用停止済みの場合は、教務課または関連窓口で有効化手続きを行ってからご利用ください。</string>
     <string name="card_record_balance">残高 %s</string>
     <string name="card_record_default">利用記録</string>
@@ -140,8 +98,6 @@
     <string name="schedule_week_range">第%1$d週〜第%2$d週</string>
     <string name="schedule_week_chip">%1$d週</string>
     <string name="schedule_week_chip_current">%1$d週 · 今週</string>
-    <string name="schedule_previous_week">前の週</string>
-    <string name="schedule_next_week">次の週</string>
     <string name="schedule_metric_course_count">科目数</string>
     <string name="schedule_metric_today">今日</string>
     <string name="schedule_metric_busiest">最多日</string>
@@ -150,7 +106,6 @@
     <string name="schedule_hero_other_week">第%1$d週のスケジュールを表示中</string>
     <string name="schedule_current_week_badge">今週</string>
     <string name="schedule_viewing_week_badge">表示中</string>
-    <string name="schedule_week_selector_hint">左右にスワイプするか、ここをタップして全週を展開</string>
     <string name="schedule_busiest_day_none">なし</string>
     <string name="schedule_weekday_monday">月</string>
     <string name="schedule_weekday_tuesday">火</string>
@@ -170,8 +125,6 @@
     <string name="schedule_focus_empty_current">今日は授業の予定がありません</string>
     <string name="schedule_focus_empty_day">この日は授業の予定がありません</string>
     <string name="schedule_focus_empty_other">今週は授業の予定がありません</string>
-    <string name="schedule_grid_title">週間時間割</string>
-    <string name="schedule_grid_subtitle">科目カードをタップすると教室・教員・対象週を確認できます</string>
     <string name="schedule_list_title">全授業リスト</string>
     <string name="schedule_section_header">コマ</string>
     <string name="schedule_empty_grid">今週は授業の予定がありません</string>
@@ -207,15 +160,9 @@
     <string name="grade_year_two">2年</string>
     <string name="grade_year_three">3年</string>
     <string name="grade_year_four">4年</string>
-    <string name="grade_selector_year">学年</string>
-    <string name="grade_selector_term">学期</string>
-    <string name="grade_filter_hint">今年度の登録科目数：%1$d 科目</string>
     <string name="grade_summary_title">%1$d 科目</string>
-    <string name="grade_summary_subtitle">学期を切り替えて GPA と成績の詳細を確認できます</string>
     <string name="grade_metric_courses">科目数</string>
     <string name="grade_metric_igp">GPスコア</string>
-    <string name="grade_list_title">%1$sの成績</string>
-    <string name="grade_list_subtitle">科目をタップすると詳細を確認できます</string>
 
     <!-- ホーム画面 時間割概要 -->
     <string name="feature_schedule_subtitle">週ごとに授業スケジュールを確認</string>
@@ -224,10 +171,8 @@
     <string name="feature_evaluate_subtitle">授業評価を提出</string>
     <string name="feature_library_subtitle">貸出・延長・蔵書状況を確認</string>
     <string name="feature_card_subtitle">残高と利用履歴</string>
-    <string name="feature_about_subtitle">バージョン・フィードバック</string>
     <string name="feature_spare_subtitle">キャンパスと時間帯で空き教室を検索</string>
     <string name="feature_graduate_exam_subtitle">大学院入試の成績を照会</string>
-    <string name="feature_data_center_subtitle">電気料金とキャンパスイエローページ</string>
 
     <!-- 利用停止届 -->
     <string name="lost_title">キャンパスカード利用停止届</string>
@@ -243,13 +188,7 @@
     <string name="lost_form_title">本人確認</string>
     <string name="lost_processing">利用停止リクエストを送信中…</string>
     <string name="lost_success_hint">利用停止リクエストが受理されました。早めに窓口でステータスを確認し、後続手続きを行ってください。</string>
-    <string name="lost_step_verify">パスワード認証</string>
-    <string name="lost_step_report">利用停止の申請</string>
-    <string name="lost_step_followup">窓口での手続き</string>
     <string name="lost_form_hint">6桁のキャンパスカードパスワードを入力すると利用停止届を提出できます。</string>
-    <string name="lost_action_hint">提出後、キャンパスカードの決済は直ちに停止されます。カードが本当に紛失していることを確認してください。</string>
-    <string name="lost_process_title">処理の流れ</string>
-    <string name="lost_notice_title">手続きのご案内</string>
 
     <!-- アプリについて -->
     <string name="about_title">アプリについて</string>
@@ -259,11 +198,6 @@
     <string name="about_backend_title">お問い合わせ・サポート</string>
     <string name="about_official_site_url">https://gdeiassistant.cn</string>
     <string name="about_support_email">support@gdeiassistant.cn</string>
-    <string name="about_developer_title">デモデータ設定</string>
-    <string name="about_mock_mode_title">ローカルデモデータを有効化</string>
-    <string name="about_mock_mode_desc">有効にすると、アプリは画面確認やデモ表示向けにローカルのデモデータを優先して使用します。</string>
-    <string name="about_mock_mode_restart_hint">切り替え後はアプリを再起動し、通信と画面状態を完全に更新してください。</string>
-    <string name="about_mock_mode_toast">デモデータ設定を切り替えました。再起動後に続行してください</string>
     <string name="about_open_failed">外部リンクを開けません</string>
     <string name="about_file_size">ファイルサイズ %s</string>
     <string name="about_metric_version">現在のバージョン</string>
@@ -297,13 +231,8 @@
     <string name="charge_opening_alipay">Alipay を起動しています。しばらくお待ちください…</string>
     <string name="charge_external_open_failed">決済リンクを処理できるアプリが見つかりません</string>
     <string name="charge_payment_loading">決済画面を読み込み中…</string>
-    <string name="charge_step_verify">本人確認</string>
-    <string name="charge_step_order">安全な注文</string>
-    <string name="charge_step_payment">決済の起動</string>
     <string name="charge_quick_amount_title">よく使う金額</string>
     <string name="charge_currency_unit">元</string>
-    <string name="charge_process_title">処理フローの説明</string>
-    <string name="charge_process_hint">まずアカウント状態を確認し、金額を入力、最後に決済画面で支払いを完了してください。</string>
     <string name="charge_order_status_title">チャージ注文ステータス</string>
     <string name="charge_order_recent_title">最近のチャージ注文</string>
     <string name="charge_order_recent_hint">最近送信したチャージリクエストの状態を確認します</string>
@@ -328,16 +257,10 @@
     <string name="charge_order_status_label_failed">失敗</string>
     <string name="charge_order_status_label_unknown">確認待ち</string>
     <string name="charge_order_status_label_manual_review">確認中</string>
-    <string name="notice_detail_subtitle">学校のお知らせの詳細と原文を確認できます。</string>
     <string name="notice_detail_body_title">通知本文</string>
-    <string name="notice_detail_notice_id_label">お知らせ番号</string>
-    <string name="notice_detail_channel_default">キャンパスのお知らせ</string>
-    <string name="notice_detail_paragraph_count_label">段落数</string>
-    <string name="notice_detail_date_label">公開日時</string>
     <string name="notice_detail_not_found_support">このお知らせは存在しないか、ローカル通知リストから削除されています。</string>
     <string name="card_card_number">カード番号</string>
     <string name="card_interim_balance">暫定残高</string>
-    <string name="card_status">ステータス</string>
 
     <!-- 成績詳細 -->
     <string name="grade_detail_title">成績詳細</string>
@@ -371,7 +294,6 @@
     <string name="cet_reset">リセット</string>
     <string name="cet_refresh_checkcode">認証コードを更新</string>
     <string name="cet_no_data">成績データがありません</string>
-    <string name="cet_form_title">照会フォーム</string>
     <string name="cet_result_title">照会結果</string>
     <string name="cet_total_score">合計点</string>
     <string name="cet_query_hint">認証コードが読みにくい場合は画像を更新できます。</string>
@@ -382,8 +304,6 @@
     <string name="cet_result_empty_hint">照会完了後、成績結果がここに表示されます。</string>
     <string name="cet_loading_result">成績を照会中です。しばらくお待ちください…</string>
     <string name="cet_loading_title">照会中</string>
-    <string name="cet_mode_query_badge">未照会</string>
-    <string name="cet_mode_ready_badge">結果あり</string>
     <string name="cet_result_type_placeholder">試験レベル</string>
     <string name="cet_result_school_placeholder">学校情報は準備中です</string>
 
@@ -399,10 +319,7 @@
     <string name="evaluate_submit_toast">授業評価リクエストが完了しました</string>
     <string name="evaluate_notice_title">提出の説明</string>
     <string name="evaluate_notice_body">評価提出後は通常修正できません。今学期の授業評価の内容が確定しているか確認してください。</string>
-    <string name="evaluate_form_title">評価設定</string>
     <string name="evaluate_form_subtitle">先に保存しておいて後で提出するか、一度に保存と提出を完了することもできます。</string>
-    <string name="evaluate_mode_saved_badge">保存のみ</string>
-    <string name="evaluate_mode_direct_badge">直接提出</string>
     <string name="evaluate_mode_saved_hint">現在は評価内容の保存のみです。後で再度確認して提出できます。</string>
     <string name="evaluate_mode_direct_hint">現在は保存後に直接提出されます。内容に間違いがないか確認してから進んでください。</string>
     <string name="evaluate_notice_tip">学校で評価受付が開始されていない場合は、ページにその理由が表示されます。</string>
@@ -410,7 +327,6 @@
     <string name="evaluate_confirm_saved_message">今回は評価内容を保存のみします。後で再度確認して最終提出できます。</string>
     <string name="evaluate_confirm_direct_message">今回は評価内容を保存し、直接提出します。提出後は通常修正できません。</string>
     <string name="evaluate_confirm_action">提出を確認</string>
-    <string name="evaluate_toggle_action">モードを切替</string>
 
     <!-- ニュースとメッセージ -->
     <string name="tab_home">ホーム</string>
@@ -422,13 +338,8 @@
     <string name="news_category_college_notice">学部通知</string>
     <string name="news_category_campus_notice">お知らせ</string>
     <string name="news_category_academic_update">学術動向</string>
-    <string name="messages_title">ニュース情報</string>
-    <string name="messages_metric_news">ニュース</string>
-    <string name="messages_metric_unread">未読</string>
-    <string name="messages_news_action_subtitle">大学公式サイトで公開された最新情報を見る</string>
     <string name="messages_system_notice_title">システムのお知らせ</string>
     <string name="messages_system_notice_empty">システムのお知らせはありません</string>
-    <string name="messages_system_notice_badge">システムのお知らせ</string>
     <string name="messages_interaction_title">インタラクションメッセージ</string>
     <string name="messages_mark_all_read">すべて既読にする</string>
     <string name="messages_mark_read_failed">メッセージの既読処理に失敗しました</string>
@@ -446,10 +357,6 @@
     <string name="messages_module_delivery">宅配代取</string>
     <string name="messages_module_photograph">キャンパスフォト</string>
     <string name="spare_title">空き教室</string>
-    <string name="spare_subtitle">キャンパス、教室タイプ、曜日、隔週区分とコマで空き教室を検索できます。</string>
-    <string name="spare_metric_zone">キャンパス</string>
-    <string name="spare_metric_time">コマ</string>
-    <string name="spare_metric_results">結果</string>
     <string name="spare_condition_title">検索条件</string>
     <string name="spare_zone_label">キャンパス</string>
     <string name="spare_type_label">教室タイプ</string>
@@ -462,14 +369,12 @@
     <string name="spare_query_action">空き教室を検索</string>
     <string name="spare_empty">条件を設定してから空き教室を検索してください</string>
     <string name="spare_result_title">検索結果</string>
-    <string name="spare_result_subtitle">現在の条件で絞り込まれた利用可能な教室</string>
     <string name="spare_result_count_badge">%1$d 教室</string>
     <string name="spare_room_section_label">コマ</string>
     <string name="spare_room_seating_label">座席数</string>
     <string name="spare_room_exam_seating">試験用座席数：%1$s</string>
     <string name="graduate_exam_title">大学院入試照会</string>
     <string name="graduate_exam_backup_url">https://yz.chsi.com.cn/apply/cjcxa/</string>
-    <string name="graduate_exam_form_title">照会情報</string>
     <string name="graduate_exam_name_hint">氏名</string>
     <string name="graduate_exam_exam_number_hint">受験番号</string>
     <string name="graduate_exam_id_number_hint">身分証番号</string>
@@ -482,8 +387,6 @@
     <string name="graduate_exam_loading_title">照会中</string>
     <string name="graduate_exam_loading_subtitle">成績が返されると下に表示されます。</string>
     <string name="graduate_exam_backup_action">代替入口</string>
-    <string name="graduate_exam_mode_idle">未照会</string>
-    <string name="graduate_exam_mode_ready">結果あり</string>
     <string name="graduate_exam_name_label">氏名</string>
     <string name="graduate_exam_signup_number_label">出願番号</string>
     <string name="graduate_exam_exam_number_label">受験番号</string>
@@ -491,17 +394,11 @@
     <string name="graduate_exam_foreign_label">外国語</string>
     <string name="graduate_exam_business_one_label">専門科目一</string>
     <string name="graduate_exam_business_two_label">専門科目二</string>
-    <string name="data_center_title">データ照会</string>
-    <string name="data_center_metric_tools">ツール</string>
-    <string name="data_center_metric_scope">対象範囲</string>
-    <string name="data_center_metric_scope_value">電気料金 / イエローページ</string>
     <string name="electricity_title">電気料金照会</string>
     <string name="electricity_subtitle">氏名、学籍番号、年度を入力すると、寮の年間電気料金と使用状況を確認できます。</string>
     <string name="electricity_subtitle_short">寮の電気料金を照会</string>
     <string name="electricity_metric_year">年度</string>
     <string name="electricity_metric_total">電気料金合計</string>
-    <string name="electricity_form_title">検索条件</string>
-    <string name="electricity_form_hint">氏名と学籍番号で寮の電気料金情報を特定します。</string>
     <string name="electricity_name_hint">氏名</string>
     <string name="electricity_student_number_hint">学籍番号</string>
     <string name="electricity_query_action">電気料金を照会</string>
@@ -522,8 +419,6 @@
     <string name="electricity_error_student_number">正しい学籍番号を入力してください（11桁の数字）</string>
     <string name="yellow_page_title">キャンパスイエローページ</string>
     <string name="yellow_page_subtitle_short">キャンパス内の部署連絡先を検索</string>
-    <string name="yellow_page_metric_categories">カテゴリ</string>
-    <string name="yellow_page_metric_entries">件数</string>
     <string name="yellow_page_refresh">イエローページを更新</string>
     <string name="yellow_page_empty">現在のカテゴリには表示可能なイエローページ情報がありません</string>
     <string name="yellow_page_major_phone_label">主要電話番号</string>
@@ -567,7 +462,6 @@
     <string name="marketplace_search_label">商品のキーワードを検索</string>
     <string name="marketplace_search_action">商品を検索</string>
     <string name="marketplace_search_clear_action">検索をクリア</string>
-    <string name="marketplace_my_items_title">マイページ</string>
     <string name="marketplace_my_items_subtitle">出品中と過去の状態を管理</string>
     <string name="marketplace_publish_title">商品を出品</string>
     <string name="marketplace_publish_subtitle">新しい中古品をすぐに出品</string>
@@ -578,19 +472,13 @@
     <string name="marketplace_detail_missing">この商品情報が見つかりません</string>
     <string name="marketplace_contact_title">連絡先</string>
     <string name="marketplace_description_title">商品説明</string>
-    <string name="marketplace_seller_title">出品者情報</string>
-    <string name="marketplace_seller_name_label">ニックネーム</string>
-    <string name="marketplace_seller_college_label">学部</string>
-    <string name="marketplace_seller_major_label">専攻</string>
-    <string name="marketplace_seller_grade_label">学年</string>
-    <string name="marketplace_profile_title">マイページ</string>
+    <string name="marketplace_profile_title">自分の投稿</string>
     <string name="marketplace_profile_empty">個人の取引データがありません</string>
     <string name="marketplace_profile_tab_empty">このグループにはまだ商品がありません</string>
     <string name="marketplace_profile_tab_doing">出品中</string>
     <string name="marketplace_profile_tab_sold">売却済み</string>
     <string name="marketplace_profile_tab_off">出品終了</string>
     <string name="marketplace_price_label">価格</string>
-    <string name="marketplace_location_label">取引場所</string>
     <string name="marketplace_action_sold">売却済みにする</string>
     <string name="marketplace_action_off_shelf">出品を終了</string>
     <string name="marketplace_action_put_back">出品を再開</string>
@@ -633,7 +521,6 @@
     <string name="marketplace_publish_success">商品が出品されました</string>
     <string name="marketplace_publish_failed">商品の出品に失敗しました</string>
     <string name="marketplace_edit_title">商品を編集</string>
-    <string name="marketplace_edit_subtitle">商品情報を変更できます。画像は現在変更できません</string>
     <string name="marketplace_edit_submit">変更を保存</string>
     <string name="marketplace_edit_submitting">保存中…</string>
     <string name="marketplace_edit_success">商品情報が更新されました</string>
@@ -647,7 +534,6 @@
     <!-- 落とし物 -->
     <string name="lost_found_title">落とし物</string>
     <string name="lost_found_refresh">落とし物情報を更新</string>
-    <string name="lost_found_my_items_title">マイページ</string>
     <string name="lost_found_my_items_subtitle">投稿した捜し物と拾得物を確認</string>
     <string name="lost_found_publish_title">情報を投稿</string>
     <string name="lost_found_publish_subtitle">新しい捜し物または拾得物の情報を投稿</string>
@@ -661,16 +547,12 @@
     <string name="lost_found_detail_missing">この落とし物情報が見つかりません</string>
     <string name="lost_found_contact_title">連絡先</string>
     <string name="lost_found_description_title">詳細説明</string>
-    <string name="lost_found_owner_title">投稿者情報</string>
-    <string name="lost_found_owner_name_label">投稿者</string>
-    <string name="lost_found_status_label">ステータス</string>
-    <string name="lost_found_profile_title">マイページ</string>
+    <string name="lost_found_profile_title">自分の投稿</string>
     <string name="lost_found_profile_empty">個人の落とし物記録がありません</string>
     <string name="lost_found_profile_tab_empty">このグループにはまだ記録がありません</string>
     <string name="lost_found_profile_tab_lost">捜し物</string>
     <string name="lost_found_profile_tab_found">拾得物</string>
     <string name="lost_found_profile_tab_did_found">発見済み</string>
-    <string name="lost_found_location_label">場所</string>
     <string name="lost_found_action_edit">情報を編集</string>
     <string name="lost_found_action_mark_found">発見済みにする</string>
     <string name="lost_found_default_title">未命名の物品</string>
@@ -713,7 +595,6 @@
     <string name="lost_found_publish_success">落とし物情報が投稿されました</string>
     <string name="lost_found_publish_failed">落とし物情報の投稿に失敗しました</string>
     <string name="lost_found_edit_title">情報を編集</string>
-    <string name="lost_found_edit_subtitle">内容を変更できます。画像は現在変更できません</string>
     <string name="lost_found_edit_submit">変更を保存</string>
     <string name="lost_found_edit_submitting">保存中…</string>
     <string name="lost_found_edit_success">落とし物情報が更新されました</string>
@@ -736,7 +617,6 @@
     <string name="secret_like_action">いいねする</string>
     <string name="secret_like_count_value">いいね %1$d</string>
     <string name="secret_comment_count_value">コメント %1$d</string>
-    <string name="secret_content_title">本文</string>
     <string name="secret_comment_title">コメントを書く</string>
     <string name="secret_comment_placeholder">コメントを書いてください…</string>
     <string name="secret_comment_send">コメントを送信</string>
@@ -748,7 +628,6 @@
     <string name="secret_toast_like_failed">いいね操作に失敗しました</string>
     <string name="secret_missing_id">投稿番号がありません</string>
     <string name="secret_profile_title">マイ投稿</string>
-    <string name="secret_profile_subtitle">自分が投稿したテキストと音声の匿名コンテンツをまとめて確認できます。</string>
     <string name="secret_profile_empty">自分が投稿した匿名コンテンツはまだありません</string>
     <string name="secret_voice_badge">音声投稿</string>
     <string name="secret_text_badge">テキスト投稿</string>
@@ -758,21 +637,15 @@
     <string name="secret_default_anonymous">匿名さん</string>
     <string name="secret_default_comment_empty">コメント内容なし</string>
     <string name="secret_timer_hint">24時間後に自動削除</string>
-    <string name="secret_like_metric">いいね</string>
-    <string name="secret_comment_metric">コメント</string>
     <string name="feature_secret_subtitle">匿名掲示板とコメントを見る</string>
 
     <!-- ルームメイト紹介 -->
     <string name="dating_title">ルームメイト紹介</string>
     <string name="dating_feed_refresh">ルームメイト紹介を更新</string>
-    <string name="dating_feed_subtitle">学内のプロフィールを見て、気になる人を見つけましょう。</string>
     <string name="dating_feed_empty">現在のセクションには新しいプロフィールがありません</string>
     <string name="dating_center_entry_title">インタラクションセンター</string>
     <string name="dating_center_entry_subtitle">受け取ったアプローチとマイ投稿を確認</string>
     <string name="dating_refresh">インタラクションセンターを更新</string>
-    <string name="dating_subtitle">届いた交流、送ったリクエスト、自分の投稿を確認できます。</string>
-    <string name="dating_metric_received">受け取ったアプローチ</string>
-    <string name="dating_metric_posts">マイ投稿</string>
     <string name="dating_tab_received">受け取ったアプローチ</string>
     <string name="dating_tab_sent">送信済み</string>
     <string name="dating_tab_posts">マイ投稿</string>
@@ -859,15 +732,11 @@
     <string name="express_refresh">告白ボードを更新</string>
     <string name="express_my_posts_title">マイ告白</string>
     <string name="express_my_posts_subtitle">自分の投稿を見る</string>
-    <string name="express_guide_title">インタラクション説明</string>
-    <string name="express_guide_body">名前当てやコメント、いいねで、同級生と交流できます。</string>
     <string name="express_empty">まだ告白コンテンツがありません</string>
     <string name="express_detail_title">告白詳細</string>
     <string name="express_detail_missing">この告白コンテンツが見つかりません</string>
     <string name="express_profile_title">マイ告白</string>
-    <string name="express_profile_subtitle">自分が投稿した告白コンテンツとインタラクション状態をまとめて確認できます。</string>
     <string name="express_profile_empty">自分の告白はまだありません</string>
-    <string name="express_content_title">本文</string>
     <string name="express_comment_title">メッセージを書く</string>
     <string name="express_comment_placeholder">この告白に一言残してください…</string>
     <string name="express_comment_send">コメントを送信</string>
@@ -879,9 +748,6 @@
     <string name="express_guess_placeholder">名前を入力して推測</string>
     <string name="express_guess_action">推測する</string>
     <string name="express_real_name_title">本名</string>
-    <string name="express_stat_like">いいね</string>
-    <string name="express_stat_comment">コメント</string>
-    <string name="express_stat_guess">推測</string>
     <string name="express_stat_matched">的中</string>
     <string name="express_can_guess">名前当て可</string>
     <string name="express_cannot_guess">名前当て不可</string>
@@ -907,17 +773,11 @@
     <string name="topic_refresh">トピック一覧を更新</string>
     <string name="topic_my_posts_title">マイトピック</string>
     <string name="topic_my_posts_subtitle">自分が投稿したトピックを見る</string>
-    <string name="topic_guide_title">閲覧のヒント</string>
-    <string name="topic_guide_body">話題の内容や画像を確認できます。画像をタップすると、1枚ずつ表示できます。</string>
     <string name="topic_empty">まだトピックがありません</string>
     <string name="topic_detail_title">トピック詳細</string>
     <string name="topic_detail_missing">このトピックが見つかりません</string>
     <string name="topic_profile_title">マイトピック</string>
-    <string name="topic_profile_subtitle">自分が投稿したトピックをまとめて確認できます。</string>
     <string name="topic_profile_empty">自分が投稿したトピックはまだありません</string>
-    <string name="topic_content_title">トピック本文</string>
-    <string name="topic_gallery_title">画像</string>
-    <string name="topic_gallery_empty">このトピックには画像がありません</string>
     <string name="topic_like_action">いいねする</string>
     <string name="topic_liked_action">いいね済み</string>
     <string name="topic_stat_like">いいね</string>
@@ -950,8 +810,6 @@
     <string name="delivery_info_address">届け先</string>
     <string name="delivery_info_phone">連絡電話</string>
     <string name="delivery_info_pickup_code">受取コード</string>
-    <string name="delivery_info_reward">報酬</string>
-    <string name="delivery_info_time">投稿日時</string>
     <string name="delivery_info_remarks">備考</string>
     <string name="delivery_info_runner">受注者</string>
     <string name="delivery_info_accept_time">受注日時</string>
@@ -979,7 +837,6 @@
     <string name="delivery_toast_accept_failed">受注に失敗しました</string>
     <string name="delivery_toast_finish_failed">操作に失敗しました</string>
     <string name="delivery_mine_title">マイオーダー</string>
-    <string name="delivery_mine_subtitle">自分が投稿したオーダーと受注した配達記録をまとめて確認できます。</string>
     <string name="delivery_mine_empty">このグループにはまだオーダーがありません</string>
     <string name="delivery_mine_tab_published">投稿したオーダー</string>
     <string name="delivery_mine_tab_accepted">受注したオーダー</string>
@@ -1023,15 +880,11 @@
     <string name="photograph_detail_title">作品詳細</string>
     <string name="photograph_detail_missing">この作品が見つかりません</string>
     <string name="photograph_profile_title">マイ作品</string>
-    <string name="photograph_profile_subtitle">自分が投稿したキャンパスフォトをまとめて確認できます。</string>
     <string name="photograph_profile_empty">自分が投稿した作品はまだありません</string>
     <string name="photograph_stat_photo">写真</string>
     <string name="photograph_stat_comment">コメント</string>
     <string name="photograph_stat_like">いいね</string>
-    <string name="photograph_section_info">作品情報</string>
-    <string name="photograph_section_gallery">画像</string>
     <string name="photograph_section_comments">コメント</string>
-    <string name="photograph_gallery_empty">この作品には表示可能な画像がありません</string>
     <string name="photograph_like_action">いいねする</string>
     <string name="photograph_liked_action">いいね済み</string>
     <string name="photograph_comment_placeholder">コメントを入力</string>
@@ -1064,8 +917,6 @@
     <string name="feature_photograph_subtitle">みんなが撮ったキャンパスの一瞬を見てみよう</string>
 
     <!-- アカウントセンターと蔵書リニューアル補足 -->
-    <string name="library_collection_metric_borrowed">貸出中</string>
-    <string name="library_collection_metric_search">検索結果</string>
     <string name="library_collection_search_title">蔵書検索</string>
     <string name="library_collection_search_label">書名、著者、出版社を入力</string>
     <string name="library_collection_search_action">検索開始</string>
@@ -1112,15 +963,12 @@
     <string name="library_borrow_password_required">図書館パスワードを入力してください</string>
     <string name="library_borrow_query_action">貸出記録を照会</string>
     <string name="library_borrow_refresh_action">貸出記録を更新</string>
-    <string name="library_borrow_idle">図書館パスワードを入力すると、現在の貸出記録を確認できます。</string>
     <string name="library_borrow_loading">貸出記録を読み込み中…</string>
     <string name="library_renew_dialog_title">図書の延長</string>
     <string name="library_renew_dialog_message">図書館パスワードを入力して延長の認証を行います。パスワードはこのリクエストのみに使用されます。</string>
 
     <string name="profile_default_username">キャンパスアカウント</string>
-    <string name="profile_more_services_title">その他のサービス</string>
     <string name="profile_account_data_title">アカウント情報</string>
-    <string name="profile_account_actions_title">アカウント機能</string>
     <string name="profile_avatar_title">アバター管理</string>
     <string name="profile_avatar_hint">鮮明な正方形のアバター画像を推奨します。アップロード後、通常アバターと高解像度アバターが同時に更新されます。</string>
     <string name="profile_avatar_picker_title">新しいアバターを選択</string>
@@ -1160,7 +1008,6 @@
     <string name="profile_bio_placeholder">自己紹介を一言で…</string>
     <string name="profile_fill_nickname">ニックネームを入力してください</string>
     <string name="profile_select_college_first">まず学部を選択してください</string>
-    <string name="profile_save_profile_action">プロフィールを保存</string>
     <string name="profile_confirm_action">OK</string>
     <string name="profile_empty_title">個人情報がありません</string>
     <string name="profile_empty_message">後でもう一度お試しください</string>
@@ -1171,7 +1018,6 @@
     <string name="profile_export_exporting_badge">準備中</string>
     <string name="profile_export_exported_badge">ダウンロード可</string>
     <string name="profile_export_start_action">エクスポートを開始</string>
-    <string name="profile_export_start_hint">個人データの新しいエクスポートを申請します</string>
     <string name="profile_export_download_action">ファイルをダウンロード</string>
     <string name="profile_export_started">データエクスポートリクエストが送信されました</string>
     <string name="profile_export_submit_failed">エクスポートリクエストの送信に失敗しました</string>
@@ -1255,11 +1101,9 @@
     <string name="profile_settings_environment_subtitle">現在のサービス環境と接続先アドレスを確認できます</string>
     <string name="profile_settings_environment_release_subtitle">このビルドでは接続中のサービス環境のみ表示されます</string>
     <string name="profile_settings_environment_endpoint_title">現在のサービスアドレス</string>
-    <string name="profile_settings_version_title">現在のバージョン</string>
     <string name="profile_settings_toggle_failed">設定の切り替えに失敗しました</string>
     <string name="profile_settings_campus_credentials_title">キャンパス資格情報の管理</string>
     <string name="profile_settings_campus_credentials_subtitle">同意状況、保存済み資格情報、クイック認証を確認し、いつでも同意撤回や保存済み資格情報の削除を行えます。</string>
-    <string name="profile_settings_campus_credentials_danger_title">危険な操作</string>
     <string name="profile_settings_campus_credentials_loading">キャンパス資格情報の状態を同期しています…</string>
     <string name="profile_settings_campus_credentials_consent_status_label">同意状況</string>
     <string name="profile_settings_campus_credentials_saved_label">保存済み資格情報</string>
@@ -1271,8 +1115,6 @@
     <string name="profile_settings_campus_credentials_status_unauthorized">未同意</string>
     <string name="profile_settings_campus_credentials_boolean_yes">はい</string>
     <string name="profile_settings_campus_credentials_boolean_no">いいえ</string>
-    <string name="profile_settings_campus_credentials_quick_auth_on">有効</string>
-    <string name="profile_settings_campus_credentials_quick_auth_off">無効</string>
     <string name="profile_settings_campus_credentials_quick_auth_enabled_subtitle">無効にすると、保存済み資格情報に基づくクイック認証やセッション同期が停止します。</string>
     <string name="profile_settings_campus_credentials_quick_auth_disabled_subtitle">有効にするには、先に同意してキャンパス資格情報を保存してください。</string>
     <string name="profile_settings_campus_credentials_revoke_title">キャンパス資格情報の同意を撤回</string>
@@ -1309,20 +1151,6 @@
     <string name="profile_info_save_failed">保存に失敗しました</string>
 
 
-    <string name="discovery_title">発見</string>
-    <string name="discovery_metric_secret">掲示板</string>
-    <string name="discovery_metric_express">告白</string>
-    <string name="discovery_metric_topic">トピック</string>
-    <string name="discovery_secret_title">キャンパス掲示板</string>
-    <string name="discovery_secret_subtitle">最近の匿名の気持ちとみんなのリアクションを見てみよう。</string>
-    <string name="discovery_express_title">告白ボード</string>
-    <string name="discovery_express_subtitle">最新のメッセージを閲覧したり、詳細でインタラクションできます。</string>
-    <string name="discovery_topic_title">トピック</string>
-    <string name="discovery_topic_subtitle">最近キャンパスで話題になっていることをチェック。</string>
-    <string name="discovery_open_secret">掲示板を開く</string>
-    <string name="discovery_open_express">告白ボードを開く</string>
-    <string name="discovery_open_topic">トピックを開く</string>
-    <string name="discovery_empty">表示できるコミュニティコンテンツがありません</string>
 
     <string name="topic_search_label">トピックのキーワードを検索</string>
     <string name="topic_search_action">トピックを検索</string>
@@ -1402,9 +1230,7 @@
     <string name="appearance_language_label">言語</string>
 
     <!-- Locale-aware strings -->
-    <string name="home_date_format">M月d日 EEEE</string>
     <string name="notification_channel_service">システム通知</string>
-    <string name="language_picker_title">言語 / Language</string>
     <string name="news_error_missing_id">ニュースIDがありません</string>
     <string name="news_detail_not_found">ニュース詳細が見つかりません</string>
     <string name="news_source_important">大学ニュース</string>
@@ -1422,7 +1248,6 @@
     <string name="network_error_request_failed">リクエストに失敗しました</string>
     <string name="network_error_server">サーバーエラー: %d</string>
     <string name="accessibility_selected">選択済み</string>
-    <string name="accessibility_not_selected">未選択</string>
     <string name="cet_check_code_load_failed">認証コードの読み込みに失敗しました</string>
     <string name="messages_interaction_default_content">新しいインタラクションメッセージがあります</string>
     <string name="profile_data_missing">個人プロフィールがありません</string>
@@ -1457,13 +1282,9 @@
     <string name="social_blocks_title">ブロックリスト</string>
     <string name="social_blocks_empty_title">ブロックはありません</string>
     <string name="social_blocks_empty_body">まだ誰もブロックしていません。</string>
-    <string name="social_conversations_title">ダイレクトメッセージ</string>
-    <string name="social_conversations_subtitle">未読 DM %1$d 件</string>
     <string name="social_conversations_empty_title">DM はありません</string>
     <string name="social_conversations_empty_body">公開プロフィールからテキスト DM を開始できます。</string>
     <string name="social_conversation_no_message">メッセージなし</string>
-    <string name="social_messages_entry_subtitle">DM、未読、テキストチャットを開きます。</string>
-    <string name="social_dm_badge">DM</string>
     <string name="social_chat_title">チャット</string>
     <string name="social_compose_hint">メッセージを入力</string>
     <string name="social_send_action">送信</string>
@@ -1514,7 +1335,6 @@
     <string name="social_image_disabled">この会話では画像メッセージを利用できません</string>
     <string name="social_error_invalid_image">画像が無効か、サイズ制限を超えています</string>
 
-    <string name="social_profile_actions_title">交流とメッセージ</string>
     <string name="social_blocks_entry_subtitle">ブロックしたユーザーの管理や解除ができます。</string>
     <string name="spare_room_unnamed">空き教室</string>
     <string name="spare_room_default_type">一般教室</string>
@@ -1532,53 +1352,26 @@
     <string name="login_password_placeholder">パスワードを入力</string>
     <string name="login_show_password">パスワードを表示</string>
     <string name="login_hide_password">パスワードを隠す</string>
-    <string name="home_month_format">MMMM</string>
     <string name="home_weekday_format">EEEE</string>
-    <string name="home_week_summary">第 %1$d 週 · 全 %2$d 週</string>
-    <string name="home_greeting_clause_with_name">%1$s、%2$sさん。</string>
-    <string name="home_greeting_clause_without_name">%1$s。</string>
-    <string name="home_greeting_courses_none">本日は授業がありません。</string>
-    <string name="home_greeting_courses_one">本日は %1$d コマの授業があります。</string>
-    <string name="home_greeting_courses_many">本日は %1$d コマの授業があります。</string>
-    <string name="home_greeting_sentence">%1$s%2$s</string>
     <string name="home_first_class_kicker">今日の最初の授業</string>
-    <string name="home_remaining_courses">その他の授業</string>
     <string name="home_section_numbered">第 %1$s 限</string>
-    <string name="home_todo_title">やること</string>
-    <string name="home_todo_count">%1$d 件</string>
     <string name="home_todo_delivery">未完了の荷物受け取り</string>
-    <string name="home_todo_delivery_meta">全 %1$d 件</string>
-    <string name="home_todo_tag_delivery">受け取り</string>
     <string name="home_todo_interaction">未読のインタラクション通知</string>
-    <string name="home_todo_unread">未読 %1$d 件</string>
-    <string name="home_todo_tag_message">メッセージ</string>
     <string name="home_todo_service">未読のサービス通知</string>
     <string name="home_todo_announcements">未読のお知らせ</string>
-    <string name="home_todo_tag_notice">お知らせ</string>
-    <string name="home_common_services_title">よく使うサービス</string>
-    <string name="home_service_schedule">時間割</string>
-    <string name="home_service_grade">成績</string>
-    <string name="home_service_library">図書館</string>
-    <string name="home_service_card">学生証</string>
-    <string name="home_service_spare">空き教室</string>
-    <string name="home_service_cet">CET</string>
     <string name="home_search_label">キャンパス機能を検索</string>
     <string name="home_search_placeholder">サービスや機能を検索</string>
     <string name="home_search_clear">検索をクリア</string>
-    <string name="home_category_all">すべて</string>
     <string name="home_entries_title">すべての機能</string>
-    <string name="home_entries_count">全 %1$d 件</string>
     <string name="home_entries_empty">一致する機能がありません</string>
 
     <!-- Mobile design v4: study screens, PE guide & next class -->
     <string name="home_next_class_kicker_with_time">次の授業 · %1$s</string>
     <string name="home_today_classes_ended_title">本日の授業は終了しました</string>
-    <string name="home_today_classes_ended_body">本日予定されていた授業はすべて終了しました。タップして時間割を確認できます。</string>
     <string name="home_today_schedule_week_unknown_body">学校の現在の授業週が不明なため、今日の授業を表示できません。時間割ではすべての週の授業を確認できます。</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">週間表示</string>
     <string name="schedule_day_view_action">日別表示</string>
-    <string name="schedule_first_section_time">最初の授業 %1$s</string>
     <string name="schedule_all_weeks">全週</string>
     <string name="schedule_week_unknown_badge">現在の週は不明</string>
     <string name="schedule_empty_all_weeks">授業の予定はありません</string>
@@ -1586,7 +1379,6 @@
     <string name="spare_room_status_free">空き</string>
     <string name="pe_title">体力測定</string>
     <string name="feature_pe_subtitle">WeChatで体力測定の成績を確認</string>
-    <string name="pe_subtitle">学内体力測定システム</string>
     <string name="pe_page_title">体力測定の成績</string>
     <string name="pe_guide_lead">体力測定の成績は学内の体力測定システムから提供されており、WeChatで開く必要があります。</string>
     <string name="pe_guide_body">リンクをコピーしてWeChatのトーク画面に貼り付けて開くか、共有機能からWeChatへ送信してください。</string>
@@ -1598,12 +1390,7 @@
 
     <!-- Mobile design v4: all-features groups & life services -->
     <string name="home_feature_group_study">学業</string>
-    <string name="home_feature_group_study_subtitle">時間割・成績・試験・図書館</string>
     <string name="home_feature_group_social">キャンパス交流</string>
-    <string name="home_feature_group_social_subtitle">トピック・告白・掲示板・フォト</string>
-    <string name="home_feature_group_other">その他</string>
-    <string name="home_entries_groups_eyebrow">学業 · 生活サービス · キャンパス交流</string>
-    <string name="card_v4_eyebrow">残高 · 履歴 · 紛失届</string>
     <string name="yellow_page_search_placeholder">部署・キャンパス・電話番号を検索</string>
     <string name="yellow_page_search_clear">検索条件をクリア</string>
     <string name="yellow_page_search_empty">該当する連絡先が見つかりません</string>
@@ -1611,10 +1398,8 @@
     <string name="yellow_page_copy_success">電話番号をコピーしました</string>
     <string name="delivery_tab_hall">依頼一覧</string>
     <string name="delivery_action_mine_short">マイ依頼</string>
-    <string name="delivery_v4_eyebrow">代取 · 受注 · 投稿</string>
 
     <!-- Mobile design v4: marketplace & lost and found -->
-    <string name="marketplace_v4_eyebrow">教科書・デジタル・移動・生活</string>
     <string name="marketplace_no_results">条件に一致する商品が見つかりません</string>
     <string name="marketplace_clear_filters">絞り込みをクリア</string>
     <string name="marketplace_copy_contact">連絡先をコピー</string>
@@ -1623,7 +1408,6 @@
     <string name="marketplace_retry">再読み込み</string>
     <string name="marketplace_publish_photos_label">商品写真（1〜4枚必須）</string>
     <string name="marketplace_remove_image">写真を削除</string>
-    <string name="lost_found_v4_eyebrow">落とし物・拾得物</string>
     <string name="lost_found_item_type_all">すべての品目</string>
     <string name="lost_found_search_placeholder">品名・場所・カテゴリを検索</string>
     <string name="lost_found_search_clear">検索をクリア</string>
@@ -1633,7 +1417,6 @@
     <string name="lost_found_contact_copied">連絡先をコピーしました</string>
     <string name="lost_found_contact_owner">投稿者に連絡</string>
     <string name="lost_found_retry">再読み込み</string>
-    <string name="lost_found_item_type_label">品目カテゴリ</string>
     <string name="lost_found_publish_photos_label">写真（1〜4枚必須）</string>
     <string name="lost_found_remove_image">写真を削除</string>
     <string name="lost_found_load_more">さらに読み込む</string>
@@ -1645,16 +1428,11 @@
     <string name="social_v4_load_more">さらに読み込む</string>
     <string name="social_v4_loading_more">読み込み中…</string>
     <string name="social_v4_remove_image">写真を削除</string>
-    <string name="topic_v4_eyebrow">キャンパス討論・話題</string>
     <string name="topic_no_results">一致する話題が見つかりません</string>
     <string name="topic_publish_photos_label">写真（任意・最大4枚）</string>
-    <string name="express_v4_eyebrow">匿名告白・名前当て</string>
     <string name="express_no_results">一致する告白が見つかりません</string>
-    <string name="secret_v4_eyebrow">匿名投稿・木にだけ打ち明ける</string>
     <string name="secret_publish_mode_label">投稿形式</string>
-    <string name="dating_v4_eyebrow">キャンパス交流・ルームメイト紹介</string>
     <string name="dating_publish_photo_label">写真（任意・1枚まで）</string>
-    <string name="photograph_v4_eyebrow">キャンパスの風景・日々の暮らし</string>
     <string name="photograph_publish_photos_label">作品写真（1〜4枚必須）</string>
     <string name="photograph_publish_category_label">カテゴリ</string>
     <string name="photograph_no_results">このカテゴリに一致する作品はありません</string>
@@ -1662,13 +1440,9 @@
     <string name="photograph_like_count_short">%1$d いいね</string>
 
     <!-- Mobile design v4: messages, me & settings -->
-    <string name="messages_v4_eyebrow">お知らせ · 通知 · ダイレクト</string>
-    <string name="messages_tab_all">すべて</string>
     <string name="messages_tab_notices">お知らせ</string>
     <string name="messages_tab_interactions">通知</string>
-    <string name="messages_tab_private">ダイレクト</string>
-    <string name="profile_settings_v4_eyebrow">外観 · プライバシー · アカウント</string>
-    <string name="appearance_v4_eyebrow">テーマ · 文字サイズ · 言語</string>
+    <string name="messages_tab_private">DM</string>
     <string name="schedule_import_http_warning">この学校のサイトは暗号化されていない HTTP を使用しています。ログイン情報や時間割のデータを第三者に読み取られたり、改ざんされたりするおそれがあります。</string>
     <string name="local_mode_entry_title">他の学校の方は、ログインせずに時間割を取り込めます</string>
     <string name="local_mode_entry_subtitle">時間割はこの端末にのみ保存され、アカウントは作成されません。</string>
@@ -1748,4 +1522,9 @@
     <string name="schedule_import_warning_no_slots">授業の時刻が提供されていないため、時限番号のみを表示します。</string>
     <string name="schedule_import_warning_outside_grid">時間割の表示範囲を超える週や時限があります。保存データにはそのまま残ります。</string>
     <string name="schedule_import_warning_beyond_term">学校のサイトで設定された学期の終わりを過ぎる授業があります。</string>
+    <string name="home_day_format">M月d日</string>
+    <string name="home_card_balance">カード残高</string>
+    <string name="schedule_next_class">次の授業</string>
+    <string name="profile_settings_account_title">アカウントとプライバシー</string>
+    <string name="profile_settings_more_title">その他</string>
 </resources>

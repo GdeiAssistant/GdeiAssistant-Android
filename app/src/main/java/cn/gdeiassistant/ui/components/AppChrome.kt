@@ -2,21 +2,13 @@ package cn.gdeiassistant.ui.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,42 +17,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.AppSpacing
-
-@Composable
-fun Atmosphere(
-    modifier: Modifier = Modifier,
-    pageBackground: Color = Color.Unspecified,
-    pageBackgroundElevated: Color = Color.Unspecified,
-    primaryGlow: Color = Color.Unspecified,
-    secondaryGlow: Color = Color.Unspecified,
-    content: @Composable BoxScope.() -> Unit
-) {
-    Box(modifier = modifier.fillMaxSize(), content = content)
-}
 
 @Composable
 fun SectionCard(
@@ -95,130 +72,7 @@ fun SectionCard(
     }
 }
 
-/**
- * The one solid emerald block a screen may use. Content defaults to onPrimary, so callers must not
- * hard-code white text (it fails contrast on the dark-theme primary).
- */
-@Composable
-fun HeroCard(
-    modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        shape = AppShapes.card,
-        color = containerColor,
-        contentColor = contentColorFor(containerColor).takeOrElse { MaterialTheme.colorScheme.onPrimary }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            content = content
-        )
-    }
-}
-
-/** Small status tag, fully rounded. Not interactive. */
-@Composable
-fun BadgePill(
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    tint: Color = MaterialTheme.colorScheme.primary,
-    onGradient: Boolean = false
-) {
-    val container = if (onGradient) {
-        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
-    val content = if (onGradient) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    }
-    Surface(modifier = modifier, shape = AppShapes.pill, color = container, contentColor = content) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(14.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/** Entry row: icon tile, title, optional subtitle, trailing chevron. Min height 64dp. */
-@Composable
-fun ActionTile(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    tint: Color = MaterialTheme.colorScheme.primary,
-    emphasized: Boolean = false
-) {
-    val container = if (emphasized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest
-    val interactionSource = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        modifier = modifier.gdeiPressScale(interactionSource),
-        shape = AppShapes.card,
-        color = container,
-        border = if (emphasized) null else hairline(),
-        interactionSource = interactionSource
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconTile(
-                icon = icon,
-                container = if (emphasized) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.primaryContainer,
-                tint = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
-                    Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-    }
-}
-
+/** Scrolling page under its sky. A non-blank [title] becomes the page header. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LazyScreen(
@@ -226,15 +80,10 @@ fun LazyScreen(
     modifier: Modifier = Modifier,
     listModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    pageBackground: Color = MaterialTheme.colorScheme.background,
-    pageBackgroundElevated: Color = MaterialTheme.colorScheme.background,
-    primaryGlow: Color = Color.Unspecified,
-    secondaryGlow: Color = Color.Unspecified,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     showLoadingPlaceholder: Boolean = false,
-    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     content: LazyListScope.() -> Unit
 ) {
@@ -242,14 +91,13 @@ fun LazyScreen(
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = pageBackground.takeOrElse { MaterialTheme.colorScheme.background },
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
-                title = title,
+                title = "",
                 onBackClick = onBack,
                 actions = actions,
-                scrollBehavior = scrollBehavior,
-                titleStyle = titleStyle
+                scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = floatingActionButton
@@ -266,9 +114,13 @@ fun LazyScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
                 contentPadding = contentPadding,
-                verticalArrangement = verticalArrangement,
-                content = content
-            )
+                verticalArrangement = verticalArrangement
+            ) {
+                if (title.isNotBlank()) {
+                    item { LingnanPageHeader(title = title) }
+                }
+                content()
+            }
         }
     }
 }

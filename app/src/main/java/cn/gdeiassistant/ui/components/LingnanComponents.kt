@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,61 +39,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
-/**
- * Shared mobile design v4 components: flat surface cards, hairline-separated list rows,
- * serif 17 section titles, status dots and kapok room seals.
- */
+/** Shared components: white surfaces, hairline-separated rows, underlined tabs and plain status words. */
 
-val SurfaceCardShape = RoundedCornerShape(16.dp)
-val RoomSealShape = RoundedCornerShape(4.dp)
-val LingnanFieldShape = RoundedCornerShape(12.dp)
-val LingnanPillShape = RoundedCornerShape(16.dp)
-val LingnanTagShape = RoundedCornerShape(10.dp)
+val SurfaceCardShape = AppShapes.card
+val LingnanFieldShape = AppShapes.input
 
-/** Rounded-square icon base shared by the v4 action tiles and process steps. */
-@Composable
-fun LingnanIconBadge(
-    icon: ImageVector,
-    contentDescription: String?,
-    size: Dp,
-    iconSize: Dp,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.size(size),
-        shape = RoundedCornerShape(10.dp),
-        color = containerColor,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = contentColor,
-                modifier = Modifier.size(iconSize)
-            )
-        }
-    }
-}
-
-/** Flat surface card: surface colour, 16dp radius, no border and no elevation. */
+/** White card on the page colour: no border and no elevation. */
 @Composable
 fun SurfaceCard(
     modifier: Modifier = Modifier,
@@ -130,7 +95,7 @@ fun SurfaceCard(
     }
 }
 
-/** Serif 17 section title with an optional inline muted count/meta label and trailing action. */
+/** Section heading with an optional muted count and a trailing action. */
 @Composable
 fun LingnanSectionTitle(
     title: String,
@@ -169,27 +134,6 @@ fun LingnanSectionTitle(
         }
         trailing?.invoke(this)
     }
-}
-
-/** Semantic dot colours for status-driven list items (e.g. home checklist). */
-enum class StatusDotTone { KAPOK, AMBER, PRIMARY }
-
-@Composable
-fun StatusDot(
-    tone: StatusDotTone,
-    modifier: Modifier = Modifier,
-    size: Dp = 8.dp
-) {
-    val color = when (tone) {
-        StatusDotTone.KAPOK -> MaterialTheme.extendedColors.warmAccent
-        StatusDotTone.AMBER -> MaterialTheme.extendedColors.warning
-        StatusDotTone.PRIMARY -> MaterialTheme.colorScheme.primary
-    }
-    Box(
-        modifier = modifier
-            .size(size)
-            .background(color, CircleShape)
-    )
 }
 
 /**
@@ -275,101 +219,28 @@ fun HairlineListRow(
     }
 }
 
-/** Room seal: kapok outline and serif tabular room code (e.g. "A301"). */
-@Composable
-fun RoomSeal(
-    code: String,
-    modifier: Modifier = Modifier
-) {
-    val kapok = MaterialTheme.extendedColors.warmAccent
-    Surface(
-        modifier = modifier,
-        shape = RoomSealShape,
-        color = Color.Transparent,
-        contentColor = kapok,
-        border = BorderStroke(1.5.dp, kapok),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Text(
-            text = code,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            style = LingnanTypography.roomSeal,
-            color = kapok,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-/** v4 subpage plaque header: muted eyebrow subtitle over a compact serif title (no border). */
-@Composable
-fun LingnanPageHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        subtitle?.takeIf { it.isNotBlank() }?.let { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = LingnanTypography.pageTitleCompact,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-/** v4 pill selector chip used for term/year tabs and filter chips. */
+/** One choice out of a few, for filters and short option lists. */
 @Composable
 fun LingnanPillChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    surfaceUnselected: Boolean = false
+    modifier: Modifier = Modifier
 ) {
-    val container = when {
-        selected -> MaterialTheme.colorScheme.primary
-        surfaceUnselected -> MaterialTheme.colorScheme.surface
-        else -> Color.Transparent
-    }
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else if (surfaceUnselected) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val border = if (selected || surfaceUnselected) {
-        null
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    }
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 36.dp),
-        shape = LingnanPillShape,
-        color = container,
-        contentColor = content,
-        border = border,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+        shape = AppShapes.small,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -378,10 +249,8 @@ fun LingnanPillChip(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.5.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                 ),
-                color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -391,38 +260,28 @@ fun LingnanPillChip(
 
 enum class LingnanTagTone { PRIMARY, KAPOK, NEUTRAL }
 
-/** Compact soft-tinted status tag (e.g. evaluation status or item state). */
+/** Status in words; the colour carries the tone, without a filled badge. */
 @Composable
 fun LingnanStatusTag(
     text: String,
     modifier: Modifier = Modifier,
     tone: LingnanTagTone = LingnanTagTone.PRIMARY
 ) {
-    val (container, content) = when (tone) {
-        LingnanTagTone.PRIMARY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        LingnanTagTone.KAPOK -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.extendedColors.warmAccent
-        LingnanTagTone.NEUTRAL -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(
+    Text(
+        text = text,
         modifier = modifier,
-        shape = LingnanTagShape,
-        color = container,
-        contentColor = content,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold).withTabularNumbers(),
+        color = when (tone) {
+            LingnanTagTone.PRIMARY -> MaterialTheme.colorScheme.onPrimaryContainer
+            LingnanTagTone.KAPOK -> MaterialTheme.extendedColors.warmAccent
+            LingnanTagTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
-/** Shared flat surface colours for v4 form fields (surface fill, hairline outline). */
+/** Shared colours for form fields (surface fill, hairline outline). */
 @Composable
 fun lingnanTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -431,7 +290,7 @@ fun lingnanTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors
     unfocusedContainerColor = MaterialTheme.colorScheme.surface
 )
 
-/** Vertical book spine indicator used on v4 library list rows. */
+/** Vertical book spine on library rows. */
 @Composable
 fun LingnanBookSpine(
     modifier: Modifier = Modifier,
@@ -445,16 +304,31 @@ fun LingnanBookSpine(
     )
 }
 
-/**
- * Underlined segmented tabs from mobile design v4 (`.seg.u`):
- * horizontal row of labels over a hairline divider, with a 2dp primary underline on the active tab.
- */
+/** Kapok-red number of unread items; nothing when there is none. */
+@Composable
+fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    if (count <= 0) return
+    Text(
+        text = if (count > 99) "99+" else count.toString(),
+        modifier = modifier
+            .background(MaterialTheme.extendedColors.warmAccent, CircleShape)
+            .widthIn(min = 18.dp)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
+        color = MaterialTheme.colorScheme.surface,
+        textAlign = TextAlign.Center,
+        maxLines = 1
+    )
+}
+
+/** Underlined tabs over a hairline; the selected one carries a kapok-red line. */
 @Composable
 fun LingnanUnderlineTabs(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    counts: List<Int> = emptyList()
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -462,7 +336,7 @@ fun LingnanUnderlineTabs(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             labels.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
@@ -477,27 +351,33 @@ fun LingnanUnderlineTabs(
                         ),
                     verticalArrangement = Arrangement.Bottom
                 ) {
-                    Text(
-                        text = label,
+                    Row(
                         modifier = Modifier.padding(bottom = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onBackground
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 15.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            ),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onBackground
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        CountBadge(counts.getOrElse(index) { 0 })
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(2.dp)
+                            .height(3.dp)
                             .background(
-                                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                                if (selected) MaterialTheme.extendedColors.warmAccent else Color.Transparent
                             )
                     )
                 }
@@ -511,7 +391,7 @@ fun LingnanUnderlineTabs(
 }
 
 /**
- * Two-column hairline key-value row sitting directly on the page background (`.info` in v4).
+ * Two-column key-value row directly on the page, closed by a hairline.
  */
 @Composable
 fun LingnanInfoRow(
@@ -549,6 +429,46 @@ fun LingnanInfoRow(
                 thickness = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant
             )
+        }
+    }
+}
+
+/** A second, quieter choice under [LingnanUnderlineTabs]: words only. */
+@Composable
+fun LingnanTextChoices(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        labels.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                    ),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1
+                )
+            }
         }
     }
 }

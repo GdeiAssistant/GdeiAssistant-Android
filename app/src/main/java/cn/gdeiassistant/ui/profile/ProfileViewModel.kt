@@ -17,6 +17,7 @@ import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.model.UserProfileSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class ProfileDraftUiState(
     val nickname: String = "",
@@ -59,7 +59,6 @@ data class ProfileUiState(
 
 sealed interface ProfileEvent {
     data class ShowMessage(val message: String) : ProfileEvent
-    data object NavigateToLogin : ProfileEvent
 }
 
 enum class ProfileLocationField {
@@ -358,16 +357,6 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
-        }
-    }
-
-    fun logout() {
-        refreshGeneration += 1
-        socialSessionCoordinator.onLogout()
-        sessionManager.clearTokens()
-        _state.value = ProfileUiState(isLoading = false)
-        viewModelScope.launch {
-            _events.emit(ProfileEvent.NavigateToLogin)
         }
     }
 

@@ -37,18 +37,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.ElectricityBill
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
@@ -69,13 +68,13 @@ fun ElectricityFeesScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.electricity_subtitle_short),
-                title = stringResource(R.string.electricity_title)
+                title = stringResource(R.string.electricity_title),
+                subtitle = stringResource(R.string.electricity_subtitle)
             )
         }
         item {
@@ -131,20 +130,6 @@ private fun QueryFormSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LingnanSectionTitle(
-            title = stringResource(R.string.electricity_form_title),
-            meta = "${stringResource(R.string.electricity_metric_year)} ${state.query.year}"
-        )
-        Text(
-            text = stringResource(R.string.electricity_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(R.string.electricity_form_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         YearRow(
             years = state.availableYears,
             selectedYear = state.query.year,
@@ -205,8 +190,7 @@ private fun YearRow(
             LingnanPillChip(
                 text = year.toString(),
                 selected = selectedYear == year,
-                onClick = { onSelect(year) },
-                surfaceUnselected = true
+                onClick = { onSelect(year) }
             )
         }
     }
@@ -290,8 +274,6 @@ private fun ElectricityEmptyBlock() {
             .height(240.dp)
     ) {
         EmptyState(
-            icon = Icons.Rounded.Bolt,
-            category = EmptyCategory.Life,
             message = stringResource(R.string.electricity_empty),
             modifier = Modifier.fillMaxSize()
         )
