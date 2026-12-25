@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -152,6 +153,7 @@ fun AppTopBar(
         title = {
             if (titleContent != null) titleContent() else Text(
                 text = if (showHeaderTitle) chrome.title else title,
+                modifier = if (showHeaderTitle && chrome.headerComposed) Modifier.clearAndSetSemantics { } else Modifier,
                 style = LingnanTypography.barTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

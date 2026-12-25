@@ -177,7 +177,9 @@ private fun LocalHomeContent(
                             sectionTimes = grid.sectionTimes,
                             isCurrentWeek = isCurrentWeek,
                             isToday = currentDayIndex == selectedDay,
-                            onCourseClick = onCourse
+                            onCourseClick = onCourse,
+                            // Imported weeks are plain lists of numbers; the course dialog shows them.
+                            showsWeeks = false
                         )
                     }
                 }

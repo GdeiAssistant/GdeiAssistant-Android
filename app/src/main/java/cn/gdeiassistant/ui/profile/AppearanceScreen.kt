@@ -46,7 +46,6 @@ import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.SurfaceCard
-import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.GeneratedDesignTokens
 import kotlin.math.roundToInt
@@ -65,16 +64,12 @@ fun AppearanceScreen(
     val locale by viewModel.locale.collectAsStateWithLifecycle()
 
     LazyScreen(
-        title = "",
+        // The language changes on this page, below its header, so the page itself names the title.
+        title = stringResource(R.string.appearance_title),
         onBack = onBack,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        item {
-            LingnanPageHeader(
-                title = stringResource(R.string.appearance_title)
-            )
-        }
         item { ThemeSection(themeMode, viewModel::setThemeMode) }
         item { FontScaleSection(fontScaleStep, viewModel::setFontScaleStep) }
         item { LanguageSection(locale, viewModel::setLocale) }

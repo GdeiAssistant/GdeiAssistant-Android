@@ -20,6 +20,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -51,7 +54,24 @@ class PageChrome(val scene: PageScene) {
         internal set
     var titleScrolledAway by mutableStateOf(false)
         internal set
+
+    /** The header is still in the list, so assistive technology already has its title. */
+    var headerComposed by mutableStateOf(false)
+        internal set
     internal var topBarBottom by mutableFloatStateOf(0f)
+
+    internal companion object {
+        /** A restored list may start below its header, which then cannot report its title again. */
+        fun saver(scene: PageScene): Saver<PageChrome, Any> = listSaver(
+            save = { listOf(it.title, it.titleScrolledAway) },
+            restore = { (title, scrolledAway) ->
+                PageChrome(scene).apply {
+                    this.title = title as String
+                    titleScrolledAway = scrolledAway as Boolean
+                }
+            }
+        )
+    }
 }
 
 val LocalPageChrome = staticCompositionLocalOf { PageChrome(PageScene.PLAIN) }
@@ -59,7 +79,7 @@ val LocalPageChrome = staticCompositionLocalOf { PageChrome(PageScene.PLAIN) }
 /** Gives one navigation destination its own sky; see `pageSceneFor` for the route mapping. */
 @Composable
 fun ProvidePageScene(scene: PageScene, content: @Composable () -> Unit) {
-    val chrome = remember(scene) { PageChrome(scene) }
+    val chrome = rememberSaveable(scene, saver = PageChrome.saver(scene)) { PageChrome(scene) }
     CompositionLocalProvider(LocalPageChrome provides chrome, content = content)
 }
 
@@ -90,7 +110,11 @@ fun LingnanPageHeader(
     SideEffect { chrome.title = title }
     DisposableEffect(chrome) {
         chrome.titleScrolledAway = false
-        onDispose { chrome.titleScrolledAway = true }
+        chrome.headerComposed = true
+        onDispose {
+            chrome.titleScrolledAway = true
+            chrome.headerComposed = false
+        }
     }
 
     Box(

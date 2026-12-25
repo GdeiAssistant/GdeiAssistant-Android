@@ -486,7 +486,8 @@ internal fun SelectedDaySection(
     isCurrentWeek: Boolean,
     isToday: Boolean,
     onCourseClick: (Schedule) -> Unit,
-    showsAllWeeks: Boolean = false
+    showsAllWeeks: Boolean = false,
+    showsWeeks: Boolean = true
 ) {
     if (courses.isEmpty()) {
         Text(
@@ -513,6 +514,7 @@ internal fun SelectedDaySection(
                 tone = courseTone(course, tones),
                 sectionTimes = sectionTimes,
                 isNext = course == nextCourse,
+                weeks = if (showsWeeks) knownCourseWeeksText(course) else null,
                 onClick = { onCourseClick(course) }
             )
         }
@@ -525,6 +527,7 @@ private fun DayCourseCard(
     tone: CourseTone,
     sectionTimes: SectionTimesResult?,
     isNext: Boolean,
+    weeks: String?,
     onClick: () -> Unit
 ) {
     val section = sectionDisplay(
@@ -569,7 +572,7 @@ private fun DayCourseCard(
                 course.scheduleTeacher?.trim()?.takeIf(String::isNotEmpty)?.let { teacher ->
                     Text(text = teacher, style = MaterialTheme.typography.bodyMedium)
                 }
-                knownCourseWeeksText(course)?.let { weeks ->
+                if (weeks != null) {
                     Text(text = weeks, style = MaterialTheme.typography.bodyMedium.withTabularNumbers())
                 }
             }

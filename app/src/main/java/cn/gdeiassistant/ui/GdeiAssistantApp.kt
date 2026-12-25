@@ -3,6 +3,7 @@ package cn.gdeiassistant.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -265,7 +266,9 @@ fun GdeiAssistantApp(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             page(Routes.HOME) { HomeScreen(navController = navController) }
             page(Routes.MESSAGES) { MessagesScreen(navController = navController) }
