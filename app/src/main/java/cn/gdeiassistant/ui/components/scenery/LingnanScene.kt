@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -102,6 +103,9 @@ fun LingnanScene(
             .clearAndSetSemantics { }
     ) {
         val width = maxWidth
+        // The town and its reflection share the painters, so each drawing is rasterised once.
+        val street = painterResource(time.street)
+        val temple = painterResource(time.temple)
         val streets = ceil(width / StreetWidth).toInt().coerceAtLeast(1)
         Box(
             Modifier
@@ -138,9 +142,9 @@ fun LingnanScene(
                     }, time.nearHill)
                 }
         )
-        Art(time.rams, Modifier.align(Alignment.BottomStart).offset(4.dp, -133.dp).size(71.dp, 72.dp))
-        Art(time.tower, Modifier.align(Alignment.BottomEnd).offset(-(20.dp), -WaterHeight).size(52.dp, 206.dp))
-        Town(time, width, streets, Modifier.align(Alignment.BottomStart).offset(y = -WaterHeight))
+        Art(painterResource(time.rams), Modifier.align(Alignment.BottomStart).offset(4.dp, -133.dp).size(71.dp, 72.dp))
+        Art(painterResource(time.tower), Modifier.align(Alignment.BottomEnd).offset(-(20.dp), -WaterHeight).size(52.dp, 206.dp))
+        Town(street, temple, width, streets, Modifier.align(Alignment.BottomStart).offset(y = -WaterHeight))
         Box(
             Modifier
                 .align(Alignment.BottomStart)
@@ -150,7 +154,7 @@ fun LingnanScene(
                 .background(time.water)
         ) {
             Town(
-                time, width, streets,
+                street, temple, width, streets,
                 Modifier
                     .align(Alignment.TopStart)
                     .graphicsLayer {
@@ -197,7 +201,7 @@ fun DarkSkyStatusBar() {
 }
 
 @Composable
-private fun Town(time: SceneTime, width: Dp, streets: Int, modifier: Modifier = Modifier) {
+private fun Town(street: Painter, temple: Painter, width: Dp, streets: Int, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
@@ -206,7 +210,7 @@ private fun Town(time: SceneTime, width: Dp, streets: Int, modifier: Modifier = 
     ) {
         repeat(streets) { index ->
             Art(
-                time.street,
+                street,
                 Modifier
                     .align(Alignment.BottomStart)
                     .offset(x = StreetWidth * index)
@@ -216,7 +220,7 @@ private fun Town(time: SceneTime, width: Dp, streets: Int, modifier: Modifier = 
         }
         val templeWidth = TempleHeight * (650f / 483f)
         Art(
-            time.temple,
+            temple,
             Modifier
                 .align(Alignment.BottomStart)
                 .offset(x = (width - templeWidth) * 0.42f)
@@ -226,9 +230,9 @@ private fun Town(time: SceneTime, width: Dp, streets: Int, modifier: Modifier = 
 }
 
 @Composable
-private fun Art(@DrawableRes drawable: Int, modifier: Modifier) {
+private fun Art(painter: Painter, modifier: Modifier) {
     Image(
-        painter = painterResource(drawable),
+        painter = painter,
         contentDescription = null,
         contentScale = ContentScale.FillBounds,
         modifier = modifier
