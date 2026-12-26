@@ -239,8 +239,15 @@ object MockInfoProvider {
         )
     }
 
+    private val readAnnouncementIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     fun mockAnnouncementUnread(request: Request): String =
-        MockUtils.successDataJson(2)
+        MockUtils.successDataJson(mockAnnouncements(request.requestLocale()).count { it.id !in readAnnouncementIds })
+
+    fun mockAnnouncementRead(request: Request): String {
+        request.pathValueAfter("announcement")?.let(readAnnouncementIds::add)
+        return MockUtils.successJson(infoText(request.requestLocale(), "已标记为已读", "Marked as read", "已標記為已讀", "既読にしました", "읽음 처리되었습니다"))
+    }
 
     fun mockMessageRead(request: Request): String {
         val locale = request.requestLocale()

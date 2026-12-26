@@ -6,6 +6,7 @@ import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.model.DataJsonResult
+import cn.gdeiassistant.model.JsonResult
 import cn.gdeiassistant.network.api.AnnouncementApi
 import cn.gdeiassistant.network.api.AnnouncementDto
 import cn.gdeiassistant.network.api.InformationDto
@@ -54,7 +55,8 @@ class NoticeViewModelTest {
         },
         onDetail: suspend (id: String) -> DataJsonResult<AnnouncementDto> = {
             DataJsonResult(success = false, code = 404, message = "not found")
-        }
+        },
+        onRead: suspend (id: String) -> JsonResult = { JsonResult(success = true) }
     ): AnnouncementApi = object : AnnouncementApi {
         override suspend fun queryAnnouncementPage(start: Int, size: Int): DataJsonResult<List<AnnouncementDto>> =
             onPage(start, size)
@@ -62,11 +64,45 @@ class NoticeViewModelTest {
         override suspend fun queryAnnouncementDetail(id: String): DataJsonResult<AnnouncementDto> =
             onDetail(id)
 
+        override suspend fun markAnnouncementRead(id: String): JsonResult = onRead(id)
+
         override suspend fun getUnreadCount(): DataJsonResult<Int> =
             DataJsonResult(success = true, code = 200, data = 0)
 
         override suspend fun getInformation(): DataJsonResult<InformationDto> =
             DataJsonResult(success = true, code = 200, data = InformationDto())
+    }
+
+    @Test
+    fun openingANoticeMarksItReadAndAFailedReceiptStaysSilent() = runTest {
+        val receipts = mutableListOf<String>()
+        fun open(id: String): NoticeDetailViewModel = viewModels.track(NoticeDetailViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("noticeId" to id)),
+            announcementRepository = AnnouncementRepository(
+                context = application,
+                announcementApi = fakeApi(
+                    onDetail = {
+                        if (it == "a1") DataJsonResult(success = true, code = 200, data = AnnouncementDto(id = it, title = "通知"))
+                        else DataJsonResult(success = false, code = 404, message = "not found")
+                    },
+                    onRead = {
+                        receipts += it
+                        JsonResult(success = false, code = 500, message = "receipt failed")
+                    }
+                )
+            ),
+            application = application
+        ))
+
+        val shown = open("a1")
+        shown.awaitViewModelIdle()
+        val missing = open("gone")
+        missing.awaitViewModelIdle()
+
+        assertEquals("通知", shown.state.value.detail?.title)
+        assertNull(shown.state.value.error)
+        assertEquals("not found", missing.state.value.error)
+        assertEquals(listOf("a1"), receipts)
     }
 
     @Test
