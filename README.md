@@ -115,10 +115,10 @@ Debug 构建可以在应用内切换环境和数据源；Release 构建固定 `r
 app/src/main/java/cn/gdeiassistant/
 ├── data/          本地存储与仓库层（含 UserPreferencesRepository）
 ├── di/            Hilt 模块
+├── event/         应用内事件
 ├── model/         领域模型
 ├── network/       Retrofit 接口与 mock 路由
 ├── scheduleimport/ 端上课表导入引擎与本地课表存储
-├── service/       后台服务
 ├── ui/            按业务域拆分的 Compose 页面
 │   ├── theme/     GeneratedDesignTokens、Color、Theme、Type、Shape
 │   ├── components/ DesignKit（0.75dp 细线系统）、AppChrome
@@ -137,7 +137,7 @@ app/src/main/java/cn/gdeiassistant/
 
 ### 数据源
 
-`remote` 请求真实接口，`mock` 使用本地模拟数据。默认 `DEFAULT_MOCK_MODE_ENABLED=false`，即默认连真实后端。只有 Debug 构建能在关于页切换 mock；Release 构建被 `SettingsRepository.canUseDemoMode()` 和 `canChangeNetworkEnvironment()` 锁死为 `remote` + `prod`。
+`remote` 请求真实接口，`mock` 使用本地模拟数据。默认 `DEFAULT_MOCK_MODE_ENABLED=false`，即默认连真实后端。只有 Debug 构建能在登录页和设置页切换 mock；Release 构建被 `SettingsRepository.canUseDemoMode()` 和 `canChangeNetworkEnvironment()` 锁死为 `remote` + `prod`。
 
 mock 数据只用于 UI 联调和回归验证，不是真实校园业务数据。测试账号密码不要写进公开发行说明。
 
