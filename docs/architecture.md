@@ -44,7 +44,7 @@ app/src/main/java/cn/gdeiassistant/
 ## 4. 数据源与登录态
 
 - 默认 `DEFAULT_MOCK_MODE_ENABLED=false`，即连接真实后端。
-- 只有 Debug 构建能在关于页切换 mock；Release 构建被 `SettingsRepository.canUseDemoMode()` 和 `canChangeNetworkEnvironment()` 锁定为 `remote` + `prod`。
+- 只有 Debug 构建能在登录页和设置页切换 mock；Release 构建被 `SettingsRepository.canUseDemoMode()` 和 `canChangeNetworkEnvironment()` 锁定为 `remote` + `prod`。
 - `SessionManager` 管理当前用户、Token 和 Cookie 会话；`TokenUtils` 使用 `EncryptedSharedPreferences` 存储 Token；`AuthInterceptor` 注入鉴权头；`ResponseInterceptor` 统一处理错误和 401。
 - mock 数据只用于界面联调和回归验证，不是真实校园业务数据。
 
@@ -76,6 +76,6 @@ app/src/main/java/cn/gdeiassistant/
 ## 8. 已知约束
 
 - 单元测试用 `app/src/test/.../MainDispatcherRule.kt` 安装测试 Main 调度器，ViewModel 辅助见 `ui/ViewModelTestSupport.kt`；测试里不用墙钟等待（`delay`、`Thread.sleep`）。
-- 页面和 ViewModel 体量较大，新增功能优先拆分到独立 feature 包。
+- 新增功能放进独立的 `ui/<feature>` 包；超过 600 行的文件不能再增长，由 CI 检查。
 - 网络层同时维护 Retrofit 与 Mock 路由，新增接口必须两条路径都能工作。
 - Release 构建禁止切换环境或 mock，避免测试配置进入正式包。

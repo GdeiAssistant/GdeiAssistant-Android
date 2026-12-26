@@ -27,7 +27,7 @@ python3 scripts/check_locale_resources.py
 ./scripts/run-emulator-tests.sh
 ```
 
-改动了多语言文案，必须同时更新 `values-*/strings.xml` 和 `docs/location-names.md` 里对应的条目。文案对不上，`check_locale_resources.py` 会报错。
+改动了多语言文案，必须同时更新六种语言的 `values*/strings.xml`，否则 `check_locale_resources.py` 会报错。
 
 单元测试沿用共享的 `MainDispatcherRule`（`app/src/test/java/cn/gdeiassistant/MainDispatcherRule.kt`）和 `ui/ViewModelTestSupport.kt`，不要用 `delay`、`Thread.sleep` 等墙钟等待，改用测试调度器推进时间。
 
@@ -36,7 +36,7 @@ python3 scripts/check_locale_resources.py
 - 跟着现有代码走：Kotlin 官方风格，Compose 页面放在 `ui/<域>/`，别把业务逻辑写进 Composable。
 - 新页面挂到已有的四张导航图（`service` / `community` / `information` / `account`）里，不要另开顶层导航。
 - 不引入新框架或重依赖，除非现有方案确实做不了。引入前在 PR 里说清楚理由和体积影响。
-- 网络请求走 `network/` 的 Repository，不要在 ViewModel 里直接调 Retrofit。
+- 网络请求走 `data/` 的 Repository，不要在 ViewModel 里直接调 Retrofit。
 
 ## 关于 mock 数据
 
