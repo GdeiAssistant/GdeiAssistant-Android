@@ -246,8 +246,16 @@ object MockInfoProvider {
 
     fun mockAnnouncementRead(request: Request): String {
         request.pathValueAfter("announcement")?.let(readAnnouncementIds::add)
-        return MockUtils.successJson(infoText(request.requestLocale(), "已标记为已读", "Marked as read", "已標記為已讀", "既読にしました", "읽음 처리되었습니다"))
+        return announcementsReadJson(request)
     }
+
+    fun mockAnnouncementReadAll(request: Request): String {
+        readAnnouncementIds += mockAnnouncements(request.requestLocale()).map { it.id }
+        return announcementsReadJson(request)
+    }
+
+    private fun announcementsReadJson(request: Request): String =
+        MockUtils.successJson(infoText(request.requestLocale(), "已标记为已读", "Marked as read", "已標記為已讀", "既読にしました", "읽음 처리되었습니다"))
 
     fun mockReport(request: Request): String = MockUtils.successJson(
         infoText(request.requestLocale(), "已收到举报", "Report received", "已收到檢舉", "通報を受け付けました", "신고가 접수되었습니다")
