@@ -42,58 +42,21 @@
     <string name="web_browser_failed">사용 가능한 브라우저를 찾을 수 없습니다</string>
     <string name="web_untrusted_title">현재 링크가 앱 화이트리스트에 포함되어 있지 않습니다</string>
     <string name="web_untrusted_message">앱 내에서 알 수 없는 사이트 로딩을 방지하기 위해, 이 링크는 브라우저에서만 열 수 있도록 변경되었습니다.</string>
-    <string name="web_service_hint">앱 내에서는 신뢰할 수 있는 사이트만 로딩하며, 알 수 없는 링크는 자동으로 브라우저에서 열립니다.</string>
-    <string name="web_metric_mode">접근 모드</string>
-    <string name="web_metric_progress">로딩 진행률</string>
-    <string name="web_metric_javascript">스크립트 기능</string>
-    <string name="web_mode_secure">앱 내 열기</string>
-    <string name="web_mode_browser_only">브라우저 전용</string>
-    <string name="web_js_enabled">활성화됨</string>
-    <string name="web_js_disabled">비활성화됨</string>
-    <string name="web_progress_ready">완료</string>
     <string name="web_host_unknown">알 수 없는 사이트</string>
     <string name="login_expired_toast">로그인 세션이 만료되었습니다. 다시 로그인해 주세요</string>
 
     <!-- 홈 -->
-    <string name="home_greeting_morning">좋은 아침이에요</string>
-    <string name="home_greeting_noon">점심 시간이에요</string>
-    <string name="home_greeting_afternoon">좋은 오후예요</string>
-    <string name="home_greeting_evening">좋은 저녁이에요</string>
-    <string name="home_greeting_night">밤이 깊었어요</string>
-    <string name="home_greeting_with_name">%1$s, %2$s 학우</string>
-    <string name="home_greeting_without_name">%1$s, 학우</string>
-    <string name="home_student_suffix">학우</string>
-    <string name="home_feature_group_service">캠퍼스 서비스</string>
-    <string name="home_feature_group_service_subtitle">수업, 성적, 카드 및 학업 지원</string>
     <string name="home_feature_group_life">생활 서비스</string>
-    <string name="home_feature_group_life_subtitle">캠퍼스 카드, 전기료, 연락처 및 생활</string>
     <string name="home_system_notice_title">시스템 공지</string>
-    <string name="home_notice_count">총 %1$d 건</string>
     <string name="menu_grade">성적 조회</string>
     <string name="menu_schedule">시간표 조회</string>
     <string name="menu_card">캠퍼스 카드</string>
     <string name="menu_library">도서관</string>
-    <string name="home_today_schedule_title">오늘의 시간표</string>
-    <string name="home_today_schedule_empty_summary">오늘은 수업이 없어요. 푹 쉬세요</string>
-    <string name="home_today_schedule_count">총 %1$d 교시</string>
     <string name="home_today_schedule_empty_title">오늘 수업이 없습니다</string>
-    <string name="home_today_schedule_empty_body">여유롭게 쉬어도 돼요</string>
-    <string name="home_week_label">%1$d주</string>
     <string name="home_week_ruler_description">%1$d주 / 총 %2$d주</string>
-    <string name="home_today_headline_none">오늘은 수업이 없습니다</string>
-    <string name="home_today_headline_one">오늘 %1$d교시</string>
-    <string name="home_today_headline_many">오늘 %1$d교시</string>
-    <string name="home_today_headline_one_room">오늘 %1$d교시, 첫 수업은 %2$s</string>
-    <string name="home_today_headline_many_room">오늘 %1$d교시, 첫 수업은 %2$s</string>
-    <string name="home_today_section_title">오늘</string>
     <string name="home_section_unit">교시</string>
     <string name="home_room_fallback">강의실</string>
-    <string name="home_today_first_class">오늘 첫 수업</string>
-    <string name="schedule_day_date_format">M월 d일</string>
     <string name="home_view_schedule">시간표 보기</string>
-    <string name="home_stats_course_count">오늘 %1$d 교시</string>
-    <string name="home_stats_no_course">오늘 수업 없음</string>
-    <string name="home_stats_card_balance">캠퍼스 카드 ¥%1$s</string>
     <string name="home_view_all">전체 보기</string>
     <string name="home_interim_balance">임시 잔액</string>
     <string name="home_card_status_frozen">동결됨</string>
@@ -101,22 +64,17 @@
     <!-- 캠퍼스 카드 -->
     <string name="card_title">캠퍼스 카드</string>
     <string name="card_balance">잔액</string>
-    <string name="card_number_status">카드번호 %1$s · 상태 %2$s</string>
     <string name="card_recharge">충전</string>
     <string name="card_lost">분실 신고</string>
     <string name="card_status_title">상태</string>
     <string name="card_status_lost">분실 신고됨</string>
     <string name="card_status_normal">정상</string>
     <string name="card_holder_default">캠퍼스 카드</string>
-    <string name="card_action_charge_subtitle">충전 페이지로 이동</string>
-    <string name="card_action_lost_subtitle">빠른 분실 신고</string>
     <string name="card_recent_records">소비 내역</string>
-    <string name="card_recent_records_hint">월별 최근 소비 내역 보기</string>
     <string name="card_empty_records">소비 내역이 없습니다</string>
     <string name="card_select_date">날짜를 선택하여 조회</string>
     <string name="card_date_filter_clear">초기화</string>
     <string name="card_date_filter_confirm">조회</string>
-    <string name="card_notice_title">이용 안내</string>
     <string name="card_notice_body">캠퍼스 카드가 분실 신고된 경우, 교무처 또는 관련 창구에서 활성화 절차를 진행한 후 사용해 주세요.</string>
     <string name="card_record_balance">잔액 %s</string>
     <string name="card_record_default">소비 기록</string>
@@ -140,8 +98,6 @@
     <string name="schedule_week_range">제%1$d주~제%2$d주</string>
     <string name="schedule_week_chip">%1$d주</string>
     <string name="schedule_week_chip_current">%1$d주 · 이번 주</string>
-    <string name="schedule_previous_week">이전 주</string>
-    <string name="schedule_next_week">다음 주</string>
     <string name="schedule_metric_course_count">수업</string>
     <string name="schedule_metric_today">오늘</string>
     <string name="schedule_metric_busiest">가장 바쁜 날</string>
@@ -150,7 +106,6 @@
     <string name="schedule_hero_other_week">제%1$d주 일정을 보고 있습니다</string>
     <string name="schedule_current_week_badge">이번 주</string>
     <string name="schedule_viewing_week_badge">보는 중</string>
-    <string name="schedule_week_selector_hint">좌우로 전환하거나 여기를 눌러 전체 주차를 펼치세요</string>
     <string name="schedule_busiest_day_none">없음</string>
     <string name="schedule_weekday_monday">월</string>
     <string name="schedule_weekday_tuesday">화</string>
@@ -170,8 +125,6 @@
     <string name="schedule_focus_empty_current">오늘은 수업 일정이 없습니다</string>
     <string name="schedule_focus_empty_day">이 날은 수업 일정이 없습니다</string>
     <string name="schedule_focus_empty_other">이번 주에는 수업 일정이 없습니다</string>
-    <string name="schedule_grid_title">주간 시간표</string>
-    <string name="schedule_grid_subtitle">수업 카드를 탭하면 장소, 교수 및 주차를 확인할 수 있습니다</string>
     <string name="schedule_list_title">전체 수업 목록</string>
     <string name="schedule_section_header">교시</string>
     <string name="schedule_empty_grid">이번 주에는 수업 일정이 없습니다</string>
@@ -207,15 +160,9 @@
     <string name="grade_year_two">2학년</string>
     <string name="grade_year_three">3학년</string>
     <string name="grade_year_four">4학년</string>
-    <string name="grade_selector_year">학년도</string>
-    <string name="grade_selector_term">학기</string>
-    <string name="grade_filter_hint">해당 학년도에 총 %1$d 과목이 등록되어 있습니다</string>
     <string name="grade_summary_title">%1$d 과목</string>
-    <string name="grade_summary_subtitle">학기를 전환하면 해당 평점과 성적 내역을 확인할 수 있습니다</string>
     <string name="grade_metric_courses">과목 수</string>
     <string name="grade_metric_igp">가중평점</string>
-    <string name="grade_list_title">%1$s 성적</string>
-    <string name="grade_list_subtitle">과목을 탭하면 상세 정보를 볼 수 있습니다</string>
 
     <!-- 홈 시간표 요약 -->
     <string name="feature_schedule_subtitle">주별로 수업 일정 확인</string>
@@ -224,10 +171,8 @@
     <string name="feature_evaluate_subtitle">수업 평가 제출</string>
     <string name="feature_library_subtitle">대출, 연장 및 소장 현황 보기</string>
     <string name="feature_card_subtitle">잔액 및 소비 내역</string>
-    <string name="feature_about_subtitle">버전 및 피드백</string>
     <string name="feature_spare_subtitle">캠퍼스와 시간대별 빈 강의실 조회</string>
     <string name="feature_graduate_exam_subtitle">대학원 입시 성적 조회</string>
-    <string name="feature_data_center_subtitle">전기료 및 캠퍼스 연락처 도구</string>
 
     <!-- 분실 신고 -->
     <string name="lost_title">캠퍼스 카드 분실 신고</string>
@@ -243,13 +188,7 @@
     <string name="lost_form_title">본인 인증</string>
     <string name="lost_processing">분실 신고 요청 제출 중…</string>
     <string name="lost_success_hint">시스템이 분실 신고를 접수했습니다. 가능한 빨리 오프라인 서비스 지점에서 상태를 확인하고 후속 절차를 진행하세요.</string>
-    <string name="lost_step_verify">비밀번호 확인</string>
-    <string name="lost_step_report">분실 신고 제출</string>
-    <string name="lost_step_followup">오프라인 처리</string>
     <string name="lost_form_hint">6자리 캠퍼스 카드 비밀번호를 입력하면 분실 신고를 제출할 수 있습니다.</string>
-    <string name="lost_action_hint">제출 후 캠퍼스 카드 결제가 즉시 정지됩니다. 카드가 실제로 분실되었는지 확인해 주세요.</string>
-    <string name="lost_process_title">처리 절차</string>
-    <string name="lost_notice_title">처리 안내</string>
 
     <!-- 정보 -->
     <string name="about_title">정보</string>
@@ -259,11 +198,6 @@
     <string name="about_backend_title">문의 및 지원</string>
     <string name="about_official_site_url">https://gdeiassistant.cn</string>
     <string name="about_support_email">support@gdeiassistant.cn</string>
-    <string name="about_developer_title">데모 데이터 설정</string>
-    <string name="about_mock_mode_title">로컬 데모 데이터 활성화</string>
-    <string name="about_mock_mode_desc">활성화하면 앱이 화면 검증과 데모 표시를 위해 로컬 데모 데이터를 우선 사용합니다.</string>
-    <string name="about_mock_mode_restart_hint">전환 후 앱을 재시작하여 요청과 화면 상태를 완전히 새로고침하세요.</string>
-    <string name="about_mock_mode_toast">데모 데이터 설정이 변경되었습니다. 앱을 재시작한 뒤 계속 이용하세요</string>
     <string name="about_open_failed">외부 링크를 열 수 없습니다</string>
     <string name="about_file_size">파일 크기 %s</string>
     <string name="about_metric_version">현재 버전</string>
@@ -297,13 +231,8 @@
     <string name="charge_opening_alipay">알리페이 실행 중, 잠시만 기다려 주세요…</string>
     <string name="charge_external_open_failed">현재 결제 링크를 처리할 수 있는 앱이 감지되지 않았습니다</string>
     <string name="charge_payment_loading">결제 페이지 로딩 중…</string>
-    <string name="charge_step_verify">본인 인증</string>
-    <string name="charge_step_order">안전 주문</string>
-    <string name="charge_step_payment">결제 호출</string>
     <string name="charge_quick_amount_title">자주 쓰는 금액</string>
     <string name="charge_currency_unit">위안</string>
-    <string name="charge_process_title">절차 안내</string>
-    <string name="charge_process_hint">먼저 계좌 상태를 확인하고, 금액을 제출한 다음, 결제 페이지에서 결제를 완료하면 됩니다.</string>
     <string name="charge_order_status_title">충전 주문 상태</string>
     <string name="charge_order_recent_title">최근 충전 주문</string>
     <string name="charge_order_recent_hint">최근 제출한 충전 요청 상태를 확인합니다</string>
@@ -328,16 +257,10 @@
     <string name="charge_order_status_label_failed">실패</string>
     <string name="charge_order_status_label_unknown">확인 대기</string>
     <string name="charge_order_status_label_manual_review">확인 중</string>
-    <string name="notice_detail_subtitle">학교 공지의 상세 내용과 원문을 확인하세요.</string>
     <string name="notice_detail_body_title">공지 본문</string>
-    <string name="notice_detail_notice_id_label">공지 번호</string>
-    <string name="notice_detail_channel_default">캠퍼스 공지</string>
-    <string name="notice_detail_paragraph_count_label">단락</string>
-    <string name="notice_detail_date_label">게시 날짜</string>
     <string name="notice_detail_not_found_support">해당 공지가 존재하지 않거나 로컬 알림 목록에서 제거되었습니다.</string>
     <string name="card_card_number">카드번호</string>
     <string name="card_interim_balance">임시 잔액</string>
-    <string name="card_status">상태</string>
 
     <!-- 성적 상세 -->
     <string name="grade_detail_title">성적 상세</string>
@@ -371,7 +294,6 @@
     <string name="cet_reset">초기화</string>
     <string name="cet_refresh_checkcode">인증코드 새로고침</string>
     <string name="cet_no_data">성적 데이터가 없습니다</string>
-    <string name="cet_form_title">조회 양식</string>
     <string name="cet_result_title">조회 결과</string>
     <string name="cet_total_score">총점</string>
     <string name="cet_query_hint">인증코드가 안 보이면 이미지를 새로고침하세요.</string>
@@ -382,8 +304,6 @@
     <string name="cet_result_empty_hint">조회를 완료하면 여기에 성적 결과가 표시됩니다.</string>
     <string name="cet_loading_result">성적 조회 중, 잠시만 기다려 주세요…</string>
     <string name="cet_loading_title">조회 중</string>
-    <string name="cet_mode_query_badge">조회 대기</string>
-    <string name="cet_mode_ready_badge">결과 확인 완료</string>
     <string name="cet_result_type_placeholder">시험 등급</string>
     <string name="cet_result_school_placeholder">학교 정보 보완 필요</string>
 
@@ -399,10 +319,7 @@
     <string name="evaluate_submit_toast">수업 평가 요청이 완료되었습니다</string>
     <string name="evaluate_notice_title">제출 안내</string>
     <string name="evaluate_notice_body">수업 평가 제출 후에는 일반적으로 다시 수정할 수 없으니, 현재 학기 과목 평가 내용이 준비되었는지 먼저 확인하세요.</string>
-    <string name="evaluate_form_title">평가 설정</string>
     <string name="evaluate_form_subtitle">먼저 저장한 후 나중에 제출할 수도 있고, 저장과 동시에 바로 제출할 수도 있습니다.</string>
-    <string name="evaluate_mode_saved_badge">먼저 저장</string>
-    <string name="evaluate_mode_direct_badge">바로 제출</string>
     <string name="evaluate_mode_saved_hint">현재 평가 내용만 저장되며, 나중에 다시 들어와서 제출할 수 있습니다.</string>
     <string name="evaluate_mode_direct_hint">저장 후 바로 제출됩니다. 정보가 정확한지 확인한 후 계속하세요.</string>
     <string name="evaluate_notice_tip">학교에서 아직 수업 평가를 개방하지 않은 경우, 페이지에 사유가 바로 안내됩니다.</string>
@@ -410,7 +327,6 @@
     <string name="evaluate_confirm_saved_message">이번에는 평가 내용을 먼저 저장합니다. 나중에 다시 들어와서 최종 제출할 수 있습니다.</string>
     <string name="evaluate_confirm_direct_message">이번에는 평가 정보를 저장하고 바로 제출합니다. 제출 후에는 일반적으로 다시 수정할 수 없습니다.</string>
     <string name="evaluate_confirm_action">제출 확인</string>
-    <string name="evaluate_toggle_action">모드 전환</string>
 
     <!-- 자료 및 메시지 -->
     <string name="tab_home">홈</string>
@@ -422,13 +338,8 @@
     <string name="news_category_college_notice">학과 공지</string>
     <string name="news_category_campus_notice">공지사항</string>
     <string name="news_category_academic_update">학술 동향</string>
-    <string name="messages_title">자료 정보</string>
-    <string name="messages_metric_news">뉴스</string>
-    <string name="messages_metric_unread">읽지 않음</string>
-    <string name="messages_news_action_subtitle">학교 공식 웹사이트에 공개된 최신 뉴스 보기</string>
     <string name="messages_system_notice_title">시스템 공지</string>
     <string name="messages_system_notice_empty">현재 시스템 공지가 없습니다</string>
-    <string name="messages_system_notice_badge">시스템 공지</string>
     <string name="messages_interaction_title">소통 메시지</string>
     <string name="messages_mark_all_read">전체 읽음</string>
     <string name="messages_mark_read_failed">메시지 읽음 표시 실패</string>
@@ -446,10 +357,6 @@
     <string name="messages_module_delivery">택배 대리수령</string>
     <string name="messages_module_photograph">캠퍼스 포토</string>
     <string name="spare_title">빈 강의실</string>
-    <string name="spare_subtitle">캠퍼스, 강의실 유형, 요일, 홀짝주 및 교시 그룹별로 빈 강의실을 조회합니다.</string>
-    <string name="spare_metric_zone">캠퍼스</string>
-    <string name="spare_metric_time">교시</string>
-    <string name="spare_metric_results">결과</string>
     <string name="spare_condition_title">조회 조건</string>
     <string name="spare_zone_label">캠퍼스</string>
     <string name="spare_type_label">강의실 유형</string>
@@ -462,14 +369,12 @@
     <string name="spare_query_action">빈 강의실 조회</string>
     <string name="spare_empty">조건을 설정하고 빈 강의실을 조회하세요</string>
     <string name="spare_result_title">조회 결과</string>
-    <string name="spare_result_subtitle">현재 조건으로 필터링된 이용 가능한 강의실</string>
     <string name="spare_result_count_badge">%1$d 개 강의실</string>
     <string name="spare_room_section_label">교시</string>
     <string name="spare_room_seating_label">좌석</string>
     <string name="spare_room_exam_seating">시험 좌석: %1$s</string>
     <string name="graduate_exam_title">대학원 입시 조회</string>
     <string name="graduate_exam_backup_url">https://yz.chsi.com.cn/apply/cjcxa/</string>
-    <string name="graduate_exam_form_title">조회 정보</string>
     <string name="graduate_exam_name_hint">이름</string>
     <string name="graduate_exam_exam_number_hint">수험번호</string>
     <string name="graduate_exam_id_number_hint">신분증 번호</string>
@@ -482,8 +387,6 @@
     <string name="graduate_exam_loading_title">조회 중</string>
     <string name="graduate_exam_loading_subtitle">성적이 반환되면 아래에 바로 표시됩니다.</string>
     <string name="graduate_exam_backup_action">보조 입구</string>
-    <string name="graduate_exam_mode_idle">조회 대기</string>
-    <string name="graduate_exam_mode_ready">결과 확인 완료</string>
     <string name="graduate_exam_name_label">이름</string>
     <string name="graduate_exam_signup_number_label">접수번호</string>
     <string name="graduate_exam_exam_number_label">수험번호</string>
@@ -491,17 +394,11 @@
     <string name="graduate_exam_foreign_label">외국어</string>
     <string name="graduate_exam_business_one_label">전공과목 1</string>
     <string name="graduate_exam_business_two_label">전공과목 2</string>
-    <string name="data_center_title">데이터 조회</string>
-    <string name="data_center_metric_tools">도구</string>
-    <string name="data_center_metric_scope">범위</string>
-    <string name="data_center_metric_scope_value">전기료 / 연락처</string>
     <string name="electricity_title">전기료 조회</string>
     <string name="electricity_subtitle">이름, 학번, 연도를 입력하면 기숙사의 해당 연도 전기료 및 전기 사용 현황을 확인할 수 있습니다.</string>
     <string name="electricity_subtitle_short">기숙사 전기료 정보 조회</string>
     <string name="electricity_metric_year">연도</string>
     <string name="electricity_metric_total">총 전기료</string>
-    <string name="electricity_form_title">조회 조건</string>
-    <string name="electricity_form_hint">이름과 학번으로 기숙사 전기료 정보를 확인합니다.</string>
     <string name="electricity_name_hint">이름</string>
     <string name="electricity_student_number_hint">학번</string>
     <string name="electricity_query_action">전기료 조회</string>
@@ -522,8 +419,6 @@
     <string name="electricity_error_student_number">올바른 학번을 입력해 주세요 (11자리 숫자)</string>
     <string name="yellow_page_title">캠퍼스 연락처</string>
     <string name="yellow_page_subtitle_short">캠퍼스 부서 연락처 조회</string>
-    <string name="yellow_page_metric_categories">분류</string>
-    <string name="yellow_page_metric_entries">항목</string>
     <string name="yellow_page_refresh">연락처 새로고침</string>
     <string name="yellow_page_empty">현재 분류에 표시할 연락처 항목이 없습니다</string>
     <string name="yellow_page_major_phone_label">주요 전화</string>
@@ -567,7 +462,6 @@
     <string name="marketplace_search_label">상품 키워드 검색</string>
     <string name="marketplace_search_action">상품 검색</string>
     <string name="marketplace_search_clear_action">검색 지우기</string>
-    <string name="marketplace_my_items_title">개인 센터</string>
     <string name="marketplace_my_items_subtitle">판매 중 및 기록 상태 관리</string>
     <string name="marketplace_publish_title">상품 등록</string>
     <string name="marketplace_publish_subtitle">중고 물품 빠르게 등록</string>
@@ -578,19 +472,13 @@
     <string name="marketplace_detail_missing">해당 상품 정보를 찾을 수 없습니다</string>
     <string name="marketplace_contact_title">연락처</string>
     <string name="marketplace_description_title">상품 설명</string>
-    <string name="marketplace_seller_title">판매자 정보</string>
-    <string name="marketplace_seller_name_label">닉네임</string>
-    <string name="marketplace_seller_college_label">학과</string>
-    <string name="marketplace_seller_major_label">전공</string>
-    <string name="marketplace_seller_grade_label">학년</string>
-    <string name="marketplace_profile_title">개인 센터</string>
+    <string name="marketplace_profile_title">내 게시물</string>
     <string name="marketplace_profile_empty">개인 거래 데이터가 없습니다</string>
     <string name="marketplace_profile_tab_empty">현재 그룹에 상품이 없습니다</string>
     <string name="marketplace_profile_tab_doing">판매 중</string>
     <string name="marketplace_profile_tab_sold">판매 완료</string>
     <string name="marketplace_profile_tab_off">내린 상품</string>
     <string name="marketplace_price_label">가격</string>
-    <string name="marketplace_location_label">거래 장소</string>
     <string name="marketplace_action_sold">판매 완료로 표시</string>
     <string name="marketplace_action_off_shelf">상품 내리기</string>
     <string name="marketplace_action_put_back">다시 올리기</string>
@@ -633,7 +521,6 @@
     <string name="marketplace_publish_success">상품이 등록되었습니다</string>
     <string name="marketplace_publish_failed">상품 등록 실패</string>
     <string name="marketplace_edit_title">상품 수정</string>
-    <string name="marketplace_edit_subtitle">상품 정보를 수정합니다. 이미지는 현재 유지됩니다</string>
     <string name="marketplace_edit_submit">수정 저장</string>
     <string name="marketplace_edit_submitting">저장 중…</string>
     <string name="marketplace_edit_success">상품 정보가 업데이트되었습니다</string>
@@ -647,7 +534,6 @@
     <!-- 분실물 센터 -->
     <string name="lost_found_title">분실물 센터</string>
     <string name="lost_found_refresh">분실물 정보 새로고침</string>
-    <string name="lost_found_my_items_title">개인 센터</string>
     <string name="lost_found_my_items_subtitle">등록한 분실물 및 습득물 보기</string>
     <string name="lost_found_publish_title">정보 등록</string>
     <string name="lost_found_publish_subtitle">새로운 분실물 또는 습득물 정보 제출</string>
@@ -661,16 +547,12 @@
     <string name="lost_found_detail_missing">해당 분실물 센터 정보를 찾을 수 없습니다</string>
     <string name="lost_found_contact_title">연락처</string>
     <string name="lost_found_description_title">상세 설명</string>
-    <string name="lost_found_owner_title">등록자 정보</string>
-    <string name="lost_found_owner_name_label">등록자</string>
-    <string name="lost_found_status_label">상태</string>
-    <string name="lost_found_profile_title">개인 센터</string>
+    <string name="lost_found_profile_title">내 게시물</string>
     <string name="lost_found_profile_empty">개인 분실물 센터 기록이 없습니다</string>
     <string name="lost_found_profile_tab_empty">현재 그룹에 기록이 없습니다</string>
     <string name="lost_found_profile_tab_lost">분실물</string>
     <string name="lost_found_profile_tab_found">습득물</string>
     <string name="lost_found_profile_tab_did_found">찾음</string>
-    <string name="lost_found_location_label">장소</string>
     <string name="lost_found_action_edit">정보 수정</string>
     <string name="lost_found_action_mark_found">찾음 확인</string>
     <string name="lost_found_default_title">이름 없는 물품</string>
@@ -713,7 +595,6 @@
     <string name="lost_found_publish_success">분실물 센터에 등록되었습니다</string>
     <string name="lost_found_publish_failed">분실물 센터 등록 실패</string>
     <string name="lost_found_edit_title">정보 수정</string>
-    <string name="lost_found_edit_subtitle">항목 내용을 수정합니다. 이미지는 현재 유지됩니다</string>
     <string name="lost_found_edit_submit">수정 저장</string>
     <string name="lost_found_edit_submitting">저장 중…</string>
     <string name="lost_found_edit_success">분실물 센터 정보가 업데이트되었습니다</string>
@@ -736,7 +617,6 @@
     <string name="secret_like_action">이 글에 좋아요</string>
     <string name="secret_like_count_value">좋아요 %1$d</string>
     <string name="secret_comment_count_value">댓글 %1$d</string>
-    <string name="secret_content_title">본문 내용</string>
     <string name="secret_comment_title">반응 남기기</string>
     <string name="secret_comment_placeholder">반응을 작성하세요…</string>
     <string name="secret_comment_send">댓글 보내기</string>
@@ -748,7 +628,6 @@
     <string name="secret_toast_like_failed">좋아요 작업 실패</string>
     <string name="secret_missing_id">비밀게시판 번호가 없습니다</string>
     <string name="secret_profile_title">내 비밀게시판</string>
-    <string name="secret_profile_subtitle">내가 올린 텍스트 및 음성 비밀게시판을 통합 관리합니다.</string>
     <string name="secret_profile_empty">아직 내가 올린 비밀게시판 콘텐츠가 없습니다</string>
     <string name="secret_voice_badge">음성 비밀게시판</string>
     <string name="secret_text_badge">텍스트 비밀게시판</string>
@@ -758,21 +637,15 @@
     <string name="secret_default_anonymous">익명 학우</string>
     <string name="secret_default_comment_empty">댓글 내용 없음</string>
     <string name="secret_timer_hint">24시간 후 자동 삭제</string>
-    <string name="secret_like_metric">좋아요</string>
-    <string name="secret_comment_metric">댓글</string>
     <string name="feature_secret_subtitle">익명 비밀게시판과 반응 보기</string>
 
     <!-- 룸메이트 소개 -->
     <string name="dating_title">룸메이트 소개</string>
     <string name="dating_feed_refresh">룸메이트 소개 새로고침</string>
-    <string name="dating_feed_subtitle">교내 프로필을 살펴보고 만나고 싶은 사람을 찾아보세요.</string>
     <string name="dating_feed_empty">현재 구역에 새로운 룸메이트 소개 프로필이 없습니다</string>
     <string name="dating_center_entry_title">소통 센터</string>
     <string name="dating_center_entry_subtitle">받은 관심과 내 등록 보기</string>
     <string name="dating_refresh">소통 센터 새로고침</string>
-    <string name="dating_subtitle">받은 반응, 보낸 요청, 내 게시물을 확인하세요.</string>
-    <string name="dating_metric_received">받은 관심</string>
-    <string name="dating_metric_posts">내 등록</string>
     <string name="dating_tab_received">받은 관심</string>
     <string name="dating_tab_sent">내가 보낸</string>
     <string name="dating_tab_posts">내 등록</string>
@@ -859,15 +732,11 @@
     <string name="express_refresh">고백 게시판 새로고침</string>
     <string name="express_my_posts_title">내 고백</string>
     <string name="express_my_posts_subtitle">내가 올린 콘텐츠 보기</string>
-    <string name="express_guide_title">소통 안내</string>
-    <string name="express_guide_body">이름을 맞히거나 댓글과 좋아요로 친구들과 소통해 보세요.</string>
     <string name="express_empty">아직 고백 콘텐츠가 없습니다</string>
     <string name="express_detail_title">고백 상세</string>
     <string name="express_detail_missing">해당 고백 콘텐츠를 찾을 수 없습니다</string>
     <string name="express_profile_title">내 고백</string>
-    <string name="express_profile_subtitle">내가 올린 고백 콘텐츠와 소통 상태를 통합 관리합니다.</string>
     <string name="express_profile_empty">아직 내가 올린 고백이 없습니다</string>
-    <string name="express_content_title">본문 내용</string>
     <string name="express_comment_title">메시지 남기기</string>
     <string name="express_comment_placeholder">이 고백에 한마디 남겨주세요…</string>
     <string name="express_comment_send">댓글 보내기</string>
@@ -879,9 +748,6 @@
     <string name="express_guess_placeholder">맞춰보고 싶은 이름을 입력하세요</string>
     <string name="express_guess_action">맞춰보기</string>
     <string name="express_real_name_title">실명</string>
-    <string name="express_stat_like">좋아요</string>
-    <string name="express_stat_comment">댓글</string>
-    <string name="express_stat_guess">추측</string>
     <string name="express_stat_matched">맞춤</string>
     <string name="express_can_guess">이름 맞추기 가능</string>
     <string name="express_cannot_guess">이름 맞추기 불가</string>
@@ -907,17 +773,11 @@
     <string name="topic_refresh">토픽 목록 새로고침</string>
     <string name="topic_my_posts_title">내 토픽</string>
     <string name="topic_my_posts_subtitle">내가 올린 토픽 보기</string>
-    <string name="topic_guide_title">탐색 안내</string>
-    <string name="topic_guide_body">게시글과 사진을 확인하세요. 사진을 누르면 한 장씩 볼 수 있어요.</string>
     <string name="topic_empty">아직 토픽 콘텐츠가 없습니다</string>
     <string name="topic_detail_title">토픽 상세</string>
     <string name="topic_detail_missing">해당 토픽 콘텐츠를 찾을 수 없습니다</string>
     <string name="topic_profile_title">내 토픽</string>
-    <string name="topic_profile_subtitle">내가 참여하여 올린 토픽 콘텐츠를 통합 관리합니다.</string>
     <string name="topic_profile_empty">아직 내가 올린 토픽이 없습니다</string>
-    <string name="topic_content_title">토픽 본문</string>
-    <string name="topic_gallery_title">첨부 이미지</string>
-    <string name="topic_gallery_empty">이 토픽에는 첨부 이미지가 없습니다</string>
     <string name="topic_like_action">토픽 좋아요</string>
     <string name="topic_liked_action">좋아요됨</string>
     <string name="topic_stat_like">좋아요</string>
@@ -950,8 +810,6 @@
     <string name="delivery_info_address">배달 주소</string>
     <string name="delivery_info_phone">연락처</string>
     <string name="delivery_info_pickup_code">픽업 코드</string>
-    <string name="delivery_info_reward">보수</string>
-    <string name="delivery_info_time">등록 시간</string>
     <string name="delivery_info_remarks">비고</string>
     <string name="delivery_info_runner">수주자</string>
     <string name="delivery_info_accept_time">수주 시간</string>
@@ -979,7 +837,6 @@
     <string name="delivery_toast_accept_failed">수주 실패</string>
     <string name="delivery_toast_finish_failed">작업 실패</string>
     <string name="delivery_mine_title">내 주문</string>
-    <string name="delivery_mine_subtitle">내가 등록한 주문과 내가 수주한 배달 기록을 통합 관리합니다.</string>
     <string name="delivery_mine_empty">현재 그룹에 관련 주문이 없습니다</string>
     <string name="delivery_mine_tab_published">내가 등록한</string>
     <string name="delivery_mine_tab_accepted">내가 수주한</string>
@@ -1023,15 +880,11 @@
     <string name="photograph_detail_title">작품 상세</string>
     <string name="photograph_detail_missing">해당 작품 콘텐츠를 찾을 수 없습니다</string>
     <string name="photograph_profile_title">내 작품</string>
-    <string name="photograph_profile_subtitle">내가 올린 캠퍼스 사진 콘텐츠를 통합 관리합니다.</string>
     <string name="photograph_profile_empty">아직 내가 올린 작품이 없습니다</string>
     <string name="photograph_stat_photo">사진</string>
     <string name="photograph_stat_comment">댓글</string>
     <string name="photograph_stat_like">좋아요</string>
-    <string name="photograph_section_info">작품 정보</string>
-    <string name="photograph_section_gallery">이미지</string>
     <string name="photograph_section_comments">댓글</string>
-    <string name="photograph_gallery_empty">이 작품에는 표시할 이미지가 없습니다</string>
     <string name="photograph_like_action">작품 좋아요</string>
     <string name="photograph_liked_action">좋아요됨</string>
     <string name="photograph_comment_placeholder">댓글을 작성하세요</string>
@@ -1064,8 +917,6 @@
     <string name="feature_photograph_subtitle">학우들의 렌즈에 담긴 캠퍼스 순간을 살펴보세요</string>
 
     <!-- 계정 센터 및 소장 리팩토링 보충 -->
-    <string name="library_collection_metric_borrowed">대출 중</string>
-    <string name="library_collection_metric_search">검색 결과</string>
     <string name="library_collection_search_title">소장 검색</string>
     <string name="library_collection_search_label">도서명, 저자 또는 출판사 입력</string>
     <string name="library_collection_search_action">검색 시작</string>
@@ -1112,15 +963,12 @@
     <string name="library_borrow_password_required">도서관 비밀번호를 입력해 주세요</string>
     <string name="library_borrow_query_action">대출 기록 조회</string>
     <string name="library_borrow_refresh_action">대출 기록 새로고침</string>
-    <string name="library_borrow_idle">도서관 비밀번호를 입력하면 현재 대출 기록을 확인할 수 있습니다.</string>
     <string name="library_borrow_loading">대출 기록 로딩 중…</string>
     <string name="library_renew_dialog_title">도서 연장</string>
     <string name="library_renew_dialog_message">연장 인증을 위해 도서관 비밀번호를 입력해 주세요. 비밀번호는 이번 요청에만 사용됩니다.</string>
 
     <string name="profile_default_username">캠퍼스 계정</string>
-    <string name="profile_more_services_title">더 보기</string>
     <string name="profile_account_data_title">계정 정보</string>
-    <string name="profile_account_actions_title">계정 기능</string>
     <string name="profile_avatar_title">프로필 사진 관리</string>
     <string name="profile_avatar_hint">선명한 정사각형 프로필 사진을 권장합니다. 업로드 후 일반 프로필 사진과 고화질 프로필 사진이 함께 업데이트됩니다.</string>
     <string name="profile_avatar_picker_title">새 프로필 사진 선택</string>
@@ -1160,7 +1008,6 @@
     <string name="profile_bio_placeholder">한 줄로 자기소개…</string>
     <string name="profile_fill_nickname">닉네임을 입력해 주세요</string>
     <string name="profile_select_college_first">먼저 학과를 선택해 주세요</string>
-    <string name="profile_save_profile_action">프로필 저장</string>
     <string name="profile_confirm_action">확인</string>
     <string name="profile_empty_title">개인 정보가 없습니다</string>
     <string name="profile_empty_message">나중에 다시 시도해 주세요</string>
@@ -1171,7 +1018,6 @@
     <string name="profile_export_exporting_badge">준비 중</string>
     <string name="profile_export_exported_badge">다운로드 가능</string>
     <string name="profile_export_start_action">내보내기 시작</string>
-    <string name="profile_export_start_hint">개인 데이터 내보내기를 새로 신청합니다</string>
     <string name="profile_export_download_action">파일 다운로드</string>
     <string name="profile_export_started">데이터 내보내기 요청이 제출되었습니다</string>
     <string name="profile_export_submit_failed">내보내기 요청 제출 실패</string>
@@ -1255,11 +1101,9 @@
     <string name="profile_settings_environment_subtitle">현재 서비스 환경과 서비스 주소 정보를 확인할 수 있습니다</string>
     <string name="profile_settings_environment_release_subtitle">현재 빌드에서는 연결된 서비스 환경 정보만 표시됩니다</string>
     <string name="profile_settings_environment_endpoint_title">현재 서비스 주소</string>
-    <string name="profile_settings_version_title">현재 버전</string>
     <string name="profile_settings_toggle_failed">설정 전환 실패</string>
     <string name="profile_settings_campus_credentials_title">캠퍼스 자격 정보 관리</string>
     <string name="profile_settings_campus_credentials_subtitle">동의 상태, 저장된 자격 정보, 빠른 인증을 확인하고 언제든지 동의를 철회하거나 저장된 자격 정보를 삭제할 수 있습니다.</string>
-    <string name="profile_settings_campus_credentials_danger_title">위험한 작업</string>
     <string name="profile_settings_campus_credentials_loading">캠퍼스 자격 정보 상태를 동기화하는 중…</string>
     <string name="profile_settings_campus_credentials_consent_status_label">동의 상태</string>
     <string name="profile_settings_campus_credentials_saved_label">저장된 자격 정보</string>
@@ -1271,8 +1115,6 @@
     <string name="profile_settings_campus_credentials_status_unauthorized">동의 안 됨</string>
     <string name="profile_settings_campus_credentials_boolean_yes">예</string>
     <string name="profile_settings_campus_credentials_boolean_no">아니오</string>
-    <string name="profile_settings_campus_credentials_quick_auth_on">켜짐</string>
-    <string name="profile_settings_campus_credentials_quick_auth_off">꺼짐</string>
     <string name="profile_settings_campus_credentials_quick_auth_enabled_subtitle">끄면 저장된 자격 정보 기반의 빠른 인증 및 세션 동기화가 중지됩니다.</string>
     <string name="profile_settings_campus_credentials_quick_auth_disabled_subtitle">켜기 전에 먼저 동의하고 캠퍼스 자격 정보를 저장해 주세요.</string>
     <string name="profile_settings_campus_credentials_revoke_title">캠퍼스 자격 정보 동의 철회</string>
@@ -1309,20 +1151,6 @@
     <string name="profile_info_save_failed">저장 실패</string>
 
 
-    <string name="discovery_title">발견</string>
-    <string name="discovery_metric_secret">비밀게시판</string>
-    <string name="discovery_metric_express">고백</string>
-    <string name="discovery_metric_topic">토픽</string>
-    <string name="discovery_secret_title">캠퍼스 비밀게시판</string>
-    <string name="discovery_secret_subtitle">최근 익명 감정과 학우들의 반응을 살펴보세요.</string>
-    <string name="discovery_express_title">고백 게시판</string>
-    <string name="discovery_express_subtitle">최신 메시지를 탐색하고, 상세 페이지에서 소통할 수도 있습니다.</string>
-    <string name="discovery_topic_title">토픽</string>
-    <string name="discovery_topic_subtitle">토픽별로 최근 캠퍼스에서 무엇이 논의되고 있는지 확인하세요.</string>
-    <string name="discovery_open_secret">비밀게시판 열기</string>
-    <string name="discovery_open_express">고백 게시판 열기</string>
-    <string name="discovery_open_topic">토픽 열기</string>
-    <string name="discovery_empty">표시할 수 있는 커뮤니티 콘텐츠가 없습니다</string>
 
     <string name="topic_search_label">토픽 키워드 검색</string>
     <string name="topic_search_action">토픽 검색</string>
@@ -1402,9 +1230,7 @@
     <string name="appearance_language_label">언어</string>
 
     <!-- Locale-aware strings -->
-    <string name="home_date_format">M월 d일 EEEE</string>
     <string name="notification_channel_service">시스템 공지</string>
-    <string name="language_picker_title">언어 / Language</string>
     <string name="news_error_missing_id">뉴스 ID가 없습니다</string>
     <string name="news_detail_not_found">뉴스 상세를 찾을 수 없습니다</string>
     <string name="news_source_important">학교 뉴스</string>
@@ -1422,7 +1248,6 @@
     <string name="network_error_request_failed">요청에 실패했습니다</string>
     <string name="network_error_server">서버 오류: %d</string>
     <string name="accessibility_selected">선택됨</string>
-    <string name="accessibility_not_selected">선택 안 됨</string>
     <string name="cet_check_code_load_failed">인증 코드를 불러오지 못했습니다</string>
     <string name="messages_interaction_default_content">새 소통 메시지가 도착했습니다</string>
     <string name="profile_data_missing">개인 프로필이 없습니다</string>
@@ -1457,13 +1282,9 @@
     <string name="social_blocks_title">차단 목록</string>
     <string name="social_blocks_empty_title">차단한 사용자 없음</string>
     <string name="social_blocks_empty_body">아직 차단한 사용자가 없습니다.</string>
-    <string name="social_conversations_title">쪽지 대화</string>
-    <string name="social_conversations_subtitle">읽지 않은 쪽지 %1$d개</string>
     <string name="social_conversations_empty_title">쪽지 없음</string>
     <string name="social_conversations_empty_body">공개 프로필에서 텍스트 쪽지를 시작할 수 있습니다.</string>
     <string name="social_conversation_no_message">메시지 없음</string>
-    <string name="social_messages_entry_subtitle">쪽지, 미읽음, 텍스트 채팅을 엽니다.</string>
-    <string name="social_dm_badge">쪽지</string>
     <string name="social_chat_title">채팅</string>
     <string name="social_compose_hint">메시지를 입력하세요</string>
     <string name="social_send_action">보내기</string>
@@ -1514,7 +1335,6 @@
     <string name="social_image_disabled">이 대화에서는 이미지 메시지를 사용할 수 없습니다</string>
     <string name="social_error_invalid_image">이미지가 유효하지 않거나 크기 제한을 초과했습니다</string>
 
-    <string name="social_profile_actions_title">소셜 및 메시지</string>
     <string name="social_blocks_entry_subtitle">차단한 사용자를 관리하거나 차단을 해제하세요.</string>
     <string name="spare_room_unnamed">빈 강의실</string>
     <string name="spare_room_default_type">일반 강의실</string>
@@ -1532,53 +1352,26 @@
     <string name="login_password_placeholder">비밀번호를 입력하세요</string>
     <string name="login_show_password">비밀번호 표시</string>
     <string name="login_hide_password">비밀번호 숨기기</string>
-    <string name="home_month_format">MMMM</string>
     <string name="home_weekday_format">EEEE</string>
-    <string name="home_week_summary">%1$d주차 · 총 %2$d주</string>
-    <string name="home_greeting_clause_with_name">%1$s, %2$s님.</string>
-    <string name="home_greeting_clause_without_name">%1$s.</string>
-    <string name="home_greeting_courses_none">오늘 수업이 없습니다.</string>
-    <string name="home_greeting_courses_one">오늘 수업이 %1$d개 있습니다.</string>
-    <string name="home_greeting_courses_many">오늘 수업이 %1$d개 있습니다.</string>
-    <string name="home_greeting_sentence">%1$s %2$s</string>
     <string name="home_first_class_kicker">오늘 첫 수업</string>
-    <string name="home_remaining_courses">나머지 수업</string>
     <string name="home_section_numbered">%1$s교시</string>
-    <string name="home_todo_title">할 일</string>
-    <string name="home_todo_count">%1$d건</string>
     <string name="home_todo_delivery">미완료 택배 대행</string>
-    <string name="home_todo_delivery_meta">총 %1$d건</string>
-    <string name="home_todo_tag_delivery">대행</string>
     <string name="home_todo_interaction">읽지 않은 소통 메시지</string>
-    <string name="home_todo_unread">%1$d건 읽지 않음</string>
-    <string name="home_todo_tag_message">메시지</string>
     <string name="home_todo_service">읽지 않은 서비스 알림</string>
     <string name="home_todo_announcements">읽지 않은 공지사항</string>
-    <string name="home_todo_tag_notice">공지</string>
-    <string name="home_common_services_title">자주 쓰는 서비스</string>
-    <string name="home_service_schedule">시간표</string>
-    <string name="home_service_grade">성적</string>
-    <string name="home_service_library">도서관</string>
-    <string name="home_service_card">학생증</string>
-    <string name="home_service_spare">빈 강의실</string>
-    <string name="home_service_cet">CET</string>
     <string name="home_search_label">캠퍼스 기능 검색</string>
     <string name="home_search_placeholder">서비스 또는 기능 검색</string>
     <string name="home_search_clear">검색 지우기</string>
-    <string name="home_category_all">전체</string>
     <string name="home_entries_title">전체 기능</string>
-    <string name="home_entries_count">총 %1$d개</string>
     <string name="home_entries_empty">일치하는 기능이 없습니다</string>
 
     <!-- Mobile design v4: study screens, PE guide & next class -->
     <string name="home_next_class_kicker_with_time">다음 수업 · %1$s</string>
     <string name="home_today_classes_ended_title">오늘 수업이 모두 끝났습니다</string>
-    <string name="home_today_classes_ended_body">오늘 예정된 수업이 모두 끝났습니다. 눌러서 전체 시간표를 확인하세요.</string>
     <string name="home_today_schedule_week_unknown_body">학교의 현재 수업 주차를 알 수 없어 오늘 수업을 표시할 수 없습니다. 시간표에서 모든 주차의 수업을 확인할 수 있습니다.</string>
     <string name="schedule_week_header_subtitle">%1$s · %2$s</string>
     <string name="schedule_week_view_action">주간 보기</string>
     <string name="schedule_day_view_action">일간 보기</string>
-    <string name="schedule_first_section_time">첫 수업 %1$s</string>
     <string name="schedule_all_weeks">전체 주차</string>
     <string name="schedule_week_unknown_badge">현재 주차 미확인</string>
     <string name="schedule_empty_all_weeks">수업 일정이 없습니다</string>
@@ -1586,7 +1379,6 @@
     <string name="spare_room_status_free">이용 가능</string>
     <string name="pe_title">체력 측정</string>
     <string name="feature_pe_subtitle">WeChat에서 학교 체력 측정 결과 확인</string>
-    <string name="pe_subtitle">학교 체력 측정 시스템</string>
     <string name="pe_page_title">체력 측정 결과</string>
     <string name="pe_guide_lead">체력 측정 결과는 학교 체력 측정 시스템에서 제공되며 WeChat에서 열어야 합니다.</string>
     <string name="pe_guide_body">링크를 복사해 WeChat 채팅창에 붙여 넣어 열거나 공유 기능으로 WeChat에 보내세요.</string>
@@ -1598,12 +1390,7 @@
 
     <!-- Mobile design v4: all-features groups & life services -->
     <string name="home_feature_group_study">학업</string>
-    <string name="home_feature_group_study_subtitle">시간표, 성적, 시험 및 도서관</string>
     <string name="home_feature_group_social">캠퍼스 소셜</string>
-    <string name="home_feature_group_social_subtitle">토픽, 고백, 비밀게시판 및 포토</string>
-    <string name="home_feature_group_other">기타</string>
-    <string name="home_entries_groups_eyebrow">학업 · 생활 서비스 · 캠퍼스 소셜</string>
-    <string name="card_v4_eyebrow">잔액 · 내역 · 분실 신고</string>
     <string name="yellow_page_search_placeholder">부서, 캠퍼스 또는 전화번호 검색</string>
     <string name="yellow_page_search_clear">검색 조건 지우기</string>
     <string name="yellow_page_search_empty">일치하는 연락처를 찾지 못했습니다</string>
@@ -1611,10 +1398,8 @@
     <string name="yellow_page_copy_success">전화번호를 복사했습니다</string>
     <string name="delivery_tab_hall">요청 목록</string>
     <string name="delivery_action_mine_short">내 주문</string>
-    <string name="delivery_v4_eyebrow">대리수령 · 수주 · 등록</string>
 
     <!-- Mobile design v4: marketplace & lost and found -->
-    <string name="marketplace_v4_eyebrow">교재 · 디지털 · 이동수단 · 생활</string>
     <string name="marketplace_no_results">조건에 맞는 상품을 찾을 수 없습니다</string>
     <string name="marketplace_clear_filters">필터 초기화</string>
     <string name="marketplace_copy_contact">연락처 복사</string>
@@ -1623,7 +1408,6 @@
     <string name="marketplace_retry">다시 시도</string>
     <string name="marketplace_publish_photos_label">상품 사진 (1~4장 필수)</string>
     <string name="marketplace_remove_image">사진 삭제</string>
-    <string name="lost_found_v4_eyebrow">분실물 · 습득물</string>
     <string name="lost_found_item_type_all">전체 품목</string>
     <string name="lost_found_search_placeholder">물품명, 장소 또는 분류 검색</string>
     <string name="lost_found_search_clear">검색어 지우기</string>
@@ -1633,7 +1417,6 @@
     <string name="lost_found_contact_copied">연락처를 복사했습니다</string>
     <string name="lost_found_contact_owner">작성자에게 연락</string>
     <string name="lost_found_retry">다시 시도</string>
-    <string name="lost_found_item_type_label">물품 분류</string>
     <string name="lost_found_publish_photos_label">사진 (1~4장 필수)</string>
     <string name="lost_found_remove_image">사진 삭제</string>
     <string name="lost_found_load_more">더 불러오기</string>
@@ -1645,16 +1428,11 @@
     <string name="social_v4_load_more">더 불러오기</string>
     <string name="social_v4_loading_more">더 불러오는 중…</string>
     <string name="social_v4_remove_image">사진 삭제</string>
-    <string name="topic_v4_eyebrow">캠퍼스 토론 · 토픽</string>
     <string name="topic_no_results">일치하는 토픽을 찾을 수 없습니다</string>
     <string name="topic_publish_photos_label">사진 (선택, 최대 4장)</string>
-    <string name="express_v4_eyebrow">익명 고백 · 이름 맞히기</string>
     <string name="express_no_results">일치하는 고백 글을 찾을 수 없습니다</string>
-    <string name="secret_v4_eyebrow">익명 게시 · 비밀을 나누는 곳</string>
     <string name="secret_publish_mode_label">게시 형식</string>
-    <string name="dating_v4_eyebrow">캠퍼스 교류 · 룸메이트 소개</string>
     <string name="dating_publish_photo_label">사진 (선택, 최대 1장)</string>
-    <string name="photograph_v4_eyebrow">아름다운 캠퍼스 · 아름다운 일상</string>
     <string name="photograph_publish_photos_label">작품 사진 (1~4장 필수)</string>
     <string name="photograph_publish_category_label">카테고리</string>
     <string name="photograph_no_results">이 카테고리에 일치하는 작품이 없습니다</string>
@@ -1662,13 +1440,9 @@
     <string name="photograph_like_count_short">좋아요 %1$d</string>
 
     <!-- Mobile design v4: messages, me & settings -->
-    <string name="messages_v4_eyebrow">공지 · 소통 · 개인 메시지</string>
-    <string name="messages_tab_all">전체</string>
     <string name="messages_tab_notices">공지</string>
     <string name="messages_tab_interactions">소통</string>
-    <string name="messages_tab_private">개인 메시지</string>
-    <string name="profile_settings_v4_eyebrow">화면 · 개인정보 · 계정 보안</string>
-    <string name="appearance_v4_eyebrow">테마 · 글꼴 크기 · 언어</string>
+    <string name="messages_tab_private">쪽지</string>
     <string name="schedule_import_http_warning">학교 사이트에서 암호화되지 않은 HTTP를 사용합니다. 다른 사람이 로그인 정보와 시간표 데이터를 보거나 변경할 수 있습니다.</string>
     <string name="local_mode_entry_title">다른 학교 학생인가요? 로그인 없이 시간표를 가져올 수 있습니다</string>
     <string name="local_mode_entry_subtitle">시간표는 이 휴대폰에만 저장되며 계정은 만들어지지 않습니다.</string>
@@ -1748,4 +1522,9 @@
     <string name="schedule_import_warning_no_slots">수업 시간이 제공되지 않아 교시 번호만 표시됩니다.</string>
     <string name="schedule_import_warning_outside_grid">일부 주차나 교시는 시간표 화면의 표시 범위를 넘지만 저장 데이터에는 그대로 남습니다.</string>
     <string name="schedule_import_warning_beyond_term">일부 수업이 학교 사이트에 설정된 학기 종료 이후까지 이어집니다.</string>
+    <string name="home_day_format">M월 d일</string>
+    <string name="home_card_balance">카드 잔액</string>
+    <string name="schedule_next_class">다음 수업</string>
+    <string name="profile_settings_account_title">계정 및 개인정보</string>
+    <string name="profile_settings_more_title">기타</string>
 </resources>

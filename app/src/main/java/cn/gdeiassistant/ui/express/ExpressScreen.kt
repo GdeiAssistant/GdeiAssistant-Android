@@ -19,9 +19,6 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -45,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,11 +54,9 @@ import cn.gdeiassistant.model.ExpressGender
 import cn.gdeiassistant.model.ExpressPost
 import cn.gdeiassistant.model.ExpressPostDetail
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
@@ -78,6 +72,7 @@ import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeNoResultsState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -142,13 +137,13 @@ fun ExpressScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.express_v4_eyebrow),
-                        title = stringResource(R.string.express_title)
+                        title = stringResource(R.string.express_title),
+                        subtitle = stringResource(R.string.feature_express_subtitle)
                     )
                 }
                 item {
@@ -162,36 +157,6 @@ fun ExpressScreen(navController: NavHostController) {
                         onClear = viewModel::clearQuery
                     )
                 }
-                item {
-                    SurfaceCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.express_guide_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.express_guide_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
                 when {
                     state.isLoading && state.posts.isEmpty() -> {
                         item { TradeLoadingPane() }
@@ -201,8 +166,7 @@ fun ExpressScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Favorite
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -211,8 +175,7 @@ fun ExpressScreen(navController: NavHostController) {
                             TradeNoResultsState(
                                 message = stringResource(R.string.express_no_results),
                                 clearLabel = stringResource(R.string.express_search_clear_action),
-                                onClear = viewModel::clearQuery,
-                                icon = Icons.Rounded.Favorite
+                                onClear = viewModel::clearQuery
                             )
                         }
                     }
@@ -224,8 +187,6 @@ fun ExpressScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Favorite,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.express_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -316,9 +277,12 @@ fun ExpressDetailScreen(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 36.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.express_detail_title))
+            }
             when {
                 state.isLoading && detail == null -> {
                     item { TradeLoadingPane() }
@@ -328,8 +292,7 @@ fun ExpressDetailScreen(navController: NavHostController) {
                         TradeErrorState(
                             message = state.error,
                             retryLabel = stringResource(R.string.social_v4_retry),
-                            onRetry = viewModel::refresh,
-                            icon = Icons.Rounded.Favorite
+                            onRetry = viewModel::refresh
                         )
                     }
                 }
@@ -341,8 +304,6 @@ fun ExpressDetailScreen(navController: NavHostController) {
                                 .height(260.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.Favorite,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.express_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -364,12 +325,9 @@ fun ExpressDetailScreen(navController: NavHostController) {
                     }
                     item {
                         SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                            LingnanSectionTitle(title = stringResource(R.string.express_content_title))
-                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = detail.content,
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = FontFamily.Serif,
                                     fontSize = 16.sp,
                                     lineHeight = 28.sp
                                 ),
@@ -540,20 +498,12 @@ fun ExpressProfileScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.express_title),
                         title = stringResource(R.string.express_profile_title)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.express_profile_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 when {
@@ -565,8 +515,7 @@ fun ExpressProfileScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Person
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -578,8 +527,6 @@ fun ExpressProfileScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Person,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.express_profile_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -661,31 +608,12 @@ private fun ExpressDetailHeader(detail: ExpressPostDetail) {
         Text(
             text = "${detail.post.nickname}  \u2192  ${detail.post.targetName}",
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 23.sp,
                 lineHeight = 31.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SocialActionMetric(
-                icon = if (detail.post.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                text = "${stringResource(R.string.express_stat_like)} ${detail.post.likeCount}",
-                tint = if (detail.post.isLiked) MaterialTheme.extendedColors.warmAccent else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SocialActionMetric(
-                icon = Icons.Rounded.ChatBubbleOutline,
-                text = "${stringResource(R.string.express_stat_comment)} ${detail.post.commentCount}"
-            )
-            SocialActionMetric(
-                icon = Icons.Rounded.QuestionMark,
-                text = "${stringResource(R.string.express_stat_guess)} ${detail.post.guessCount}"
-            )
-        }
     }
 }
 
@@ -742,7 +670,6 @@ private fun ExpressNoteCard(
         Text(
             text = post.contentPreview,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = FontFamily.Serif,
                 fontSize = 16.sp,
                 lineHeight = 27.sp
             ),

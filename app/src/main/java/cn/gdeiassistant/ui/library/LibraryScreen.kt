@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,19 +54,18 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.CollectionBorrowItem
 import cn.gdeiassistant.model.CollectionSearchItem
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanBookSpine
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -136,20 +134,18 @@ fun LibraryScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = "${stringResource(R.string.library_collection_search_title)} · ${stringResource(R.string.library_borrow_title)}",
-                title = stringResource(R.string.library_title)
+                title = stringResource(R.string.library_title),
+                subtitle = "${stringResource(R.string.library_collection_search_title)} · ${stringResource(R.string.library_borrow_title)}"
             )
         }
         item {
             SearchSection(
                 keyword = state.searchKeyword,
-                borrowedCount = state.borrowedCount,
-                searchCount = state.searchResults.size,
                 currentPage = state.currentPage,
                 totalPages = state.totalPages,
                 isSearching = state.isSearching,
@@ -176,7 +172,6 @@ fun LibraryScreen(navController: NavHostController) {
             ) { (hasKeyword, hasResults, isSearching) ->
                 when {
                     isSearching -> EmptySection(
-                        icon = Icons.Rounded.Search,
                         message = stringResource(R.string.library_collection_loading)
                     )
                     hasResults -> Column(
@@ -196,9 +191,7 @@ fun LibraryScreen(navController: NavHostController) {
                         }
                     }
                     hasKeyword -> EmptySection(
-                        icon = Icons.Rounded.Search,
-                        message = stringResource(R.string.library_collection_search_empty),
-                        category = EmptyCategory.NoResults
+                        message = stringResource(R.string.library_collection_search_empty)
                     )
                     else -> Spacer(modifier = Modifier.height(0.dp))
                 }
@@ -231,8 +224,6 @@ fun LibraryScreen(navController: NavHostController) {
 @Composable
 private fun SearchSection(
     keyword: String,
-    borrowedCount: Int,
-    searchCount: Int,
     currentPage: Int,
     totalPages: Int,
     isSearching: Boolean,
@@ -277,27 +268,11 @@ private fun SearchSection(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { if (!isSearching) onSearch() })
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TintButton(
-                text = stringResource(R.string.library_collection_search_action),
-                onClick = onSearch,
-                enabled = !isSearching,
-                icon = Icons.Rounded.Search,
-                modifier = Modifier.weight(1f)
-            )
-            GhostButton(
-                text = stringResource(R.string.library_collection_clear_action),
-                onClick = onClear,
-                enabled = keyword.isNotBlank(),
-                borderColor = MaterialTheme.colorScheme.outlineVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Text(
-            text = "${stringResource(R.string.library_collection_metric_borrowed)} $borrowedCount · ${stringResource(R.string.library_collection_metric_search)} $searchCount",
-            style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        TintButton(
+            text = stringResource(R.string.library_collection_search_action),
+            onClick = onSearch,
+            enabled = !isSearching,
+            modifier = Modifier.fillMaxWidth()
         )
         if (totalPages > 0) {
             Row(
@@ -386,7 +361,6 @@ private fun BorrowSection(
                 },
                 onClick = onRefresh,
                 enabled = !isLoading,
-                icon = Icons.Rounded.Sync,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -402,18 +376,12 @@ private fun BorrowSection(
             label = "library-borrowed"
         ) { (hasLoaded, loading, empty) ->
             when {
-                !hasLoaded && !loading -> EmptySection(
-                    icon = Icons.Rounded.LocalLibrary,
-                    message = stringResource(R.string.library_borrow_idle)
-                )
+                !hasLoaded && !loading -> Unit
                 loading && empty -> EmptySection(
-                    icon = Icons.Rounded.LocalLibrary,
                     message = stringResource(R.string.library_borrow_loading)
                 )
                 empty -> EmptySection(
-                    icon = Icons.Rounded.LocalLibrary,
-                    message = stringResource(R.string.library_empty),
-                    category = EmptyCategory.Life
+                    message = stringResource(R.string.library_empty)
                 )
                 else -> Column(modifier = Modifier.fillMaxWidth()) {
                     items.forEach { item ->
@@ -564,8 +532,7 @@ private fun BorrowBookRow(
                         } else {
                             stringResource(R.string.library_renew)
                         },
-                        icon = Icons.Rounded.Sync,
-                        onClick = onRenew,
+                                onClick = onRenew,
                         enabled = !isRenewing,
                         modifier = Modifier.weight(1f)
                     )
@@ -583,19 +550,13 @@ private fun BorrowBookRow(
 }
 
 @Composable
-private fun EmptySection(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    message: String,
-    category: EmptyCategory? = null
-) {
+private fun EmptySection(message: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
     ) {
         EmptyState(
-            icon = icon,
-            category = category,
             message = message,
             modifier = Modifier.fillMaxSize()
         )

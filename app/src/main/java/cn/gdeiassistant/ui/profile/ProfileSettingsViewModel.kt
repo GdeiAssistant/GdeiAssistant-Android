@@ -6,11 +6,14 @@ import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.BuildConfig
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.CampusCredentialRepository
+import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.data.SettingsRepository
+import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.model.CampusCredentialStatus
 import cn.gdeiassistant.network.NetworkEnvironment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class ProfileSettingsUiState(
     val isMockModeEnabled: Boolean = false,
@@ -39,13 +41,16 @@ data class ProfileSettingsUiState(
 
 sealed interface ProfileSettingsEvent {
     data class ShowMessage(val message: String) : ProfileSettingsEvent
+    data object NavigateToLogin : ProfileSettingsEvent
 }
 
 @HiltViewModel
 class ProfileSettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
-    private val campusCredentialRepository: CampusCredentialRepository
+    private val campusCredentialRepository: CampusCredentialRepository,
+    private val socialSessionCoordinator: SocialSessionCoordinator,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val initialNetworkEnvironment = SettingsRepository.currentNetworkEnvironmentSync()
@@ -95,6 +100,12 @@ class ProfileSettingsViewModel @Inject constructor(
             }
         }
         refreshCampusCredentialStatus()
+    }
+
+    fun logout() {
+        socialSessionCoordinator.onLogout()
+        sessionManager.clearTokens()
+        viewModelScope.launch { _events.emit(ProfileSettingsEvent.NavigateToLogin) }
     }
 
     fun setMockModeEnabled(enabled: Boolean) {

@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -44,8 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,12 +52,9 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.model.SecretPost
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.showEmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
@@ -77,6 +70,8 @@ import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TwoPaneScreen
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
+import cn.gdeiassistant.ui.components.showEmptyState
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -156,7 +151,7 @@ fun SecretScreen(navController: NavHostController) {
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     secretListItems(
@@ -202,7 +197,7 @@ fun SecretScreen(navController: NavHostController) {
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         secretListItems(
@@ -218,8 +213,6 @@ fun SecretScreen(navController: NavHostController) {
                 val postId = selectedPostId
                 if (postId == null) {
                     EmptyState(
-                        icon = Icons.Rounded.AutoStories,
-                        category = EmptyCategory.Community,
                         message = stringResource(R.string.two_pane_empty_hint),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -239,8 +232,8 @@ private fun LazyListScope.secretListItems(
 ) {
     item {
         LingnanPageHeader(
-            subtitle = stringResource(R.string.secret_v4_eyebrow),
-            title = stringResource(R.string.secret_title)
+            title = stringResource(R.string.secret_title),
+            subtitle = stringResource(R.string.feature_secret_subtitle)
         )
     }
     when {
@@ -252,8 +245,7 @@ private fun LazyListScope.secretListItems(
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.social_v4_retry),
-                    onRetry = onRetry,
-                    icon = Icons.Rounded.AutoStories
+                    onRetry = onRetry
                 )
             }
         }
@@ -265,8 +257,6 @@ private fun LazyListScope.secretListItems(
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.AutoStories,
-                        category = EmptyCategory.Community,
                         message = stringResource(R.string.secret_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -350,9 +340,12 @@ fun SecretDetailScreen(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 36.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.secret_detail_title))
+            }
             secretDetailItems(
                 state = state,
                 viewModel = viewModel,
@@ -386,7 +379,7 @@ private fun SecretDetailPane(
     var commentText by rememberSaveable(postId) { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         secretDetailItems(
@@ -414,8 +407,7 @@ private fun LazyListScope.secretDetailItems(
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.social_v4_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.AutoStories
+                    onRetry = viewModel::refresh
                 )
             }
         }
@@ -427,8 +419,6 @@ private fun LazyListScope.secretDetailItems(
                         .height(260.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.AutoStories,
-                        category = EmptyCategory.LoadError,
                         message = stringResource(R.string.secret_detail_missing),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -457,12 +447,9 @@ private fun LazyListScope.secretDetailItems(
             }
             item {
                 SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    LingnanSectionTitle(title = stringResource(R.string.secret_content_title))
-                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = detail.content,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = FontFamily.Serif,
                             fontSize = 16.sp,
                             lineHeight = 28.sp
                         ),
@@ -588,20 +575,12 @@ fun SecretProfileScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.secret_title),
                         title = stringResource(R.string.secret_profile_title)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.secret_profile_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 when {
@@ -613,8 +592,7 @@ fun SecretProfileScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Person
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -626,8 +604,6 @@ fun SecretProfileScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Person,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.secret_profile_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -683,14 +659,7 @@ private fun SecretDetailHeader(detail: SecretDetail) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                LingnanStatusTag(
-                    text = if (detail.post.isVoice) {
-                        stringResource(R.string.secret_voice_badge)
-                    } else {
-                        stringResource(R.string.secret_text_badge)
-                    },
-                    tone = LingnanTagTone.PRIMARY
-                )
+                if (detail.post.isVoice) LingnanStatusTag(text = stringResource(R.string.secret_voice_badge))
                 secretTimerText(detail.post)?.let { timer ->
                     LingnanStatusTag(
                         text = timer,
@@ -702,30 +671,6 @@ private fun SecretDetailHeader(detail: SecretDetail) {
                 text = detail.post.createdAt,
                 style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text(
-            text = detail.post.title,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 22.sp,
-                lineHeight = 30.sp
-            ),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SocialActionMetric(
-                icon = if (detail.post.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                text = "${stringResource(R.string.secret_like_metric)} ${detail.post.likeCount}",
-                tint = if (detail.post.isLiked) MaterialTheme.extendedColors.warmAccent else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SocialActionMetric(
-                icon = Icons.Rounded.ChatBubbleOutline,
-                text = "${stringResource(R.string.secret_comment_metric)} ${detail.post.commentCount}"
             )
         }
     }
@@ -740,32 +685,19 @@ private fun SecretNoteCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LingnanStatusTag(
-                text = if (post.isVoice) {
-                    stringResource(R.string.secret_voice_badge)
-                } else {
-                    stringResource(R.string.secret_text_badge)
-                },
-                tone = if (post.isVoice) LingnanTagTone.PRIMARY else LingnanTagTone.NEUTRAL
-            )
-            secretTimerText(post)?.let { timer ->
-                Text(
-                    text = timer,
-                    style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                    color = MaterialTheme.extendedColors.warmAccent
-                )
+        val timer = secretTimerText(post)
+        if (post.isVoice || timer != null) {
+            Row(
+                modifier = Modifier.padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (post.isVoice) LingnanStatusTag(text = stringResource(R.string.secret_voice_badge))
+                timer?.let { LingnanStatusTag(text = it, tone = LingnanTagTone.KAPOK) }
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = post.summary,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = FontFamily.Serif,
                 fontSize = 16.sp,
                 lineHeight = 27.sp
             ),

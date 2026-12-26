@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,15 +36,14 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SchoolNews
 import cn.gdeiassistant.model.newsSourceLabel
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 
@@ -67,12 +65,11 @@ fun NewsScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.messages_news_action_subtitle),
                 title = stringResource(R.string.news_title)
             )
         }
@@ -93,8 +90,7 @@ fun NewsScreen(navController: NavHostController) {
                     TradeErrorState(
                         message = state.error,
                         retryLabel = stringResource(R.string.grade_retry),
-                        onRetry = viewModel::refresh,
-                        icon = Icons.Rounded.Newspaper
+                        onRetry = viewModel::refresh
                     )
                 }
             }
@@ -106,8 +102,6 @@ fun NewsScreen(navController: NavHostController) {
                             .height(260.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.Newspaper,
-                            category = EmptyCategory.Messages,
                             message = stringResource(R.string.news_empty),
                             modifier = Modifier.fillMaxSize()
                         )

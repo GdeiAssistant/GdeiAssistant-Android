@@ -3,7 +3,6 @@ package cn.gdeiassistant.ui.home
 import cn.gdeiassistant.model.DeliveryMineSummary
 import cn.gdeiassistant.model.DeliveryOrder
 import cn.gdeiassistant.model.DeliveryOrderState
-import cn.gdeiassistant.ui.components.StatusDotTone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,10 +26,10 @@ class HomeChecklistTest {
     fun rowsFollowTheDesignOrderAndSkipMissingOrZeroSources() {
         assertEquals(
             listOf(
-                HomeChecklistItem(HomeChecklistKind.DELIVERY, 2, HomeChecklistUrgency.URGENT),
-                HomeChecklistItem(HomeChecklistKind.INTERACTION, 3, HomeChecklistUrgency.NORMAL),
-                HomeChecklistItem(HomeChecklistKind.SERVICE, 1, HomeChecklistUrgency.IN_PROGRESS),
-                HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, 5, HomeChecklistUrgency.IN_PROGRESS)
+                HomeChecklistItem(HomeChecklistKind.DELIVERY, 2),
+                HomeChecklistItem(HomeChecklistKind.INTERACTION, 3),
+                HomeChecklistItem(HomeChecklistKind.SERVICE, 1),
+                HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, 5)
             ),
             selectChecklistItems(
                 deliverySummary = HomeDeliverySummary(awaitingAcceptance = 1, delivering = 1),
@@ -53,7 +52,7 @@ class HomeChecklistTest {
             )
         )
         assertEquals(
-            listOf(HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, 1, HomeChecklistUrgency.IN_PROGRESS)),
+            listOf(HomeChecklistItem(HomeChecklistKind.ANNOUNCEMENT, 1)),
             selectChecklistItems(
                 deliverySummary = HomeDeliverySummary(awaitingAcceptance = 0, delivering = 0),
                 interactionUnread = null,
@@ -89,44 +88,5 @@ class HomeChecklistTest {
             HomeDeliverySummary(awaitingAcceptance = 1, delivering = 1),
             summarizePendingDelivery(summary)
         )
-        assertEquals(2, countPendingDelivery(summary))
-        assertEquals(0, countPendingDelivery(null))
-        assertEquals(0, countPendingDelivery(DeliveryMineSummary(emptyList(), emptyList())))
-    }
-
-    @Test
-    fun statusDotToneMatchesChecklistUrgencyAndDeliveryState() {
-        val waitingForPickup = summarizePendingDelivery(
-            DeliveryMineSummary(
-                published = listOf(order("1", DeliveryOrderState.PENDING)),
-                accepted = emptyList()
-            )
-        )
-        val inTransitOnly = summarizePendingDelivery(
-            DeliveryMineSummary(
-                published = emptyList(),
-                accepted = listOf(order("2", DeliveryOrderState.DELIVERING))
-            )
-        )
-        val mixedOrders = summarizePendingDelivery(
-            DeliveryMineSummary(
-                published = listOf(order("1", DeliveryOrderState.PENDING)),
-                accepted = listOf(order("2", DeliveryOrderState.DELIVERING))
-            )
-        )
-
-        val waitingItem = selectChecklistItems(waitingForPickup, null, null, null).single()
-        val inTransitItem = selectChecklistItems(inTransitOnly, null, null, null).single()
-        val mixedItem = selectChecklistItems(mixedOrders, null, null, null).single()
-        val interactionItem = selectChecklistItems(null, 2, null, null).single()
-        val serviceItem = selectChecklistItems(null, null, 1, null).single()
-        val announcementItem = selectChecklistItems(null, null, null, 1).single()
-
-        assertEquals(StatusDotTone.KAPOK, checklistDotTone(waitingItem))
-        assertEquals(StatusDotTone.AMBER, checklistDotTone(inTransitItem))
-        assertEquals(StatusDotTone.KAPOK, checklistDotTone(mixedItem))
-        assertEquals(StatusDotTone.AMBER, checklistDotTone(announcementItem))
-        assertEquals(StatusDotTone.AMBER, checklistDotTone(serviceItem))
-        assertEquals(StatusDotTone.PRIMARY, checklistDotTone(interactionItem))
     }
 }

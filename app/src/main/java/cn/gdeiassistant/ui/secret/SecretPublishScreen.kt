@@ -41,12 +41,12 @@ import cn.gdeiassistant.model.SecretDraftMode
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.SocialFormFieldLabel
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -86,20 +86,13 @@ fun SecretPublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.secret_title),
-                title = stringResource(R.string.secret_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.secret_publish_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.secret_publish_title),
+                subtitle = stringResource(R.string.secret_publish_subtitle)
             )
         }
         item {
@@ -112,14 +105,12 @@ fun SecretPublishScreen(navController: NavHostController) {
                     LingnanPillChip(
                         text = stringResource(R.string.secret_publish_mode_text),
                         selected = mode == SecretDraftMode.TEXT,
-                        onClick = { modeRaw = SecretDraftMode.TEXT.name },
-                        surfaceUnselected = true
+                        onClick = { modeRaw = SecretDraftMode.TEXT.name }
                     )
                     LingnanPillChip(
                         text = stringResource(R.string.secret_publish_mode_voice),
                         selected = mode == SecretDraftMode.VOICE,
-                        onClick = { modeRaw = SecretDraftMode.VOICE.name },
-                        surfaceUnselected = true
+                        onClick = { modeRaw = SecretDraftMode.VOICE.name }
                     )
                 }
             }
@@ -140,8 +131,7 @@ fun SecretPublishScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = secretThemeLabel(id),
                             selected = themeId == id,
-                            onClick = { themeId = id },
-                            surfaceUnselected = true
+                            onClick = { themeId = id }
                         )
                     }
                 }

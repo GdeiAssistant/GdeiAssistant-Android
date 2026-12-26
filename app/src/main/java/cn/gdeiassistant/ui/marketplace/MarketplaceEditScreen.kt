@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,21 +43,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.MarketplaceTypeOption
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.NativeImageGallery
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
-import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun MarketplaceEditScreen(navController: NavHostController) {
@@ -119,12 +117,11 @@ fun MarketplaceEditScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.marketplace_title),
                 title = stringResource(R.string.marketplace_edit_title)
             )
         }
@@ -139,8 +136,7 @@ fun MarketplaceEditScreen(navController: NavHostController) {
                     isError -> TradeErrorState(
                         message = state.error,
                         retryLabel = stringResource(R.string.marketplace_retry),
-                        onRetry = viewModel::refresh,
-                        icon = Icons.Rounded.EditNote
+                        onRetry = viewModel::refresh
                     )
                     !hasItem -> Box(
                         modifier = Modifier
@@ -148,8 +144,6 @@ fun MarketplaceEditScreen(navController: NavHostController) {
                             .height(240.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.EditNote,
-                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.marketplace_edit_missing),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -215,11 +209,6 @@ private fun MarketplaceEditContent(
 ) {
     val fieldColors = lingnanTextFieldColors()
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            text = stringResource(R.string.marketplace_edit_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         if (imageUrls.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -249,8 +238,7 @@ private fun MarketplaceEditContent(
                     LingnanPillChip(
                         text = option.displayTitle(),
                         selected = selectedTypeId == option.id,
-                        onClick = { onTypeSelected(option.id) },
-                        surfaceUnselected = true
+                        onClick = { onTypeSelected(option.id) }
                     )
                 }
             }

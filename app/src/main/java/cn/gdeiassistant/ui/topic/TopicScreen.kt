@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,11 +20,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,7 +45,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,10 +56,7 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.TopicPost
 import cn.gdeiassistant.model.TopicPostDetail
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
-import cn.gdeiassistant.ui.components.LingnanPageHeader
-import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.SocialActionMetric
@@ -72,7 +64,6 @@ import cn.gdeiassistant.ui.components.SocialAuthorAvatar
 import cn.gdeiassistant.ui.components.SocialInlineSearchBar
 import cn.gdeiassistant.ui.components.SocialLoadMoreFooter
 import cn.gdeiassistant.ui.components.SocialPublishFab
-import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeHeroImageGallery
@@ -80,6 +71,7 @@ import cn.gdeiassistant.ui.components.TradeImagePreviewDialog
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeNoResultsState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -144,13 +136,13 @@ fun TopicScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.topic_v4_eyebrow),
-                        title = stringResource(R.string.topic_title)
+                        title = stringResource(R.string.topic_title),
+                        subtitle = stringResource(R.string.feature_topic_subtitle)
                     )
                 }
                 item {
@@ -164,36 +156,6 @@ fun TopicScreen(navController: NavHostController) {
                         onClear = viewModel::clearQuery
                     )
                 }
-                item {
-                    SurfaceCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.topic_guide_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.topic_guide_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
                 when {
                     state.isLoading && state.posts.isEmpty() -> {
                         item { TradeLoadingPane() }
@@ -203,8 +165,7 @@ fun TopicScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Tag
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -213,8 +174,7 @@ fun TopicScreen(navController: NavHostController) {
                             TradeNoResultsState(
                                 message = stringResource(R.string.topic_no_results),
                                 clearLabel = stringResource(R.string.topic_search_clear_action),
-                                onClear = viewModel::clearQuery,
-                                icon = Icons.Rounded.Tag
+                                onClear = viewModel::clearQuery
                             )
                         }
                     }
@@ -226,8 +186,6 @@ fun TopicScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Tag,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.topic_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -361,6 +319,9 @@ fun TopicDetailScreen(navController: NavHostController) {
             contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.topic_detail_title), modifier = Modifier.padding(horizontal = 20.dp))
+            }
             when {
                 state.isLoading && detail == null -> {
                     item {
@@ -375,8 +336,7 @@ fun TopicDetailScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Tag
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -390,8 +350,6 @@ fun TopicDetailScreen(navController: NavHostController) {
                                 .padding(horizontal = 20.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.Tag,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.topic_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -475,20 +433,12 @@ fun TopicProfileScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.topic_title),
                         title = stringResource(R.string.topic_profile_title)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.topic_profile_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 when {
@@ -500,8 +450,7 @@ fun TopicProfileScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Person
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -513,8 +462,6 @@ fun TopicProfileScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.Person,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.topic_profile_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -572,15 +519,10 @@ private fun TopicDetailBody(
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LingnanStatusTag(
-            text = "#${detail.post.topic}",
-            tone = LingnanTagTone.PRIMARY
-        )
         Text(
             text = "#${detail.post.topic}",
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 lineHeight = 30.sp
             ),
@@ -631,7 +573,6 @@ private fun TopicDetailBody(
             }
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        LingnanSectionTitle(title = stringResource(R.string.topic_content_title))
         Text(
             text = detail.content,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 26.sp),
@@ -645,19 +586,6 @@ private fun TopicDetailBody(
                 icon = if (detail.post.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 text = "${stringResource(R.string.topic_stat_like)} ${detail.post.likeCount}",
                 tint = if (detail.post.isLiked) MaterialTheme.extendedColors.warmAccent else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SocialActionMetric(
-                icon = Icons.Rounded.PhotoLibrary,
-                text = "${stringResource(R.string.topic_stat_image)} ${detail.imageUrls.size}"
-            )
-        }
-        if (detail.imageUrls.isEmpty()) {
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            LingnanSectionTitle(title = stringResource(R.string.topic_gallery_title))
-            Text(
-                text = stringResource(R.string.topic_gallery_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

@@ -27,8 +27,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -54,16 +52,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -74,17 +70,12 @@ import cn.gdeiassistant.model.MarketplaceDetail
 import cn.gdeiassistant.model.MarketplaceItem
 import cn.gdeiassistant.model.MarketplaceItemState
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
-import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagShape
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
 import cn.gdeiassistant.ui.components.RemoteAvatar
@@ -93,23 +84,23 @@ import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeDetailBottomBar
 import cn.gdeiassistant.ui.components.TradeErrorState
-import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeHeroImageGallery
 import cn.gdeiassistant.ui.components.TradeImagePreviewDialog
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeNoResultsState
+import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeThumbnailBox
 import cn.gdeiassistant.ui.components.ValuePlaceholder
 import cn.gdeiassistant.ui.components.copyTradeContact
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.DisplayFont
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
-import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +129,7 @@ fun MarketplaceScreen(navController: NavHostController) {
                 actions = {
                     TextButton(onClick = { navController.navigate(Routes.MARKETPLACE_PROFILE) }) {
                         Text(
-                            text = stringResource(R.string.marketplace_my_items_title),
+                            text = stringResource(R.string.marketplace_profile_title),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -190,13 +181,13 @@ fun MarketplaceScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.marketplace_v4_eyebrow),
-                        title = stringResource(R.string.marketplace_title)
+                        title = stringResource(R.string.marketplace_title),
+                        subtitle = stringResource(R.string.feature_marketplace_subtitle)
                     )
                 }
                 item {
@@ -258,15 +249,13 @@ fun MarketplaceScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = stringResource(R.string.marketplace_filter_all),
                             selected = state.selectedTypeId == null,
-                            onClick = { viewModel.selectType(null) },
-                            surfaceUnselected = true
+                            onClick = { viewModel.selectType(null) }
                         )
                         state.typeOptions.forEach { option ->
                             LingnanPillChip(
                                 text = option.displayTitle(),
                                 selected = state.selectedTypeId == option.id,
-                                onClick = { viewModel.selectType(option.id) },
-                                surfaceUnselected = true
+                                onClick = { viewModel.selectType(option.id) }
                             )
                         }
                     }
@@ -280,8 +269,7 @@ fun MarketplaceScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.marketplace_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.AccountBalanceWallet
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -290,8 +278,7 @@ fun MarketplaceScreen(navController: NavHostController) {
                             TradeNoResultsState(
                                 message = stringResource(R.string.marketplace_no_results),
                                 clearLabel = stringResource(R.string.marketplace_clear_filters),
-                                onClear = viewModel::clearFilters,
-                                icon = Icons.Rounded.AccountBalanceWallet
+                                onClear = viewModel::clearFilters
                             )
                         }
                     }
@@ -303,8 +290,6 @@ fun MarketplaceScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.AccountBalanceWallet,
-                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.marketplace_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -425,6 +410,9 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
             contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.marketplace_detail_title), modifier = Modifier.padding(horizontal = 20.dp))
+            }
             when {
                 state.isLoading -> {
                     item {
@@ -439,8 +427,7 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.marketplace_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.AccountBalanceWallet
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -454,8 +441,6 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
                                 .padding(horizontal = 20.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.AccountBalanceWallet,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.marketplace_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -473,7 +458,6 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
                     item {
                         MarketplaceDetailBody(
                             detail = detail,
-                            contactHint = contactHint,
                             onOpenSeller = detail.sellerAuthorId?.takeIf { it.isNotBlank() }?.let { authorId ->
                                 { navController.navigate(Routes.socialUser(authorId)) }
                             }
@@ -494,7 +478,6 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
 @Composable
 private fun MarketplaceDetailBody(
     detail: MarketplaceDetail,
-    contactHint: String,
     onOpenSeller: (() -> Unit)?
 ) {
     val sellerLabel = detail.sellerNickname ?: detail.item.sellerName
@@ -539,8 +522,7 @@ private fun MarketplaceDetailBody(
         Text(
             text = detail.item.title,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
                 lineHeight = 28.sp
             ),
@@ -574,7 +556,6 @@ private fun MarketplaceDetailBody(
         ) {
             RemoteAvatar(
                 imageModel = null,
-                fallbackLabel = sellerLabel,
                 size = 42.dp
             )
             Column(
@@ -606,36 +587,6 @@ private fun MarketplaceDetailBody(
                     modifier = Modifier.size(18.dp)
                 )
             }
-        }
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            LingnanSectionTitle(title = stringResource(R.string.marketplace_seller_title))
-            Spacer(modifier = Modifier.height(4.dp))
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_seller_name_label),
-                value = sellerLabel
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_seller_college_label),
-                value = collegeLabel ?: ValuePlaceholder
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_seller_major_label),
-                value = majorLabel ?: ValuePlaceholder
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_seller_grade_label),
-                value = gradeLabel ?: ValuePlaceholder
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_location_label),
-                value = detail.item.location
-            )
-            LingnanInfoRow(
-                label = stringResource(R.string.marketplace_contact_title),
-                value = contactHint,
-                showBottomDivider = false
-            )
         }
     }
 }
@@ -679,12 +630,11 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.marketplace_title),
                 title = stringResource(R.string.marketplace_profile_title)
             )
         }
@@ -694,8 +644,7 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.marketplace_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.Person
+                    onRetry = viewModel::refresh
                 )
             }
             state.summary == null -> item {
@@ -705,8 +654,6 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.Person,
-                        category = EmptyCategory.Life,
                         message = stringResource(R.string.marketplace_profile_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -735,7 +682,6 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                         ) {
                             RemoteAvatar(
                                 imageModel = summary.avatarUrl,
-                                fallbackLabel = summary.nickname,
                                 size = 56.dp
                             )
                             Column(
@@ -745,8 +691,7 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                                 Text(
                                     text = summary.nickname,
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 22.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -826,8 +771,6 @@ fun MarketplaceProfileScreen(navController: NavHostController) {
                                     .height(220.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.AccountBalanceWallet,
-                                    category = EmptyCategory.Life,
                                     message = stringResource(R.string.marketplace_profile_tab_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -886,9 +829,9 @@ private fun ProfileStatColumn(value: String, label: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = FontFamily.Serif,
+                fontFamily = DisplayFont,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Black
             ).withTabularNumbers(),
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -911,47 +854,13 @@ private fun MarketplaceGridCard(
             .clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .clip(LingnanTagShape)
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center
-        ) {
-            if (item.previewImageUrl == null) {
-                Icon(
-                    imageVector = Icons.Rounded.Image,
-                    contentDescription = item.title,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.size(26.dp)
-                )
-            } else {
-                SubcomposeAsyncImage(
-                    model = item.previewImageUrl,
-                    contentDescription = item.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    loading = {
-                        Icon(
-                            imageVector = Icons.Rounded.Image,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.size(26.dp)
-                        )
-                    },
-                    error = {
-                        Icon(
-                            imageVector = Icons.Rounded.Image,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier.size(26.dp)
-                        )
-                    },
-                    success = { SubcomposeAsyncImageContent() }
-                )
-            }
-        }
+        TradeThumbnailBox(
+            imageModel = item.previewImageUrl,
+            contentDescription = item.title,
+            modifier = Modifier.fillMaxWidth(),
+            width = Dp.Unspecified,
+            height = 140.dp
+        )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.title,
@@ -967,10 +876,10 @@ private fun MarketplaceGridCard(
         Text(
             text = String.format(Locale.ROOT, "¥%.2f", item.price),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = FontFamily.Serif,
+                fontFamily = DisplayFont,
                 fontSize = 18.sp,
                 lineHeight = 23.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Black
             ).withTabularNumbers(),
             color = MaterialTheme.extendedColors.warmAccent,
             maxLines = 1
@@ -1047,9 +956,9 @@ private fun MarketplaceProfileRow(
                     Text(
                         text = String.format(Locale.ROOT, "¥%.2f", item.price),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = DisplayFont,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Black
                         ).withTabularNumbers(),
                         color = MaterialTheme.extendedColors.warmAccent
                     )

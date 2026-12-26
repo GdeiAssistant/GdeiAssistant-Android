@@ -1,8 +1,8 @@
 package cn.gdeiassistant.ui
 
 import android.content.res.Configuration
-import android.util.Log
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -26,9 +26,9 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.profile.supportedLanguageOptions
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
 class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialRoute = Routes.PROFILE) {
@@ -45,7 +45,7 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
         listOf("following", "followers", "friends").forEach { kind ->
             composeRule.onNodeWithTag("profile.social.$kind").assertIsDisplayed()
         }
-        scrollToText(localized("zh-CN", R.string.social_profile_actions_title))
+        openSettings("zh-CN")
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_blocks_title)).assertDoesNotExist()
         composeRule.onNodeWithText(localized("zh-CN", R.string.social_dm_privacy_title)).assertDoesNotExist()
         scrollToText(localized("zh-CN", R.string.profile_privacy_title)).performClick()
@@ -74,6 +74,7 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
             composeRule.activity.intent.removeExtra(MainActivity.EXTRA_UI_LOCALE)
             composeRule.activity.intent.removeExtra(MainActivity.EXTRA_UI_INITIAL_ROUTE)
         }
+        openSettings("zh-CN")
         scrollToText(localized("zh-CN", R.string.appearance_title)).performClick()
         val switches = supportedLanguageOptions.drop(1) + supportedLanguageOptions.first()
         switches.forEach { option ->
@@ -81,10 +82,11 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
             composeRule.waitUntil(20_000) { AppLocaleSupport.currentLocale() == option.code }
             composeRule.waitUntilAtLeastOneExists(hasText(localized(option.code, R.string.appearance_title)), 20_000)
             composeRule.onNodeWithText(localized(option.code, R.string.appearance_title)).assertIsDisplayed()
+            // Appearance -> settings -> profile.
+            composeRule.onNode(hasContentDescription(localized(option.code, R.string.back))).performClick()
+            waitForText(localized(option.code, R.string.profile_settings_general_title))
             composeRule.onNode(hasContentDescription(localized(option.code, R.string.back))).performClick()
             waitForText(localized(option.code, R.string.profile_title))
-            // Navigation restores the LazyColumn near the appearance menu. Its off-screen
-            // identity item is not composed until we scroll back to it.
             scrollToTag("profile.identity").assertIsDisplayed()
             composeRule.waitUntilAtLeastOneExists(hasTestTag("profile.identity"), 20_000)
             val (location, hometown, ipArea) = when (option.code) {
@@ -128,8 +130,14 @@ class MockProfileLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialR
             waitForPickerWindowReady()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             composeRule.waitUntilDoesNotExist(hasTestTag("profile.location.picker"), 20_000)
+            openSettings(option.code)
             scrollToText(localized(option.code, R.string.appearance_title)).performClick()
         }
+    }
+
+    private fun openSettings(locale: String) {
+        scrollToTag("profile.settings").performClick()
+        waitForText(localized(locale, R.string.profile_settings_general_title))
     }
 
     private fun waitForPickerWindowReady() {

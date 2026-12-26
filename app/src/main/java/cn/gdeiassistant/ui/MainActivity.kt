@@ -25,10 +25,12 @@ import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.SessionSchool
-import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.scheduleimport.LocalModeRepository
+import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.ui.theme.GdeiAssistantTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -36,8 +38,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
         }
 
         AppLocaleSupport.setCurrentLocale(activityLocale)
+        applyLocaleToApplication(activityLocale)
         if (uiTestClearSession) {
             sessionManager.clearTokens()
         }
@@ -203,6 +204,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Repositories take their fallback copy from the application context, not from this activity. */
+    @Suppress("DEPRECATION")
+    private fun applyLocaleToApplication(locale: String) {
+        val resources = application.resources
+        val configuration = Configuration(resources.configuration)
+        configuration.setLocale(AppLocaleSupport.localeObject(locale))
+        resources.updateConfiguration(configuration, resources.displayMetrics)
     }
 
     /** An account session always wins; otherwise a readable local timetable opens local mode. */

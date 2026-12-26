@@ -1,14 +1,11 @@
 package cn.gdeiassistant.ui.home
 
-import cn.gdeiassistant.MainDispatcherRule
-import cn.gdeiassistant.ui.TrackedViewModels
-import cn.gdeiassistant.ui.awaitViewModelIdle
 import android.content.Context
+import cn.gdeiassistant.MainDispatcherRule
 import cn.gdeiassistant.data.AnnouncementRepository
 import cn.gdeiassistant.data.CardRepository
 import cn.gdeiassistant.data.DeliveryRepository
 import cn.gdeiassistant.data.MessagesRepository
-import cn.gdeiassistant.data.ProfileRepository
 import cn.gdeiassistant.data.ScheduleRepository
 import cn.gdeiassistant.data.SessionManager
 import cn.gdeiassistant.data.TodayScheduleSnapshot
@@ -25,13 +22,16 @@ import cn.gdeiassistant.model.ScheduleQueryResult
 import cn.gdeiassistant.model.SectionPeriodTime
 import cn.gdeiassistant.model.SectionTimesCampus
 import cn.gdeiassistant.model.SectionTimesResult
-import cn.gdeiassistant.model.UserProfileSummary
 import cn.gdeiassistant.network.api.DeliveryApi
 import cn.gdeiassistant.network.api.DeliveryDetailDto
 import cn.gdeiassistant.network.api.DeliveryMineDto
 import cn.gdeiassistant.network.api.DeliveryOrderDto
 import cn.gdeiassistant.network.api.DeliveryPublishDto
 import cn.gdeiassistant.network.api.ScheduleApi
+import cn.gdeiassistant.ui.TrackedViewModels
+import cn.gdeiassistant.ui.awaitViewModelIdle
+import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,8 +39,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,7 +66,6 @@ class HomeViewModelTest {
     private lateinit var announcementRepository: AnnouncementRepository
     private lateinit var messagesRepository: MessagesRepository
     private lateinit var deliveryRepository: DeliveryRepository
-    private lateinit var profileRepository: ProfileRepository
     private lateinit var sessionManager: SessionManager
 
     @Before
@@ -78,7 +75,6 @@ class HomeViewModelTest {
         announcementRepository = mock()
         messagesRepository = mock()
         deliveryRepository = mock()
-        profileRepository = mock()
         sessionManager = mock()
         runBlocking {
             whenever(scheduleRepository.loadSectionTimes()).thenReturn(Result.success(null))
@@ -96,7 +92,6 @@ class HomeViewModelTest {
         announcementRepository,
         messagesRepository,
         deliveryRepository,
-        profileRepository,
         sessionManager,
         todayProvider
     ))
@@ -113,7 +108,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun refreshUsesProfileNicknameAndSortsTodayCourses() = runTest(testDispatcher) {
+    fun refreshSortsTodayCourses() = runTest(testDispatcher) {
         whenever(sessionManager.currentUsername()).thenReturn("  alice  ")
         whenever(scheduleRepository.loadTodayScheduleSnapshot(defaultTestDate)).thenReturn(
             Result.success(
@@ -133,9 +128,6 @@ class HomeViewModelTest {
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(
             Result.success(listOf(AnnouncementItem(id = "1", title = "通知", content = "内容", publishTime = "2026-04-03")))
         )
-        whenever(profileRepository.getProfile()).thenReturn(
-            Result.success(UserProfileSummary(username = "alice", nickname = "校园助手"))
-        )
         stubChecklistSources()
 
         val viewModel = viewModel()
@@ -143,7 +135,6 @@ class HomeViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("校园助手", state.displayName)
         assertEquals(listOf("a", "b", "c"), state.todayCourses.map { it.id })
         assertEquals(8, state.currentWeek)
         assertEquals(defaultTestDate, state.weekMonday)
@@ -153,7 +144,6 @@ class HomeViewModelTest {
         assertEquals(3, state.interactionUnread)
         assertEquals(1, state.serviceUnread)
         assertEquals(2, state.announcementUnread)
-        assertEquals(0, state.deliveryPending)
         verify(announcementRepository).getAnnouncements(limit = 5)
     }
 
@@ -165,7 +155,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(Result.failure(IllegalStateException("消息分类加载失败")))
         whenever(messagesRepository.getUnreadCount()).thenReturn(Result.failure(IllegalStateException("消息未读加载失败")))
         whenever(announcementRepository.getUnreadCount()).thenReturn(Result.failure(IllegalStateException("公告未读加载失败")))
@@ -178,7 +167,6 @@ class HomeViewModelTest {
         assertNull(state.interactionUnread)
         assertNull(state.serviceUnread)
         assertNull(state.announcementUnread)
-        assertNull(state.deliveryPending)
     }
 
     @Test
@@ -189,7 +177,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val viewModel = viewModel()
@@ -208,7 +195,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.failure(IllegalStateException("校园卡加载失败")))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.failure(IllegalStateException("公告加载失败")))
-        whenever(profileRepository.getProfile()).thenReturn(Result.failure(IllegalStateException("资料加载失败")))
         stubChecklistSources()
 
         val viewModel = viewModel()
@@ -216,7 +202,6 @@ class HomeViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("alice", state.displayName)
         assertEquals("课表加载失败", state.scheduleError)
         assertEquals("校园卡加载失败", state.cardError)
         assertEquals("公告加载失败", state.noticeError)
@@ -269,7 +254,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val viewModel = viewModel()
@@ -285,7 +269,6 @@ class HomeViewModelTest {
         // Simulate returning to foreground after marking messages read and having one in-transit delivery.
         val deliveringOrder = DeliveryOrder(
             orderId = "d1",
-            displayName = "同学",
             taskName = "取快递",
             pickupCode = "1-2-3",
             contactPhone = "000",
@@ -294,7 +277,8 @@ class HomeViewModelTest {
             address = "宿舍",
             state = DeliveryOrderState.DELIVERING,
             remarks = "",
-            orderTime = "2026-03-10 10:00"
+            orderTime = "2026-03-10 10:00",
+            displayName = "同学"
         )
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
             Result.success(MessageUnreadCounts(interaction = 0, service = 0))
@@ -315,7 +299,6 @@ class HomeViewModelTest {
         assertEquals(0, updated.serviceUnread)
         assertEquals(0, updated.announcementUnread)
         assertEquals(HomeDeliverySummary(awaitingAcceptance = 0, delivering = 1), updated.deliverySummary)
-        assertEquals(1, updated.deliveryPending)
         verify(messagesRepository, times(2)).getCategoryUnreadCounts()
         verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(defaultTestDate)
     }
@@ -328,7 +311,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
             Result.success(MessageUnreadCounts(interaction = 3, service = 1))
         )
@@ -389,7 +371,6 @@ class HomeViewModelTest {
         assertEquals(0, updated.interactionUnread)
         assertEquals(0, updated.serviceUnread)
         assertEquals(0, updated.announcementUnread)
-        assertEquals(1, updated.deliveryPending)
     }
 
     @Test
@@ -400,7 +381,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
             Result.success(MessageUnreadCounts(interaction = 3, service = 1))
         )
@@ -501,7 +481,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val viewModel = viewModel(todayProvider = { monday })
@@ -579,7 +558,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val viewModel = viewModel(todayProvider = { monday })
@@ -595,7 +573,6 @@ class HomeViewModelTest {
         // Subsequent resume on the same day refreshes checklist without reloading the schedule.
         val deliveringOrder = DeliveryOrder(
             orderId = "d1",
-            displayName = "同学",
             taskName = "取快递",
             pickupCode = "1-2-3",
             contactPhone = "000",
@@ -604,7 +581,8 @@ class HomeViewModelTest {
             address = "宿舍",
             state = DeliveryOrderState.DELIVERING,
             remarks = "",
-            orderTime = "2026-10-12 10:00"
+            orderTime = "2026-10-12 10:00",
+            displayName = "同学"
         )
         whenever(messagesRepository.getCategoryUnreadCounts()).thenReturn(
             Result.success(MessageUnreadCounts(interaction = 0, service = 0))
@@ -625,7 +603,6 @@ class HomeViewModelTest {
         assertEquals(0, updated.interactionUnread)
         assertEquals(0, updated.serviceUnread)
         assertEquals(0, updated.announcementUnread)
-        assertEquals(1, updated.deliveryPending)
         verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(monday)
         verify(messagesRepository, times(2)).getCategoryUnreadCounts()
     }
@@ -669,7 +646,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val viewModel = viewModel(todayProvider = { monday })
@@ -678,12 +654,10 @@ class HomeViewModelTest {
 
         val loaded = viewModel.state.value
         assertEquals(listOf("s1"), loaded.todayCourses.map { it.id })
-        assertEquals(1, loaded.greetingCourseCountFor(monday))
         assertFalse(loaded.isScheduleLoadingFor(monday))
         // Even before the ViewModel emits for nextMonday, stale week-1 state is gated as loading.
         assertFalse(loaded.isScheduleCurrentFor(nextMonday))
         assertTrue(loaded.isScheduleLoadingFor(nextMonday))
-        assertNull(loaded.greetingCourseCountFor(nextMonday))
 
         whenever(scheduleRepository.loadTodayScheduleSnapshot(nextMonday)).thenReturn(
             Result.success(
@@ -709,7 +683,6 @@ class HomeViewModelTest {
         assertNull(intermediate.scheduleDate)
         assertNull(intermediate.scheduleError)
         assertTrue(intermediate.isScheduleLoadingFor(nextMonday))
-        assertNull(intermediate.greetingCourseCountFor(nextMonday))
 
         advanceUntilIdle()
 
@@ -721,7 +694,6 @@ class HomeViewModelTest {
         assertEquals(nextMonday, finalState.weekMonday)
         assertEquals(nextMonday, finalState.scheduleDate)
         assertFalse(finalState.isScheduleLoadingFor(nextMonday))
-        assertEquals(1, finalState.greetingCourseCountFor(nextMonday))
         verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(monday)
         verify(scheduleRepository, times(1)).loadTodayScheduleSnapshot(nextMonday)
     }
@@ -757,7 +729,6 @@ class HomeViewModelTest {
         whenever(sessionManager.currentToken()).thenReturn("test-token")
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val firstRequestStarted = CompletableDeferred<Unit>()
@@ -806,7 +777,6 @@ class HomeViewModelTest {
         assertNull(loadingState.currentWeek)
         assertNull(loadingState.weekMonday)
         assertTrue(loadingState.isScheduleLoadingFor(monday))
-        assertNull(loadingState.greetingCourseCountFor(monday))
 
         secondRequestGate.complete(DataJsonResult(success = true, code = 200, data = week2Raw))
         viewModel.awaitViewModelIdle()
@@ -821,7 +791,6 @@ class HomeViewModelTest {
         assertNull(finalState.scheduleError)
         assertTrue(finalState.isScheduleCurrentFor(monday))
         assertFalse(finalState.isScheduleLoadingFor(monday))
-        assertEquals(1, finalState.greetingCourseCountFor(monday))
         assertEquals(2, scheduleCalls.get())
     }
 
@@ -868,7 +837,6 @@ class HomeViewModelTest {
         whenever(sessionManager.currentToken()).thenReturn("test-token")
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val week2MondayStarted = CompletableDeferred<Unit>()
@@ -925,7 +893,6 @@ class HomeViewModelTest {
         assertNull(loadingState.currentWeek)
         assertNull(loadingState.weekMonday)
         assertTrue(loadingState.isScheduleLoadingFor(week2Tuesday))
-        assertNull(loadingState.greetingCourseCountFor(week2Tuesday))
 
         week2TuesdayGate.complete(DataJsonResult(success = true, code = 200, data = week2TuesdayRaw))
         viewModel.awaitViewModelIdle()
@@ -940,7 +907,6 @@ class HomeViewModelTest {
         assertNull(finalState.scheduleError)
         assertTrue(finalState.isScheduleCurrentFor(week2Tuesday))
         assertFalse(finalState.isScheduleLoadingFor(week2Tuesday))
-        assertEquals(1, finalState.greetingCourseCountFor(week2Tuesday))
         assertEquals(3, scheduleCalls.get())
     }
 
@@ -976,7 +942,6 @@ class HomeViewModelTest {
         whenever(sessionManager.currentToken()).thenReturn("test-token")
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val sundayRequestStarted = CompletableDeferred<Unit>()
@@ -1022,7 +987,6 @@ class HomeViewModelTest {
         assertTrue(afterDelayedSunday.isScheduleCurrentFor(sunday))
         assertFalse(afterDelayedSunday.isScheduleCurrentFor(nextMonday))
         assertTrue(afterDelayedSunday.isScheduleLoadingFor(nextMonday))
-        assertNull(afterDelayedSunday.greetingCourseCountFor(nextMonday))
 
         // Resuming on Monday sees the week-1 label does not match Monday's week and loads week 2.
         viewModel.onHomeResumed(nextMonday)
@@ -1036,7 +1000,6 @@ class HomeViewModelTest {
         assertNull(loadingMonday.weekMonday)
         assertNull(loadingMonday.scheduleDate)
         assertTrue(loadingMonday.isScheduleLoadingFor(nextMonday))
-        assertNull(loadingMonday.greetingCourseCountFor(nextMonday))
 
         mondayRequestGate.complete(DataJsonResult(success = true, code = 200, data = week2Raw))
         viewModel.awaitViewModelIdle()
@@ -1051,7 +1014,6 @@ class HomeViewModelTest {
         assertNull(mondayState.scheduleError)
         assertTrue(mondayState.isScheduleCurrentFor(nextMonday))
         assertFalse(mondayState.isScheduleLoadingFor(nextMonday))
-        assertEquals(1, mondayState.greetingCourseCountFor(nextMonday))
         assertEquals(2, scheduleCalls.get())
     }
 
@@ -1126,7 +1088,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val vm = viewModel()
@@ -1168,7 +1129,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val vm = viewModel(todayProvider = { monday })
@@ -1229,7 +1189,6 @@ class HomeViewModelTest {
         )
         whenever(cardRepository.getCardInfo()).thenReturn(Result.success(null))
         whenever(announcementRepository.getAnnouncements(limit = 5)).thenReturn(Result.success(emptyList()))
-        whenever(profileRepository.getProfile()).thenReturn(Result.success(UserProfileSummary(username = "alice")))
         stubChecklistSources()
 
         val vm = viewModel(todayProvider = { monday })

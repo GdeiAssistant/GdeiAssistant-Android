@@ -24,12 +24,12 @@ import cn.gdeiassistant.network.mock.MockAuthProvider
 import cn.gdeiassistant.network.mock.MockProfileProvider
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.util.TokenUtils
+import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
 class MockSchoolPickerUiTest : BaseMockUiSmokeTest() {
@@ -53,7 +53,7 @@ class MockSchoolPickerUiTest : BaseMockUiSmokeTest() {
         composeRule.onNodeWithTag("login.school.gdei").assertIsSelected().performClick()
         signInToMockHome()
         assertEquals(SessionSchool.DEFAULT_ID, TokenUtils.GetSessionSchool(target)?.id)
-        homeItem("home.common.${Routes.CARD}").assertIsDisplayed()
+        homeItem("home.entry.${Routes.CARD}").assertIsDisplayed()
         homeItem("home.entry.${Routes.LIBRARY}").assertIsDisplayed()
     }
 
@@ -70,7 +70,7 @@ class MockSchoolPickerUiTest : BaseMockUiSmokeTest() {
         composeRule.onNodeWithTag("login.school").assertDoesNotExist()
         composeRule.onNodeWithTag("login.localMode").performScrollTo().assertIsDisplayed().assertIsEnabled()
         signInToMockHome()
-        homeItem("home.common.${Routes.CARD}").assertIsDisplayed()
+        homeItem("home.entry.${Routes.CARD}").assertIsDisplayed()
     }
 
     @Test
@@ -100,25 +100,22 @@ class MockSchoolPickerUiTest : BaseMockUiSmokeTest() {
     }
 
     @Test
-    fun experimentalLoginFiltersBothHomeListsAndLogoutClearsSchool() {
+    fun experimentalLoginFiltersHomeEntriesAndLogoutClearsSchool() {
         selectExperimental()
         signInToMockHome(MockAuthProvider.SCHOOL_USERNAME)
         val school = SessionSchool(MockAuthProvider.SCHOOL_ID, setOf("academic"))
         assertEquals(school, TokenUtils.GetSessionSchool(target))
-        homeItem("home.common.${Routes.GRADE}").assertIsDisplayed()
-        composeRule.onNodeWithTag("home.common.${Routes.SCHEDULE}").assertIsDisplayed()
-        for (route in listOf(Routes.CARD, Routes.CET, Routes.LIBRARY, Routes.SPARE)) {
-            composeRule.onNodeWithTag("home.common.$route").assertDoesNotExist()
-        }
         homeItem("home.entry.${Routes.SCHEDULE}").assertIsDisplayed()
         homeItem("home.entry.${Routes.GRADE}").assertIsDisplayed()
-        for (route in listOf(Routes.CARD, Routes.CET, Routes.LIBRARY, Routes.SPARE, Routes.EVALUATE, Routes.DATA_CENTER)) {
+        for (route in listOf(Routes.CARD, Routes.CET, Routes.LIBRARY, Routes.SPARE, Routes.EVALUATE, Routes.ELECTRICITY_FEES)) {
             composeRule.onNodeWithTag("home.entry.$route").assertDoesNotExist()
         }
         homeItem("home.entry.${Routes.MARKETPLACE}").assertIsDisplayed()
         composeRule.onNodeWithTag("tab.${Routes.PROFILE}").performClick()
         composeRule.waitUntilAtLeastOneExists(hasTestTag("profile.identity"), 20_000)
+        composeRule.onNodeWithTag("profile.settings").performScrollTo().performClick()
         val logout = localized.getString(R.string.profile_logout)
+        waitForText(localized.getString(R.string.profile_settings_general_title))
         composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(logout))
         composeRule.onNodeWithText(logout).performScrollTo().performClick()
         composeRule.waitUntilAtLeastOneExists(hasTestTag("login.school"), 20_000)

@@ -10,7 +10,7 @@ import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.SocialUser
 import cn.gdeiassistant.network.SocialAvatarUrls
 import cn.gdeiassistant.network.SocialImageAuthSupport
-import cn.gdeiassistant.ui.profile.ProfileAvatar
+import cn.gdeiassistant.ui.components.RemoteAvatar
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -45,9 +45,8 @@ fun SocialUserAvatar(
             }
             .build()
     }
-    ProfileAvatar(
+    RemoteAvatar(
         imageModel = model,
-        fallbackLabel = user.nickname,
         size = size,
         modifier = modifier
     )

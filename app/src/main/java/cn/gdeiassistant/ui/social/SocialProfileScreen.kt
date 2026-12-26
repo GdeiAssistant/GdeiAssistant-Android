@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,9 +34,9 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.SocialRelationship
 import cn.gdeiassistant.model.SocialRelationshipKind
-import cn.gdeiassistant.ui.components.BadgePill
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
@@ -79,8 +78,7 @@ fun SocialProfileScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error.orEmpty(),
                     retryLabel = stringResource(R.string.social_v4_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.PersonSearch
+                    onRetry = viewModel::refresh
                 )
             }
         } else if (!state.error.isNullOrBlank() && state.user != null) {
@@ -95,7 +93,7 @@ fun SocialProfileScreen(navController: NavHostController) {
         state.user?.let { user ->
             item {
                 SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    BadgePill(text = relationshipLabel(user.relationship))
+                    LingnanStatusTag(text = relationshipLabel(user.relationship))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -105,7 +103,7 @@ fun SocialProfileScreen(navController: NavHostController) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 user.nickname,
-                                style = LingnanTypography.pageTitleCompact,
+                                style = LingnanTypography.cardTitle,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -156,21 +154,23 @@ fun SocialProfileScreen(navController: NavHostController) {
                     if (user.relationship != SocialRelationship.SELF) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TintButton(
-                                text = followActionLabel(user.relationship),
-                                onClick = viewModel::toggleFollow,
-                                enabled = !state.isActing && !user.blockedByMe,
-                                modifier = Modifier.weight(1f)
+                            val follows = user.relationship == SocialRelationship.FOLLOWING ||
+                                user.relationship == SocialRelationship.MUTUAL
+                            val followLabel = followActionLabel(user.relationship)
+                            val canFollow = !state.isActing && !user.blockedByMe
+                            val messageLabel = stringResource(
+                                if (user.canMessage) R.string.social_action_message
+                                else R.string.social_action_message_disabled
                             )
-                            GhostButton(
-                                text = stringResource(
-                                    if (user.canMessage) R.string.social_action_message
-                                    else R.string.social_action_message_disabled
-                                ),
-                                onClick = viewModel::openOrCreateConversation,
-                                enabled = !state.isActing && user.canMessage,
-                                modifier = Modifier.weight(1f)
-                            )
+                            val canMessage = !state.isActing && user.canMessage
+                            // The next useful step is the filled one: follow first, then write.
+                            if (follows) {
+                                TintButton(messageLabel, viewModel::openOrCreateConversation, Modifier.weight(1f), enabled = canMessage)
+                                GhostButton(followLabel, viewModel::toggleFollow, Modifier.weight(1f), enabled = canFollow)
+                            } else {
+                                TintButton(followLabel, viewModel::toggleFollow, Modifier.weight(1f), enabled = canFollow)
+                                GhostButton(messageLabel, viewModel::openOrCreateConversation, Modifier.weight(1f), enabled = canMessage)
+                            }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         TextButton(onClick = viewModel::toggleBlock, enabled = !state.isActing) {

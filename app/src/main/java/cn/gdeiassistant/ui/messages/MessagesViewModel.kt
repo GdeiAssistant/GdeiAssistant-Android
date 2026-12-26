@@ -1,6 +1,7 @@
 package cn.gdeiassistant.ui.messages
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.gdeiassistant.R
@@ -12,8 +13,9 @@ import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.Festival
 import cn.gdeiassistant.model.InteractionMessage
 import cn.gdeiassistant.model.SchoolNews
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,18 +26,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-enum class MessagesFilterTab {
-    ALL,
-    NOTICES,
-    INTERACTIONS,
-    PRIVATE_CHATS
+enum class MessagesFilterTab(@StringRes val labelRes: Int) {
+    PRIVATE_CHATS(R.string.messages_tab_private),
+    INTERACTIONS(R.string.messages_tab_interactions),
+    NOTICES(R.string.messages_tab_notices)
 }
 
 data class MessagesUiState(
     val isLoading: Boolean = false,
-    val selectedTab: MessagesFilterTab = MessagesFilterTab.ALL,
+    val selectedTab: MessagesFilterTab = MessagesFilterTab.PRIVATE_CHATS,
     val newsItems: List<SchoolNews> = emptyList(),
     val newsError: String? = null,
     val announcementItems: List<AnnouncementItem> = emptyList(),

@@ -34,15 +34,16 @@ import cn.gdeiassistant.model.Schedule
 import cn.gdeiassistant.scheduleimport.LocalTimetable
 import cn.gdeiassistant.scheduleimport.forWeek
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import cn.gdeiassistant.ui.schedule.CourseDetailDialog
 import cn.gdeiassistant.ui.schedule.ScheduleDayStrip
 import cn.gdeiassistant.ui.schedule.ScheduleGridCard
 import cn.gdeiassistant.ui.schedule.ScheduleListCard
 import cn.gdeiassistant.ui.schedule.SelectedDaySection
-import cn.gdeiassistant.ui.schedule.WeekHeaderCard
 import cn.gdeiassistant.ui.schedule.WeekPickerDialog
+import cn.gdeiassistant.ui.schedule.WeekSelector
+import cn.gdeiassistant.ui.schedule.courseToneIndexes
 import java.time.LocalDate
 
 private val DayLabels = listOf(
@@ -126,32 +127,26 @@ private fun LocalHomeContent(
                 }
                 LocalHomeMenu(onReimport = onReimport, onSignIn = onSignIn, onDelete = { confirmDelete = true })
             },
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
                 LingnanPageHeader(
-                    subtitle = stringResource(
-                        R.string.schedule_week_header_subtitle,
-                        stringResource(R.string.schedule_week_nth, week),
-                        stringResource(
-                            if (isCurrentWeek) R.string.schedule_current_week_badge else R.string.schedule_viewing_week_badge
+                    title = stringResource(R.string.local_mode_title),
+                    action = {
+                        WeekSelector(
+                            selectedWeek = week,
+                            maxWeeks = grid.maxWeeks,
+                            badge = stringResource(
+                                if (isCurrentWeek) R.string.schedule_current_week_badge
+                                else R.string.schedule_viewing_week_badge
+                            ),
+                            onOpenPicker = { showPicker = true }
                         )
-                    ),
-                    title = stringResource(R.string.local_mode_title)
+                    }
                 )
             }
             item { LocalSourceCard(table) }
-            item {
-                WeekHeaderCard(
-                    selectedWeek = week,
-                    maxWeeks = grid.maxWeeks,
-                    isCurrentWeek = isCurrentWeek,
-                    onPrevious = { onWeekChange((week - 1).coerceAtLeast(1)) },
-                    onNext = { onWeekChange((week + 1).coerceAtMost(grid.maxWeeks)) },
-                    onOpenPicker = { showPicker = true }
-                )
-            }
             if (local.comboSchedule?.publicSchedules?.isNotEmpty() == true) {
                 item { LocalNote(stringResource(R.string.schedule_import_warning_combo)) }
             }
@@ -176,14 +171,15 @@ private fun LocalHomeContent(
                             onSelectDay = { selectedDay = it }
                         )
                         SelectedDaySection(
-                            dayLabel = stringResource(DayLabels[selectedDay]),
-                            dateLabel = null,
                             courses = grid.coursesForDay(selectedDay),
-                            highlightedCourse = null,
+                            tones = courseToneIndexes(grid.scheduleList),
+                            nextCourse = null,
                             sectionTimes = grid.sectionTimes,
                             isCurrentWeek = isCurrentWeek,
                             isToday = currentDayIndex == selectedDay,
-                            onCourseClick = onCourse
+                            onCourseClick = onCourse,
+                            // Imported weeks are plain lists of numbers; the course dialog shows them.
+                            showsWeeks = false
                         )
                     }
                 }

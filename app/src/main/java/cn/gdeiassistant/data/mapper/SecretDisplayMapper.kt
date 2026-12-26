@@ -36,7 +36,7 @@ class SecretDisplayMapper @Inject constructor(
             } else {
                 textResolver.getString(R.string.secret_default_summary_voice)
             },
-            createdAt = buildCreatedAt(post.createdAt, post.timer)
+            createdAt = post.createdAt.ifBlank { textResolver.getString(R.string.common_just_now) }
         )
     }
 
@@ -68,10 +68,5 @@ class SecretDisplayMapper @Inject constructor(
 
     fun applyCommentDefaults(comments: List<SecretComment>): List<SecretComment> {
         return comments.map(::applyCommentDefaults)
-    }
-
-    private fun buildCreatedAt(publishTime: String, timer: Int): String {
-        val base = publishTime.ifBlank { textResolver.getString(R.string.common_just_now) }
-        return if (timer == 1) "$base · ${textResolver.getString(R.string.secret_timer_hint)}" else base
     }
 }

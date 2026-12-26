@@ -5,16 +5,17 @@ import android.content.res.Resources
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.navigation.Routes
+import java.util.Locale
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
 class MockDialogLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialRoute = Routes.SCHEDULE) {
@@ -29,9 +30,8 @@ class MockDialogLocaleUiTest : BaseMockUiSmokeTest(seedSession = true, initialRo
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(context.resources.configuration).also { it.setLocale(zhCn) }
         val chinese = context.createConfigurationContext(configuration)
-        val hint = chinese.getString(R.string.schedule_week_selector_hint)
-        waitForText(hint)
-        composeRule.onNodeWithText(hint).performClick()
+        composeRule.waitUntilAtLeastOneExists(hasTestTag("schedule.week"), 20_000)
+        composeRule.onNodeWithTag("schedule.week").performClick()
 
         composeRule.waitUntilAtLeastOneExists(isDialog(), 20_000)
         val inDialog = hasAnyAncestor(isDialog())

@@ -1,7 +1,6 @@
 package cn.gdeiassistant.ui.social
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,14 +42,13 @@ import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.model.DmPolicy
 import cn.gdeiassistant.model.SocialRelationshipKind
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -79,12 +75,11 @@ fun SocialRelationListScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.social_profile_actions_title),
                 title = title
             )
         }
@@ -94,8 +89,7 @@ fun SocialRelationListScreen(navController: NavHostController) {
                     TradeErrorState(
                         message = state.error,
                         retryLabel = stringResource(R.string.grade_retry),
-                        onRetry = viewModel::refresh,
-                        icon = Icons.Rounded.PersonSearch
+                        onRetry = viewModel::refresh
                     )
                 }
             }
@@ -107,8 +101,6 @@ fun SocialRelationListScreen(navController: NavHostController) {
                             .height(260.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.PersonSearch,
-                            category = EmptyCategory.Community,
                             message = stringResource(R.string.social_list_empty_title),
                             supporting = stringResource(R.string.social_list_empty_body),
                             modifier = Modifier.fillMaxSize()
@@ -175,13 +167,13 @@ fun SocialBlockListScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.social_blocks_entry_subtitle),
-                title = stringResource(R.string.social_blocks_title)
+                title = stringResource(R.string.social_blocks_title),
+                subtitle = stringResource(R.string.social_blocks_entry_subtitle)
             )
         }
         when {
@@ -190,8 +182,7 @@ fun SocialBlockListScreen(navController: NavHostController) {
                     TradeErrorState(
                         message = state.error,
                         retryLabel = stringResource(R.string.grade_retry),
-                        onRetry = viewModel::refresh,
-                        icon = Icons.Rounded.PersonSearch
+                        onRetry = viewModel::refresh
                     )
                 }
             }
@@ -203,8 +194,6 @@ fun SocialBlockListScreen(navController: NavHostController) {
                             .height(260.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.PersonSearch,
-                            category = EmptyCategory.Community,
                             message = stringResource(R.string.social_blocks_empty_title),
                             supporting = stringResource(R.string.social_blocks_empty_body),
                             modifier = Modifier.fillMaxSize()
@@ -302,13 +291,13 @@ fun SocialDmPrivacyScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.social_dm_privacy_subtitle),
-                title = stringResource(R.string.social_dm_privacy_title)
+                title = stringResource(R.string.social_dm_privacy_title),
+                subtitle = stringResource(R.string.social_dm_privacy_subtitle)
             )
         }
         if (!state.isLoaded && !state.isLoading) {
@@ -316,8 +305,7 @@ fun SocialDmPrivacyScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error,
                     retryLabel = stringResource(R.string.grade_retry),
-                    onRetry = viewModel::refresh,
-                    icon = Icons.Rounded.Lock
+                    onRetry = viewModel::refresh
                 )
             }
         }

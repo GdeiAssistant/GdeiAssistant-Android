@@ -23,11 +23,11 @@ import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.ui.home.campusNow
 import cn.gdeiassistant.ui.navigation.Routes
 import java.time.LocalTime
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** Render the redesigned primary screens with real Compose and demo data. */
 @OptIn(ExperimentalTestApi::class)
@@ -53,9 +53,9 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
                     assertPrimaryTabsVisible()
                     composeRule.onNodeWithTag("tab.${Routes.HOME}").performClick()
 
-                    // Verify v4 home masthead (knockout date) and today's course card content at the largest scale.
-                    scrollHomeToTag("home.knockoutDate")
-                    composeRule.onNodeWithTag("home.knockoutDate").assertIsDisplayed()
+                    // Verify the home scene and today's course card content at the largest scale.
+                    scrollHomeToTag("home.hero")
+                    composeRule.onNodeWithTag("home.hero").assertIsDisplayed()
                     assertHomeCourseCardContent()
                     capture(output, "redesign-$theme-large-home.png")
 
@@ -75,16 +75,14 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
                     openSchedule()
                     capture(output, "redesign-$theme-large-schedule.png")
 
-                    // Defect 2 is covered by the large-scale screenshots: the section column
-                    // grows so the first-class label keeps its single line when a class is shown.
                     setAppearance(preferences, theme, step = 1)
                     composeRule.waitForIdle()
                     capture(output, "redesign-$theme-normal-schedule.png")
 
                     composeRule.onNodeWithContentDescription("返回").assertIsDisplayed().performClick()
                     assertPrimaryTabsVisible()
-                    scrollHomeToTag("home.knockoutDate")
-                    composeRule.onNodeWithTag("home.knockoutDate").assertIsDisplayed()
+                    scrollHomeToTag("home.hero")
+                    composeRule.onNodeWithTag("home.hero").assertIsDisplayed()
                     capture(output, "redesign-$theme-normal-home.png")
                 }
             }
@@ -125,7 +123,6 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
         }
         when {
             expectedCourse == null -> {
-                courseCard.assert(hasText("今日课表"))
                 courseCard.assert(hasText("今日无课"))
             }
             expectedCourse.third.isAfter(now.toLocalTime()) -> {
@@ -133,18 +130,17 @@ class MockRedesignAppearanceUiTest : BaseMockUiSmokeTest(seedSession = true, ini
                 courseCard.assert(hasText(expectedCourse.first))
             }
             else -> {
-                courseCard.assert(hasText("今日课表"))
                 courseCard.assert(hasText("今日课程已结束"))
             }
         }
     }
 
     private fun openSchedule() {
-        val scheduleTileTag = "home.common.${Routes.SCHEDULE}"
-        scrollHomeToTag(scheduleTileTag)
-        composeRule.onNodeWithTag(scheduleTileTag)
+        val scheduleEntryTag = "home.entry.${Routes.SCHEDULE}"
+        scrollHomeToTag(scheduleEntryTag)
+        composeRule.onNodeWithTag(scheduleEntryTag)
             .assertIsDisplayed()
-            .assertTextEquals("课表")
+            .assertTextEquals("课表查询")
             .performClick()
         composeRule.waitForIdle()
         // The day strip is part of the loaded timetable, not of the loading placeholder.

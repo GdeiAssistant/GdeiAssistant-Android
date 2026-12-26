@@ -35,7 +35,9 @@ import cn.gdeiassistant.model.ProfileLocationCatalog
 import cn.gdeiassistant.model.ProfileLocationSelection
 import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.model.UserProfileSummary
+import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.RemoteAvatar
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -44,6 +46,7 @@ import cn.gdeiassistant.ui.theme.withTabularNumbers
 internal fun ProfileAccountCard(
     profile: UserProfileSummary,
     state: ProfileUiState,
+    onOpenSettings: () -> Unit,
     onOpenAvatarManager: () -> Unit,
     onOpenRelations: (String, SocialRelationshipKind) -> Unit,
     onSaveNickname: (String) -> Unit,
@@ -63,8 +66,6 @@ internal fun ProfileAccountCard(
     var activeSelectionEditor by remember { mutableStateOf<ProfileSelectionEditorField?>(null) }
     val displayName = profile.nickname?.takeIf(String::isNotBlank)
         ?: stringResource(R.string.profile_info_not_set)
-    val avatarFallbackLabel = profile.nickname?.takeIf(String::isNotBlank)
-        ?: profile.username
     val profileOptions = state.profileOptions.localizedForLocale(locale)
     val currentFacultyCode = profile.facultyCode ?: 0
     val currentMajorCode = profile.majorCode?.trim()
@@ -90,9 +91,8 @@ internal fun ProfileAccountCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ProfileAvatar(
+                RemoteAvatar(
                     imageModel = profile.avatar?.trim()?.takeIf(String::isNotBlank),
-                    fallbackLabel = avatarFallbackLabel,
                     size = 64.dp,
                     modifier = Modifier.clickable(role = Role.Button, onClick = onOpenAvatarManager)
                 )
@@ -169,6 +169,12 @@ internal fun ProfileAccountCard(
                 }
             }
         }
+
+        HairlineListRow(
+            title = stringResource(R.string.profile_settings_title),
+            modifier = Modifier.testTag("profile.settings"),
+            onClick = onOpenSettings
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             LingnanSectionTitle(title = stringResource(R.string.profile_account_data_title))
@@ -332,7 +338,7 @@ private fun ProfileRelationStatColumn(
     ) {
         Text(
             text = value,
-            style = LingnanTypography.sectionTitle.copy(fontSize = 18.sp).withTabularNumbers(),
+            style = LingnanTypography.barTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

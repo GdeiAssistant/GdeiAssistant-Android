@@ -58,7 +58,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,16 +72,11 @@ import cn.gdeiassistant.model.PhotographPost
 import cn.gdeiassistant.model.PhotographPostDetail
 import cn.gdeiassistant.model.SelectedLocalImage
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
-import cn.gdeiassistant.ui.components.LingnanPillShape
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.LingnanStatusTag
-import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
 import cn.gdeiassistant.ui.components.SocialActionMetric
 import cn.gdeiassistant.ui.components.SocialAuthorAvatar
@@ -101,7 +95,9 @@ import cn.gdeiassistant.ui.components.TradeNoResultsState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TradeSelectedPhotoStrip
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.AppShapes
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import kotlinx.coroutines.flow.collectLatest
@@ -168,13 +164,13 @@ fun PhotographScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.photograph_v4_eyebrow),
-                        title = stringResource(R.string.photograph_title)
+                        title = stringResource(R.string.photograph_title),
+                        subtitle = stringResource(R.string.feature_photograph_subtitle)
                     )
                 }
                 item {
@@ -213,8 +209,7 @@ fun PhotographScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.PhotoCamera
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -226,8 +221,6 @@ fun PhotographScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.PhotoCamera,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.photograph_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -324,6 +317,9 @@ fun PhotographDetailScreen(navController: NavHostController) {
             contentPadding = PaddingValues(bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                LingnanPageHeader(title = stringResource(R.string.photograph_detail_title), modifier = Modifier.padding(horizontal = 20.dp))
+            }
             when {
                 state.isLoading && detail == null -> {
                     item {
@@ -338,8 +334,7 @@ fun PhotographDetailScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.PhotoCamera
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -353,8 +348,6 @@ fun PhotographDetailScreen(navController: NavHostController) {
                                 .padding(horizontal = 20.dp)
                         ) {
                             EmptyState(
-                                icon = Icons.Rounded.PhotoCamera,
-                                category = EmptyCategory.LoadError,
                                 message = stringResource(R.string.photograph_detail_missing),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -413,8 +406,6 @@ fun PhotographDetailScreen(navController: NavHostController) {
                     item {
                         Box(modifier = Modifier.padding(horizontal = 20.dp)) {
                             SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                                LingnanSectionTitle(title = stringResource(R.string.photograph_section_comments))
-                                Spacer(modifier = Modifier.height(10.dp))
                                 OutlinedTextField(
                                     value = commentText,
                                     onValueChange = { commentText = it },
@@ -516,20 +507,12 @@ fun PhotographProfileScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.photograph_title),
                         title = stringResource(R.string.photograph_profile_title)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.photograph_profile_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 item {
@@ -542,15 +525,13 @@ fun PhotographProfileScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = stringResource(R.string.delivery_filter_all),
                             selected = state.selectedCategory == null,
-                            onClick = { viewModel.selectCategory(null) },
-                            surfaceUnselected = true
+                            onClick = { viewModel.selectCategory(null) }
                         )
                         PhotographCategory.entries.forEach { category ->
                             LingnanPillChip(
                                 text = photographCategoryLabel(category),
                                 selected = state.selectedCategory == category,
-                                onClick = { viewModel.selectCategory(category) },
-                                surfaceUnselected = true
+                                onClick = { viewModel.selectCategory(category) }
                             )
                         }
                     }
@@ -564,8 +545,7 @@ fun PhotographProfileScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.PhotoCamera
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -574,8 +554,7 @@ fun PhotographProfileScreen(navController: NavHostController) {
                             TradeNoResultsState(
                                 message = stringResource(R.string.photograph_no_results),
                                 clearLabel = stringResource(R.string.photograph_clear_filter),
-                                onClear = viewModel::clearFilter,
-                                icon = Icons.Rounded.PhotoCamera
+                                onClear = viewModel::clearFilter
                             )
                         }
                     }
@@ -587,8 +566,6 @@ fun PhotographProfileScreen(navController: NavHostController) {
                                     .height(240.dp)
                             ) {
                                 EmptyState(
-                                    icon = Icons.Rounded.PhotoCamera,
-                                    category = EmptyCategory.Community,
                                     message = stringResource(R.string.photograph_profile_empty),
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -681,20 +658,13 @@ fun PhotographPublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.photograph_title),
-                title = stringResource(R.string.photograph_action_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.photograph_action_publish_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.photograph_action_publish_title),
+                subtitle = stringResource(R.string.photograph_action_publish_subtitle)
             )
         }
         item {
@@ -708,8 +678,7 @@ fun PhotographPublishScreen(navController: NavHostController) {
                         LingnanPillChip(
                             text = photographCategoryLabel(item),
                             selected = category == item,
-                            onClick = { categoryRaw = item.rawValue },
-                            surfaceUnselected = true
+                            onClick = { categoryRaw = item.rawValue }
                         )
                     }
                 }
@@ -801,26 +770,10 @@ private fun PhotographDetailBody(
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LingnanStatusTag(
-                text = photographCategoryLabel(detail.post.category),
-                tone = LingnanTagTone.PRIMARY
-            )
-            Text(
-                text = detail.post.createdAt,
-                style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         Text(
             text = detail.post.title,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 lineHeight = 30.sp
             ),
@@ -871,7 +824,6 @@ private fun PhotographDetailBody(
             }
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        LingnanSectionTitle(title = stringResource(R.string.photograph_section_info))
         Text(
             text = detail.content,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 26.sp),
@@ -893,15 +845,6 @@ private fun PhotographDetailBody(
             SocialActionMetric(
                 icon = Icons.Rounded.ChatBubbleOutline,
                 text = "${stringResource(R.string.photograph_stat_comment)} $commentCount"
-            )
-        }
-        if (detail.imageUrls.isEmpty()) {
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            LingnanSectionTitle(title = stringResource(R.string.photograph_section_gallery))
-            Text(
-                text = stringResource(R.string.photograph_gallery_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -930,7 +873,7 @@ private fun PhotographFeedItem(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(10.dp),
-                    shape = LingnanPillShape,
+                    shape = AppShapes.small,
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {

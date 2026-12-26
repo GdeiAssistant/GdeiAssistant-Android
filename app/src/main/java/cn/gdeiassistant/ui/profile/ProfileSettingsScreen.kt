@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +24,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
-import cn.gdeiassistant.ui.components.SurfaceCard
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
+import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.navigation.returnToLogin
+import cn.gdeiassistant.ui.theme.extendedColors
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -41,12 +40,14 @@ fun ProfileSettingsScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: ProfileSettingsViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val canDeleteAccount = LocalSchool.current.isDefault
     var showRevokeConfirmation by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
+                ProfileSettingsEvent.NavigateToLogin -> navController.returnToLogin()
                 is ProfileSettingsEvent.ShowMessage -> Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
             }
         }
@@ -97,53 +98,48 @@ fun ProfileSettingsScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(26.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.profile_settings_v4_eyebrow),
                 title = stringResource(R.string.profile_settings_title)
             )
         }
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                LingnanSectionTitle(title = stringResource(R.string.profile_settings_general_title))
-                SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    if (state.canUseDemoMode) {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.profile_settings_mock_title),
-                            subtitle = stringResource(R.string.profile_settings_mock_subtitle),
-                            checked = state.isMockModeEnabled,
-                            enabled = !state.isBackendTargetChanging && !state.isCampusCredentialActionRunning,
-                            onCheckedChange = viewModel::setMockModeEnabled
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    }
-                    if (state.canChangeNetworkEnvironment) {
-                        SettingEnvironmentRow(
-                            selectedEnvironment = state.networkEnvironment,
-                            baseUrl = state.environmentBaseUrl,
-                            enabled = !state.isBackendTargetChanging &&
-                                !state.isCampusCredentialActionRunning,
-                            onEnvironmentSelected = viewModel::setNetworkEnvironment
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    }
-                    SettingInfoRow(
-                        title = stringResource(R.string.profile_settings_version_title),
-                        value = state.appVersion
+            SettingsSection(stringResource(R.string.profile_settings_general_title)) {
+                HairlineListRow(
+                    title = stringResource(R.string.appearance_title),
+                    onClick = { navController.navigate(Routes.APPEARANCE) }
+                )
+                if (state.canUseDemoMode) {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.profile_settings_mock_title),
+                        subtitle = stringResource(R.string.profile_settings_mock_subtitle),
+                        checked = state.isMockModeEnabled,
+                        enabled = !state.isBackendTargetChanging && !state.isCampusCredentialActionRunning,
+                        onCheckedChange = viewModel::setMockModeEnabled
                     )
                 }
+                if (state.canChangeNetworkEnvironment) {
+                    SettingEnvironmentRow(
+                        selectedEnvironment = state.networkEnvironment,
+                        baseUrl = state.environmentBaseUrl,
+                        enabled = !state.isBackendTargetChanging && !state.isCampusCredentialActionRunning,
+                        onEnvironmentSelected = viewModel::setNetworkEnvironment
+                    )
+                }
+            }
+        }
+        item {
+            SettingsSection(stringResource(R.string.profile_settings_account_title)) {
+                SettingsLinks(navController, buildList {
+                    add(R.string.profile_privacy_title to Routes.PROFILE_PRIVACY)
+                    add(R.string.profile_login_records_title to Routes.PROFILE_LOGIN_RECORDS)
+                    add(R.string.profile_bind_phone_title to Routes.PROFILE_BIND_PHONE)
+                    add(R.string.profile_bind_email_title to Routes.PROFILE_BIND_EMAIL)
+                    if (canDeleteAccount) add(R.string.profile_delete_title to Routes.PROFILE_DELETE_ACCOUNT)
+                })
             }
         }
         item {
@@ -156,19 +152,39 @@ fun ProfileSettingsScreen(navController: NavHostController) {
             )
         }
         item {
-            HairlineListRow(
-                title = stringResource(R.string.about_title),
-                subtitle = stringResource(R.string.feature_about_subtitle),
-                leading = {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+            SettingsSection(stringResource(R.string.profile_settings_more_title)) {
+                SettingsLinks(
+                    navController,
+                    listOf(
+                        R.string.profile_download_data_title to Routes.PROFILE_DOWNLOAD_DATA,
+                        R.string.profile_feedback_title to Routes.PROFILE_FEEDBACK,
+                        R.string.about_title to Routes.ABOUT
                     )
-                },
-                onClick = { navController.navigate(Routes.ABOUT) }
+                )
+            }
+        }
+        item {
+            GhostButton(
+                text = stringResource(R.string.profile_logout),
+                onClick = viewModel::logout,
+                contentColor = MaterialTheme.extendedColors.warmAccent,
+                modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        LingnanSectionTitle(title = title)
+        content()
+    }
+}
+
+@Composable
+private fun SettingsLinks(navController: NavHostController, links: List<Pair<Int, String>>) {
+    links.forEach { (title, route) ->
+        HairlineListRow(title = stringResource(title), onClick = { navController.navigate(route) })
     }
 }

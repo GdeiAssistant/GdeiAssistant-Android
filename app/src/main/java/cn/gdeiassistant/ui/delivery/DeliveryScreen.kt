@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,13 +56,11 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.DeliveryOrder
 import cn.gdeiassistant.model.DeliveryOrderDetail
 import cn.gdeiassistant.model.DeliveryOrderState
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.LingnanInfoRow
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanStatusTag
@@ -74,7 +71,9 @@ import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.lingnanTextFieldColors
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
+import cn.gdeiassistant.ui.theme.DisplayFont
 import cn.gdeiassistant.ui.theme.LingnanTypography
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.theme.withTabularNumbers
@@ -136,13 +135,13 @@ fun DeliveryScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.delivery_v4_eyebrow),
-                title = stringResource(R.string.delivery_title)
+                title = stringResource(R.string.delivery_title),
+                subtitle = stringResource(R.string.feature_delivery_subtitle)
             )
         }
         item {
@@ -178,8 +177,6 @@ fun DeliveryScreen(navController: NavHostController) {
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.LocalShipping,
-                        category = EmptyCategory.Life,
                         message = stringResource(
                             if (state.selectedTab == DeliveryHallTab.HALL) {
                                 R.string.delivery_empty
@@ -238,7 +235,7 @@ fun DeliveryDetailScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         when {
@@ -271,8 +268,6 @@ fun DeliveryDetailScreen(navController: NavHostController) {
                             .height(240.dp)
                     ) {
                         EmptyState(
-                            icon = Icons.Rounded.LocalShipping,
-                            category = EmptyCategory.LoadError,
                             message = stringResource(R.string.delivery_detail_missing),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -283,7 +278,6 @@ fun DeliveryDetailScreen(navController: NavHostController) {
                 val detail = requireNotNull(state.detail)
                 item {
                     LingnanPageHeader(
-                        subtitle = deliveryRoleTitle(detail.detailType),
                         title = detail.order.taskName
                     )
                 }
@@ -323,15 +317,6 @@ fun DeliveryDetailScreen(navController: NavHostController) {
                             } else {
                                 maskSensitive(detail.order.pickupCode)
                             }
-                        )
-                        LingnanInfoRow(
-                            label = stringResource(R.string.delivery_info_reward),
-                            value = "¥%.2f".format(detail.order.price),
-                            valueColor = MaterialTheme.extendedColors.warmAccent
-                        )
-                        LingnanInfoRow(
-                            label = stringResource(R.string.delivery_info_time),
-                            value = detail.order.orderTime
                         )
                         if (detail.order.remarks.isNotBlank()) {
                             LingnanInfoRow(
@@ -457,12 +442,11 @@ fun DeliveryMineScreen(navController: NavHostController) {
                 )
             }
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.delivery_mine_subtitle),
                 title = stringResource(R.string.delivery_mine_title)
             )
         }
@@ -499,8 +483,6 @@ fun DeliveryMineScreen(navController: NavHostController) {
                         .height(240.dp)
                 ) {
                     EmptyState(
-                        icon = Icons.Rounded.LocalShipping,
-                        category = EmptyCategory.Life,
                         message = stringResource(R.string.delivery_mine_empty),
                         modifier = Modifier.fillMaxSize()
                     )
@@ -551,20 +533,13 @@ fun DeliveryPublishScreen(navController: NavHostController) {
     LazyScreen(
         title = "",
         onBack = navController::popBackStack,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             LingnanPageHeader(
-                subtitle = stringResource(R.string.delivery_title),
-                title = stringResource(R.string.delivery_publish_title)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.delivery_publish_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title = stringResource(R.string.delivery_publish_title),
+                subtitle = stringResource(R.string.delivery_publish_subtitle)
             )
         }
         item {
@@ -677,8 +652,7 @@ private fun DeliveryFilterRow(
             LingnanPillChip(
                 text = deliveryFilterLabel(filter),
                 selected = selectedFilter == filter,
-                onClick = { onSelect(filter) },
-                surfaceUnselected = true
+                onClick = { onSelect(filter) }
             )
         }
     }
@@ -785,9 +759,9 @@ private fun DeliveryOrderRow(
                 Text(
                     text = "¥%.2f".format(order.price),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = FontFamily.Serif,
+                        fontFamily = DisplayFont,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     ).withTabularNumbers(),
                     color = MaterialTheme.extendedColors.warmAccent,
                     maxLines = 1

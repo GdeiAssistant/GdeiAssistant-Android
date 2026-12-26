@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Workspaces
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,10 +44,8 @@ import cn.gdeiassistant.model.DatingReceivedPick
 import cn.gdeiassistant.model.DatingSentPick
 import cn.gdeiassistant.model.LocalizedProfileCatalog
 import cn.gdeiassistant.ui.components.AppTopBar
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.GhostButton
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanStatusTag
 import cn.gdeiassistant.ui.components.LingnanTagTone
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
@@ -59,7 +55,7 @@ import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeLoadingPane
 import cn.gdeiassistant.ui.components.TradeRetryBanner
-import cn.gdeiassistant.ui.theme.LingnanTypography
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.theme.withTabularNumbers
 import kotlinx.coroutines.flow.collectLatest
 
@@ -113,60 +109,13 @@ fun DatingCenterScreen(navController: NavHostController) {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     LingnanPageHeader(
-                        subtitle = stringResource(R.string.dating_title),
                         title = stringResource(R.string.dating_center_entry_title)
                     )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.dating_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = state.receivedItems.size.toString(),
-                                    style = LingnanTypography.cardTitle.withTabularNumbers(),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = stringResource(R.string.dating_metric_received),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = state.myPosts.size.toString(),
-                                    style = LingnanTypography.cardTitle.withTabularNumbers(),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(R.string.dating_metric_posts),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
                 }
                 item {
                     LingnanUnderlineTabs(
@@ -184,8 +133,7 @@ fun DatingCenterScreen(navController: NavHostController) {
                             TradeErrorState(
                                 message = state.error,
                                 retryLabel = stringResource(R.string.social_v4_retry),
-                                onRetry = viewModel::refresh,
-                                icon = Icons.Rounded.Workspaces
+                                onRetry = viewModel::refresh
                             )
                         }
                     }
@@ -261,7 +209,6 @@ private fun DatingReceivedCard(
             ) {
                 RemoteAvatar(
                     imageModel = item.avatarUrl,
-                    fallbackLabel = item.senderName,
                     size = 42.dp
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -329,7 +276,6 @@ private fun DatingSentCard(item: DatingSentPick) {
             ) {
                 RemoteAvatar(
                     imageModel = item.targetAvatarUrl,
-                    fallbackLabel = item.targetName,
                     size = 42.dp
                 )
                 Text(
@@ -388,7 +334,6 @@ private fun DatingPostCard(
             ) {
                 RemoteAvatar(
                     imageModel = item.imageUrl,
-                    fallbackLabel = item.name,
                     size = 44.dp
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -433,8 +378,6 @@ private fun DatingEmptyState(message: String) {
             .height(240.dp)
     ) {
         EmptyState(
-            icon = Icons.Rounded.Person,
-            category = EmptyCategory.Community,
             message = message,
             modifier = Modifier.fillMaxSize()
         )

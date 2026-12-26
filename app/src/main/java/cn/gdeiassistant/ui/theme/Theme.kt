@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import cn.gdeiassistant.data.UserPreferencesRepository
 
-/** Builds the Lingnan paper Light Material 3 color scheme. */
+/** Builds the light Material 3 color scheme. */
 fun buildLightColorScheme(): ColorScheme {
     return lightColorScheme(
         primary = BrandLightPrimary,
@@ -60,7 +60,7 @@ fun buildLightColorScheme(): ColorScheme {
     )
 }
 
-/** Builds the Lingnan ink Dark Material 3 color scheme. */
+/** Builds the dark Material 3 color scheme. */
 fun buildDarkColorScheme(): ColorScheme {
     return darkColorScheme(
         primary = BrandDarkPrimary,
@@ -108,7 +108,9 @@ data class ExtendedColors(
     val warningContainer: Color,
     val isDark: Boolean,
     val warmAccent: Color = BrandLightWarmAccent,
-    val illustration: Color = BrandLightIllustration,
+    val band: Color = BrandLightBand,
+    val onBand: Color = BrandLightOnBand,
+    val onBandMuted: Color = BrandLightOnBandMuted,
 )
 
 private val LightExtendedColors = ExtendedColors(
@@ -116,7 +118,9 @@ private val LightExtendedColors = ExtendedColors(
     warningContainer = BrandLightWarningContainer,
     isDark = false,
     warmAccent = BrandLightWarmAccent,
-    illustration = BrandLightIllustration,
+    band = BrandLightBand,
+    onBand = BrandLightOnBand,
+    onBandMuted = BrandLightOnBandMuted,
 )
 
 private val DarkExtendedColors = ExtendedColors(
@@ -124,7 +128,9 @@ private val DarkExtendedColors = ExtendedColors(
     warningContainer = BrandDarkWarningContainer,
     isDark = true,
     warmAccent = BrandDarkWarmAccent,
-    illustration = BrandDarkIllustration,
+    band = BrandDarkBand,
+    onBand = BrandDarkOnBand,
+    onBandMuted = BrandDarkOnBandMuted,
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }

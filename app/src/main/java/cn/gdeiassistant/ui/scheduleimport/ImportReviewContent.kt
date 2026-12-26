@@ -26,12 +26,12 @@ import cn.gdeiassistant.scheduleimport.ImportReview
 import cn.gdeiassistant.scheduleimport.ImportWarning
 import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.LazyScreen
-import cn.gdeiassistant.ui.components.LingnanPageHeader
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.MetricChip
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
+import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 
 /** Summary of an import held in memory, with Save and Discard. */
 @Composable
@@ -47,11 +47,11 @@ fun ImportReviewContent(
     LazyScreen(
         title = "",
         onBack = if (saving) null else onDiscard,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            LingnanPageHeader(subtitle = source, title = stringResource(R.string.schedule_import_review_title))
+            LingnanPageHeader( title = stringResource(R.string.schedule_import_review_title),subtitle = source)
         }
         if (problem != null) {
             item {

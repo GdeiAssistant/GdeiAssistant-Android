@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PersonSearch
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,18 +17,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
-import cn.gdeiassistant.ui.components.EmptyCategory
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
+import cn.gdeiassistant.ui.components.lingnanTextFieldColors
 import cn.gdeiassistant.ui.navigation.Routes
 import kotlinx.coroutines.flow.collectLatest
 
@@ -50,12 +50,7 @@ fun SocialSearchScreen(navController: NavHostController) {
 
     LazyScreen(
         title = stringResource(R.string.social_search_title),
-        onBack = navController::popBackStack,
-        actions = {
-            IconButton(onClick = { viewModel.search(true) }, enabled = !state.isLoading) {
-                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.social_search_action))
-            }
-        }
+        onBack = navController::popBackStack
     ) {
         item {
             SurfaceCard(modifier = Modifier.fillMaxWidth()) {
@@ -64,6 +59,10 @@ fun SocialSearchScreen(navController: NavHostController) {
                     onValueChange = viewModel::updateQuery,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    shape = LingnanFieldShape,
+                    colors = lingnanTextFieldColors(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { viewModel.search(true) }),
                     label = { Text(stringResource(R.string.social_search_hint)) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -80,8 +79,7 @@ fun SocialSearchScreen(navController: NavHostController) {
                 TradeErrorState(
                     message = state.error.orEmpty(),
                     retryLabel = stringResource(R.string.social_v4_retry),
-                    onRetry = { viewModel.search(true) },
-                    icon = Icons.Rounded.PersonSearch
+                    onRetry = { viewModel.search(true) }
                 )
             }
         } else if (!state.error.isNullOrBlank() && state.items.isNotEmpty()) {
@@ -93,11 +91,9 @@ fun SocialSearchScreen(navController: NavHostController) {
                 )
             }
         }
-        if (state.error.isNullOrBlank() && state.items.isEmpty() && !state.isLoading) {
+        if (state.hasSearched && state.error.isNullOrBlank() && state.items.isEmpty() && !state.isLoading) {
             item {
                 EmptyState(
-                    icon = Icons.Rounded.PersonSearch,
-                    category = EmptyCategory.NoResults,
                     message = stringResource(R.string.social_search_empty_title),
                     supporting = stringResource(R.string.social_search_empty_body)
                 )
