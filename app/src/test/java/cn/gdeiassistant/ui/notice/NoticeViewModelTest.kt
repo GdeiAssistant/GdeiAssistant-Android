@@ -58,7 +58,7 @@ class NoticeViewModelTest {
         },
         onRead: suspend (id: String) -> JsonResult = { JsonResult(success = true) },
         onReadAll: suspend () -> JsonResult = { JsonResult(success = true) },
-        onUnread: suspend () -> Int = { 0 }
+        onUnread: suspend () -> Int? = { 0 }
     ): AnnouncementApi = object : AnnouncementApi {
         override suspend fun queryAnnouncementPage(start: Int, size: Int): DataJsonResult<List<AnnouncementDto>> =
             onPage(start, size)
@@ -69,7 +69,7 @@ class NoticeViewModelTest {
         override suspend fun markAnnouncementRead(id: String): JsonResult = onRead(id)
 
         override suspend fun getUnreadCount(): DataJsonResult<Int> =
-            DataJsonResult(success = true, code = 200, data = onUnread())
+            onUnread().let { DataJsonResult(success = it != null, code = if (it != null) 200 else 500, data = it) }
 
         override suspend fun markAllAnnouncementsRead(): JsonResult = onReadAll()
 
@@ -110,16 +110,16 @@ class NoticeViewModelTest {
     }
 
     @Test
-    fun markingAllNoticesReadClearsTheCountAndAFailureRestoresIt() = runTest {
+    fun markingAllNoticesReadClearsTheCountOnlyOnceItSucceeds() = runTest {
         var unread = 3
-        var succeeds = false
+        var offline = false
         val viewModel = viewModels.track(NoticeListViewModel(AnnouncementRepository(
             context = application,
             announcementApi = fakeApi(
-                onUnread = { unread },
+                onUnread = { unread.takeUnless { offline } },
                 onReadAll = {
-                    if (succeeds) unread = 0
-                    JsonResult(success = succeeds, code = if (succeeds) 200 else 500, message = "write failed")
+                    if (!offline) unread = 0
+                    JsonResult(success = !offline, code = if (offline) 500 else 200)
                 }
             )
         )))
@@ -127,11 +127,12 @@ class NoticeViewModelTest {
         viewModel.awaitViewModelIdle()
         assertEquals(3, viewModel.state.value.unreadCount)
 
+        offline = true
         viewModel.markAllRead()
         viewModel.awaitViewModelIdle()
         assertEquals(3, viewModel.state.value.unreadCount)
 
-        succeeds = true
+        offline = false
         viewModel.markAllRead()
         viewModel.awaitViewModelIdle()
         assertEquals(0, viewModel.state.value.unreadCount)

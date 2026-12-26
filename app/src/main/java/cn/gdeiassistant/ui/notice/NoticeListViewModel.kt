@@ -74,9 +74,6 @@ class NoticeListViewModel @Inject constructor(
     }
 
     fun markAllRead() {
-        if (_state.value.unreadCount == 0) return
-        unreadGeneration++
-        _state.update { it.copy(unreadCount = 0) }
         viewModelScope.launch {
             announcementRepository.markAllAnnouncementsRead().fold(
                 onSuccess = {
@@ -84,10 +81,7 @@ class NoticeListViewModel @Inject constructor(
                     unreadGeneration++
                     _state.update { it.copy(unreadCount = 0) }
                 },
-                onFailure = { error ->
-                    refreshUnreadCount()
-                    _markAllReadFailures.emit(error.message?.takeIf(String::isNotBlank))
-                }
+                onFailure = { error -> _markAllReadFailures.emit(error.message?.takeIf(String::isNotBlank)) }
             )
         }
     }
