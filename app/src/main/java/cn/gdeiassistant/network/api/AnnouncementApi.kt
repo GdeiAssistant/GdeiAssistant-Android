@@ -1,7 +1,9 @@
 package cn.gdeiassistant.network.api
 
 import cn.gdeiassistant.model.DataJsonResult
+import cn.gdeiassistant.model.JsonResult
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface AnnouncementApi {
@@ -16,6 +18,11 @@ interface AnnouncementApi {
     suspend fun queryAnnouncementDetail(
         @Path("id") id: String
     ): DataJsonResult<AnnouncementDto>
+
+    @POST("api/information/announcement/{id}/read")
+    suspend fun markAnnouncementRead(
+        @Path("id") id: String
+    ): JsonResult
 
     /** Number of announcements this account has not read yet. */
     @GET("api/information/announcement/unread")

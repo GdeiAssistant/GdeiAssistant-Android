@@ -6,6 +6,7 @@ import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.model.Festival
 import cn.gdeiassistant.network.api.AnnouncementApi
 import cn.gdeiassistant.network.safeApiCall
+import cn.gdeiassistant.network.safeJsonResultCall
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,6 +40,10 @@ class AnnouncementRepository @Inject constructor(
             mapAnnouncementItem(dto)
                 ?: throw IllegalStateException(context.getString(R.string.notice_detail_not_found))
         }
+    }
+
+    suspend fun markAnnouncementRead(id: String): Result<Unit> = withContext(Dispatchers.IO) {
+        safeJsonResultCall { announcementApi.markAnnouncementRead(id) }
     }
 
     suspend fun getUnreadCount(): Result<Int> = withContext(Dispatchers.IO) {

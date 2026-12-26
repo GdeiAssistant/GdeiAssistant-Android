@@ -104,11 +104,11 @@ class MessagesViewModelTest {
         override suspend fun queryAnnouncementDetail(id: String): DataJsonResult<AnnouncementDto> =
             DataJsonResult(success = false, code = 404, message = "unused")
 
-        override suspend fun getUnreadCount(): DataJsonResult<Int> =
-            DataJsonResult(success = true, code = 200, data = 0)
+        override suspend fun markAnnouncementRead(id: String): JsonResult = JsonResult(success = true)
 
-        override suspend fun getInformation(): DataJsonResult<InformationDto> =
-            DataJsonResult(success = true, code = 200, data = InformationDto())
+        override suspend fun getUnreadCount() = DataJsonResult(success = true, code = 200, data = 0)
+
+        override suspend fun getInformation() = DataJsonResult(success = true, code = 200, data = InformationDto())
     }
 
     private fun fakeMessageApi(

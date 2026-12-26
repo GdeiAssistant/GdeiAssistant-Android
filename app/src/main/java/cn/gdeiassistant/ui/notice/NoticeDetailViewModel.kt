@@ -55,6 +55,8 @@ class NoticeDetailViewModel @Inject constructor(
                     _state.update {
                         it.copy(isLoading = false, detail = detail, error = null)
                     }
+                    // A failed receipt only leaves the unread count as it was.
+                    announcementRepository.markAnnouncementRead(noticeId)
                 },
                 onFailure = { error ->
                     if (generation != requestGeneration) return@fold

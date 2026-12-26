@@ -245,6 +245,7 @@ class MockInterceptor : Interceptor {
             // Info
             PatternRoute("GET", Regex("^/api/information/announcement/start/[^/]+/size/[^/]+$"), MockInfoProvider::mockAnnouncementPage),
             PatternRoute("GET", Regex("^/api/information/announcement/[^/]+$"), MockInfoProvider::mockAnnouncementDetail),
+            PatternRoute("POST", Regex("^/api/information/announcement/[^/]+/read$"), MockInfoProvider::mockAnnouncementRead),
             PatternRoute("POST", Regex("^/api/information/message/[^/]+/read$"), MockInfoProvider::mockMessageRead),
             PatternRoute("GET", Regex("^/api/information/message/interaction/start/[^/]+/size/[^/]+$"), MockInfoProvider::mockInteractionMessages),
             PatternRoute("GET", Regex("^/api/information/news/type/[^/]+/start/[^/]+/size/[^/]+$"), MockInfoProvider::mockNews),
