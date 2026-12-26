@@ -9,6 +9,8 @@
 - **Dagger Hilt**：Apache License 2.0
 - **OkHttp / Retrofit / Coil / Gson / Apache Commons Codec**：Apache License 2.0
 - **Auth0 JWTDecode（`com.auth0.android:jwtdecode`）**：MIT License
+- **Noto Serif SC（思源宋体，已裁剪字符集）**：SIL Open Font License 1.1，见 [`design/NOTO-SERIF-OFL.txt`](design/NOTO-SERIF-OFL.txt)
+- **Lucide 图标**：ISC License，见 [`design/LUCIDE-LICENSE`](design/LUCIDE-LICENSE)
 - **GeoNames 地名快照数据**：[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)，署名 GeoNames（`https://www.geonames.org/`），详情见 [`docs/location-names.md`](docs/location-names.md)
 
 ## 依赖核对命令
