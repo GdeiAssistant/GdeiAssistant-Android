@@ -87,26 +87,27 @@ fun ReportAction(module: ReportModule, targetId: String) {
             tint = MaterialTheme.colorScheme.primary
         )
     }
-    if (isOpen) {
-        val viewModel: ReportViewModel = hiltViewModel()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        val context = LocalContext.current
-        val success = stringResource(R.string.report_success)
-        val failure = stringResource(R.string.report_failed)
-        LaunchedEffect(state) {
-            when (val current = state) {
-                ReportState.Sent -> {
-                    Toast.makeText(context, success, Toast.LENGTH_LONG).show()
-                    viewModel.reset()
-                    isOpen = false
-                }
-                is ReportState.Failed -> {
-                    Toast.makeText(context, current.message ?: failure, Toast.LENGTH_LONG).show()
-                    viewModel.reset()
-                }
-                ReportState.Idle, ReportState.Sending -> Unit
+    val viewModel: ReportViewModel = hiltViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val success = stringResource(R.string.report_success)
+    val failure = stringResource(R.string.report_failed)
+    // Outside the dialog: a report can finish after the reader has closed it.
+    LaunchedEffect(state) {
+        when (val current = state) {
+            ReportState.Sent -> {
+                Toast.makeText(context, success, Toast.LENGTH_LONG).show()
+                viewModel.reset()
+                isOpen = false
             }
+            is ReportState.Failed -> {
+                Toast.makeText(context, current.message ?: failure, Toast.LENGTH_LONG).show()
+                viewModel.reset()
+            }
+            ReportState.Idle, ReportState.Sending -> Unit
         }
+    }
+    if (isOpen) {
         ReportDialog(
             isUser = module == ReportModule.SOCIAL,
             isSending = state == ReportState.Sending,
