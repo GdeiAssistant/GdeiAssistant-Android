@@ -1527,4 +1527,17 @@
     <string name="schedule_next_class">다음 수업</string>
     <string name="profile_settings_account_title">계정 및 개인정보</string>
     <string name="profile_settings_more_title">기타</string>
+    <string name="report_action">신고</string>
+    <string name="report_title">콘텐츠 신고</string>
+    <string name="report_title_user">사용자 신고</string>
+    <string name="report_reason_spam">광고 또는 도배</string>
+    <string name="report_reason_abuse">욕설 또는 괴롭힘</string>
+    <string name="report_reason_sexual">음란한 내용</string>
+    <string name="report_reason_fraud">사기 또는 허위 정보</string>
+    <string name="report_reason_privacy">개인정보 노출</string>
+    <string name="report_reason_other">기타</string>
+    <string name="report_detail">상세 내용(선택)</string>
+    <string name="report_submit">신고하기</string>
+    <string name="report_success">신고가 접수되었습니다. 곧 확인하겠습니다.</string>
+    <string name="report_failed">신고를 보내지 못했습니다. 잠시 후 다시 시도해 주세요</string>
 </resources>

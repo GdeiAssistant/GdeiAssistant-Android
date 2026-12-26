@@ -67,6 +67,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.PhotographCategory
 import cn.gdeiassistant.model.PhotographPost
 import cn.gdeiassistant.model.PhotographPostDetail
@@ -298,13 +300,10 @@ fun PhotographDetailScreen(navController: NavHostController) {
                 title = "",
                 onBackClick = navController::popBackStack,
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.photograph_refresh),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    CommunityDetailActions(
+                        ReportModule.PHOTOGRAPH, detail?.post?.id, R.string.photograph_refresh,
+                        canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

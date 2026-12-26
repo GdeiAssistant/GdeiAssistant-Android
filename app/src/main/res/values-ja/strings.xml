@@ -1527,4 +1527,17 @@
     <string name="schedule_next_class">次の授業</string>
     <string name="profile_settings_account_title">アカウントとプライバシー</string>
     <string name="profile_settings_more_title">その他</string>
+    <string name="report_action">通報</string>
+    <string name="report_title">コンテンツを通報</string>
+    <string name="report_title_user">ユーザーを通報</string>
+    <string name="report_reason_spam">広告・スパム</string>
+    <string name="report_reason_abuse">暴言・嫌がらせ</string>
+    <string name="report_reason_sexual">性的な内容</string>
+    <string name="report_reason_fraud">詐欺・虚偽の情報</string>
+    <string name="report_reason_privacy">個人情報の公開</string>
+    <string name="report_reason_other">その他</string>
+    <string name="report_detail">詳細（任意）</string>
+    <string name="report_submit">通報する</string>
+    <string name="report_success">通報を受け付けました。順次確認します。</string>
+    <string name="report_failed">通報を送信できませんでした。しばらくしてからお試しください</string>
 </resources>

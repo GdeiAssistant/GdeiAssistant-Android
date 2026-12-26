@@ -32,6 +32,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.ReportAction
 import cn.gdeiassistant.model.SocialRelationship
 import cn.gdeiassistant.model.SocialRelationshipKind
 import cn.gdeiassistant.ui.components.GhostButton
@@ -68,6 +70,9 @@ fun SocialProfileScreen(navController: NavHostController) {
         onBack = navController::popBackStack,
         showLoadingPlaceholder = state.isLoading && state.user == null,
         actions = {
+            state.user?.takeIf { it.relationship != SocialRelationship.SELF }?.let { user ->
+                ReportAction(ReportModule.SOCIAL, user.id)
+            }
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.schedule_refresh))
             }

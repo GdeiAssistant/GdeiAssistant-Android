@@ -66,6 +66,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.MarketplaceDetail
 import cn.gdeiassistant.model.MarketplaceItem
 import cn.gdeiassistant.model.MarketplaceItemState
@@ -362,13 +364,10 @@ fun MarketplaceDetailScreen(navController: NavHostController) {
                 title = "",
                 onBackClick = navController::popBackStack,
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.marketplace_refresh),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    CommunityDetailActions(
+                        ReportModule.MARKETPLACE, detail?.item?.id, R.string.marketplace_refresh,
+                        canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

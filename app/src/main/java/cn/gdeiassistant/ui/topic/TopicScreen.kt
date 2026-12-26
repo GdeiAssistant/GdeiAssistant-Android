@@ -53,6 +53,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.TopicPost
 import cn.gdeiassistant.model.TopicPostDetail
 import cn.gdeiassistant.ui.components.AppTopBar
@@ -261,13 +263,10 @@ fun TopicDetailScreen(navController: NavHostController) {
                 title = "",
                 onBackClick = navController::popBackStack,
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.topic_refresh),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    CommunityDetailActions(
+                        ReportModule.TOPIC, detail?.post?.id, R.string.topic_refresh,
+                        canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

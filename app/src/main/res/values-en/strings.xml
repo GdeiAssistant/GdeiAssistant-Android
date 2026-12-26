@@ -1527,4 +1527,17 @@
     <string name="schedule_next_class">Next class</string>
     <string name="profile_settings_account_title">Account and privacy</string>
     <string name="profile_settings_more_title">More</string>
+    <string name="report_action">Report</string>
+    <string name="report_title">Report content</string>
+    <string name="report_title_user">Report user</string>
+    <string name="report_reason_spam">Advertising or spam</string>
+    <string name="report_reason_abuse">Abuse or harassment</string>
+    <string name="report_reason_sexual">Sexual content</string>
+    <string name="report_reason_fraud">Fraud or false information</string>
+    <string name="report_reason_privacy">Exposes private information</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_detail">Details (optional)</string>
+    <string name="report_submit">Send report</string>
+    <string name="report_success">Report received. We will look into it soon.</string>
+    <string name="report_failed">The report was not sent. Please try again later.</string>
 </resources>

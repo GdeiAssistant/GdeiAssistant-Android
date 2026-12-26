@@ -26,6 +26,7 @@ import cn.gdeiassistant.network.api.GraduateExamApi
 import cn.gdeiassistant.network.api.LostFoundApi
 import cn.gdeiassistant.network.api.MarketplaceApi
 import cn.gdeiassistant.network.api.MessageApi
+import cn.gdeiassistant.network.api.ModerationApi
 import cn.gdeiassistant.network.api.NoticeApi
 import cn.gdeiassistant.network.api.PhotographApi
 import cn.gdeiassistant.network.api.ProfileApi
@@ -124,6 +125,7 @@ object NetworkModule {
 
     @Provides @Singleton fun provideAuthApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
     @Provides @Singleton fun provideAnnouncementApi(retrofit: Retrofit): AnnouncementApi = retrofit.create(AnnouncementApi::class.java)
+    @Provides @Singleton fun provideModerationApi(retrofit: Retrofit): ModerationApi = retrofit.create(ModerationApi::class.java)
     @Provides @Singleton fun provideLibraryApi(retrofit: Retrofit): LibraryApi = retrofit.create(LibraryApi::class.java)
     @Provides @Singleton fun provideCardApi(retrofit: Retrofit): CardApi = retrofit.create(CardApi::class.java)
     @Provides @Singleton fun provideCampusCredentialApi(retrofit: Retrofit): CampusCredentialApi = retrofit.create(CampusCredentialApi::class.java)
