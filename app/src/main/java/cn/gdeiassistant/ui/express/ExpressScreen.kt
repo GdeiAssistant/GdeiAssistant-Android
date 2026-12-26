@@ -50,6 +50,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.ExpressGender
 import cn.gdeiassistant.model.ExpressPost
 import cn.gdeiassistant.model.ExpressPostDetail
@@ -261,13 +263,10 @@ fun ExpressDetailScreen(navController: NavHostController) {
                 title = "",
                 onBackClick = navController::popBackStack,
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.express_refresh),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    CommunityDetailActions(
+                        ReportModule.EXPRESS, detail?.post?.id, R.string.express_refresh,
+                        canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

@@ -1526,4 +1526,17 @@
     <string name="schedule_next_class">下一節課</string>
     <string name="profile_settings_account_title">帳號與私隱</string>
     <string name="profile_settings_more_title">其他</string>
+    <string name="report_action">舉報</string>
+    <string name="report_title">舉報內容</string>
+    <string name="report_title_user">舉報用戶</string>
+    <string name="report_reason_spam">廣告或者洗版</string>
+    <string name="report_reason_abuse">辱罵或者騷擾</string>
+    <string name="report_reason_sexual">色情內容</string>
+    <string name="report_reason_fraud">詐騙或者虛假資訊</string>
+    <string name="report_reason_privacy">洩露私隱</string>
+    <string name="report_reason_other">其他</string>
+    <string name="report_detail">補充說明（選填）</string>
+    <string name="report_submit">提交舉報</string>
+    <string name="report_success">已經收到你嘅舉報，我哋會盡快處理</string>
+    <string name="report_failed">舉報未能提交，請稍後再試</string>
 </resources>

@@ -49,6 +49,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.model.SecretPost
 import cn.gdeiassistant.ui.components.AppTopBar
@@ -324,13 +326,10 @@ fun SecretDetailScreen(navController: NavHostController) {
                 title = "",
                 onBackClick = navController::popBackStack,
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.secret_refresh),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    CommunityDetailActions(
+                        ReportModule.SECRET, state.detail?.post?.id, R.string.secret_refresh,
+                        canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+                    )
                 },
                 scrollBehavior = scrollBehavior
             )

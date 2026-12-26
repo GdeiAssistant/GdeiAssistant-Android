@@ -168,6 +168,7 @@ class MockInterceptor : Interceptor {
             ("POST" to "/api/information/message/readall") to MockInfoProvider::mockMessageReadAll,
             ("GET" to "/api/information/message/unread") to MockInfoProvider::mockMessageUnread,
             ("GET" to "/api/information/message/categories/unread") to MockInfoProvider::mockMessageCategoryUnread,
+            ("POST" to "/api/moderation/report") to MockInfoProvider::mockReport,
             ("GET" to "/api/information/announcement/unread") to MockInfoProvider::mockAnnouncementUnread
         )
 

@@ -53,6 +53,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
+import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.DeliveryOrder
 import cn.gdeiassistant.model.DeliveryOrderDetail
 import cn.gdeiassistant.model.DeliveryOrderState
@@ -227,13 +229,10 @@ fun DeliveryDetailScreen(navController: NavHostController) {
         title = "",
         onBack = navController::popBackStack,
         actions = {
-            IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.delivery_refresh),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+            CommunityDetailActions(
+                ReportModule.DELIVERY, state.detail?.order?.orderId, R.string.delivery_refresh,
+                canRefresh = !state.isLoading, onRefresh = viewModel::refresh
+            )
         },
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
