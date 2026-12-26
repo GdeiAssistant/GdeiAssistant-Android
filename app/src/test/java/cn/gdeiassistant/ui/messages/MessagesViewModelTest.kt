@@ -105,7 +105,7 @@ class MessagesViewModelTest {
             DataJsonResult(success = false, code = 404, message = "unused")
 
         override suspend fun markAnnouncementRead(id: String): JsonResult = JsonResult(success = true)
-
+        override suspend fun markAllAnnouncementsRead(): JsonResult = JsonResult(success = true)
         override suspend fun getUnreadCount() = DataJsonResult(success = true, code = 200, data = 0)
 
         override suspend fun getInformation() = DataJsonResult(success = true, code = 200, data = InformationDto())

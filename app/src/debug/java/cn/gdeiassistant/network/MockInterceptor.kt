@@ -169,7 +169,8 @@ class MockInterceptor : Interceptor {
             ("GET" to "/api/information/message/unread") to MockInfoProvider::mockMessageUnread,
             ("GET" to "/api/information/message/categories/unread") to MockInfoProvider::mockMessageCategoryUnread,
             ("POST" to "/api/moderation/report") to MockInfoProvider::mockReport,
-            ("GET" to "/api/information/announcement/unread") to MockInfoProvider::mockAnnouncementUnread
+            ("GET" to "/api/information/announcement/unread") to MockInfoProvider::mockAnnouncementUnread,
+            ("POST" to "/api/information/announcement/readall") to MockInfoProvider::mockAnnouncementReadAll
         )
 
         private val patternRoutes: List<PatternRoute> = listOf(

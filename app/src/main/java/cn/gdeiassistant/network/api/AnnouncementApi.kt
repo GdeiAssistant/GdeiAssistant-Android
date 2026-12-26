@@ -24,6 +24,9 @@ interface AnnouncementApi {
         @Path("id") id: String
     ): JsonResult
 
+    @POST("api/information/announcement/readall")
+    suspend fun markAllAnnouncementsRead(): JsonResult
+
     /** Number of announcements this account has not read yet. */
     @GET("api/information/announcement/unread")
     suspend fun getUnreadCount(): DataJsonResult<Int>

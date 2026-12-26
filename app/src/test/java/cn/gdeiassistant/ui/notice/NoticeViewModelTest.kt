@@ -56,7 +56,9 @@ class NoticeViewModelTest {
         onDetail: suspend (id: String) -> DataJsonResult<AnnouncementDto> = {
             DataJsonResult(success = false, code = 404, message = "not found")
         },
-        onRead: suspend (id: String) -> JsonResult = { JsonResult(success = true) }
+        onRead: suspend (id: String) -> JsonResult = { JsonResult(success = true) },
+        onReadAll: suspend () -> JsonResult = { JsonResult(success = true) },
+        onUnread: suspend () -> Int = { 0 }
     ): AnnouncementApi = object : AnnouncementApi {
         override suspend fun queryAnnouncementPage(start: Int, size: Int): DataJsonResult<List<AnnouncementDto>> =
             onPage(start, size)
@@ -67,7 +69,9 @@ class NoticeViewModelTest {
         override suspend fun markAnnouncementRead(id: String): JsonResult = onRead(id)
 
         override suspend fun getUnreadCount(): DataJsonResult<Int> =
-            DataJsonResult(success = true, code = 200, data = 0)
+            DataJsonResult(success = true, code = 200, data = onUnread())
+
+        override suspend fun markAllAnnouncementsRead(): JsonResult = onReadAll()
 
         override suspend fun getInformation(): DataJsonResult<InformationDto> =
             DataJsonResult(success = true, code = 200, data = InformationDto())
@@ -103,6 +107,35 @@ class NoticeViewModelTest {
         assertNull(shown.state.value.error)
         assertEquals("not found", missing.state.value.error)
         assertEquals(listOf("a1"), receipts)
+    }
+
+    @Test
+    fun markingAllNoticesReadClearsTheCountAndAFailureRestoresIt() = runTest {
+        var unread = 3
+        var succeeds = false
+        val viewModel = viewModels.track(NoticeListViewModel(AnnouncementRepository(
+            context = application,
+            announcementApi = fakeApi(
+                onUnread = { unread },
+                onReadAll = {
+                    if (succeeds) unread = 0
+                    JsonResult(success = succeeds, code = if (succeeds) 200 else 500, message = "write failed")
+                }
+            )
+        )))
+        viewModel.refreshUnreadCount()
+        viewModel.awaitViewModelIdle()
+        assertEquals(3, viewModel.state.value.unreadCount)
+
+        viewModel.markAllRead()
+        viewModel.awaitViewModelIdle()
+        assertEquals(3, viewModel.state.value.unreadCount)
+
+        succeeds = true
+        viewModel.markAllRead()
+        viewModel.awaitViewModelIdle()
+        assertEquals(0, viewModel.state.value.unreadCount)
+        assertEquals(0, unread)
     }
 
     @Test

@@ -46,6 +46,10 @@ class AnnouncementRepository @Inject constructor(
         safeJsonResultCall { announcementApi.markAnnouncementRead(id) }
     }
 
+    suspend fun markAllAnnouncementsRead(): Result<Unit> = withContext(Dispatchers.IO) {
+        safeJsonResultCall { announcementApi.markAllAnnouncementsRead() }
+    }
+
     suspend fun getUnreadCount(): Result<Int> = withContext(Dispatchers.IO) {
         safeApiCall { announcementApi.getUnreadCount() }
             .map { (it ?: 0).coerceAtLeast(0) }
