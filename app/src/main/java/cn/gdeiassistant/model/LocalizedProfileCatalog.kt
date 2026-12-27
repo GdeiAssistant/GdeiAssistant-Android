@@ -130,7 +130,7 @@ data class LocalizedProfileCatalog(
                 "lostfound.notice_seek" to "寻物启事", "lostfound.notice_found" to "失物招领"
             ),
             "zh-HK" to mapOf(
-                "unselected" to "未選擇", "faculty.education" to "教育學院", "faculty.politics_law" to "政法系",
+                "unselected" to "未揀", "faculty.education" to "教育學院", "faculty.politics_law" to "政法系",
                 "faculty.chinese" to "中文系", "faculty.mathematics" to "數學系", "faculty.foreign_languages" to "外語系",
                 "faculty.physics_information" to "物理與信息工程系", "faculty.chemistry" to "化學系",
                 "faculty.biology_food" to "生物與食品工程學院", "faculty.physical_education" to "體育學院",

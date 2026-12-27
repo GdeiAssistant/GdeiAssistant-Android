@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -43,6 +44,12 @@ class LocaleResourceChecksTest(unittest.TestCase):
             with self.subTest(locale=locale):
                 for key in ("missing", "extra", "placeholder_mismatches", "empty"):
                     self.assertEqual([], result[key], key)
+
+    def test_hong_kong_copy_is_cantonese_instead_of_converted_mandarin(self):
+        mandarin = re.compile(r"[这這们們没沒您爲啓賬]|(?<!目)的|正在|暫無|無法|不能|稍[後候]|選擇(?!性)")
+        directory = Path(__file__).resolve().parents[2] / "app/src/main/res/values-zh-rHK"
+        hits = {key: value for key, value in read_catalog(directory).items() if mandarin.search(value)}
+        self.assertEqual({}, hits)
 
 
 if __name__ == "__main__":
