@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   ratchet:
-    uses: CodeGovernanceLab/PrGovernance/.github/workflows/reusable-hygiene-and-ratchet.yml@58e5998aa93c82c245721cdf3b0bc9d6c416d816 # v3.13.0
+    uses: CodeGovernanceLab/PrGovernance/.github/workflows/reusable-hygiene-and-ratchet.yml@aecb44632375f1599463a0895ff037fa3420edb8 # v3.14.0
     with:
       max_lines: 600
       run_actionlint: false
