@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.DatingArea
 import cn.gdeiassistant.model.DatingProfileCard
@@ -106,6 +107,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun DatingScreen(navController: NavHostController) {
     val viewModel: DatingFeedViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -249,6 +251,7 @@ fun DatingScreen(navController: NavHostController) {
 fun DatingDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: DatingDetailViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var pickContent by rememberSaveable { mutableStateOf("") }

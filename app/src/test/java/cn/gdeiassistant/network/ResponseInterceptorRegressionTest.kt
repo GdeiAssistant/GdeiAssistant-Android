@@ -186,7 +186,7 @@ class ResponseInterceptorRegressionTest {
             baseUrlOverrideInterceptor = BaseUrlOverrideInterceptor(),
             authInterceptor = authInterceptor,
             responseInterceptor = responseInterceptor,
-            localeInterceptor = LocaleInterceptor(mock()),
+            localeInterceptor = LocaleInterceptor(mock(), TranslationPages()),
             mockInterceptor = MockInterceptor()
         )
         val interceptors = client.interceptors

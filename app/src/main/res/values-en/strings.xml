@@ -1540,4 +1540,10 @@
     <string name="report_submit">Send report</string>
     <string name="report_success">Report received. We will look into it soon.</string>
     <string name="report_failed">The report was not sent. Please try again later.</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">Machine translation</string>
+    <string name="translation_show_original">Show original</string>
+    <string name="translation_original">Showing the original</string>
+    <string name="translation_show_translation">Show translation</string>
 </resources>

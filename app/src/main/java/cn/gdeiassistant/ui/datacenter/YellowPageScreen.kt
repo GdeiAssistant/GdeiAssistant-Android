@@ -56,6 +56,7 @@ import cn.gdeiassistant.ui.components.LingnanFieldShape
 import cn.gdeiassistant.ui.components.LingnanInfoRow
 import cn.gdeiassistant.ui.components.LingnanPillChip
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.TintButton
@@ -68,6 +69,7 @@ import cn.gdeiassistant.ui.theme.withTabularNumbers
 @Composable
 fun YellowPageScreen(navController: NavHostController) {
     val viewModel: YellowPageViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId }
         ?: state.categories.firstOrNull()

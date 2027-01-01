@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.LostFoundDetail
 import cn.gdeiassistant.model.LostFoundItem
@@ -104,6 +105,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun LostFoundScreen(navController: NavHostController) {
     val viewModel: LostFoundViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -412,6 +414,7 @@ fun LostFoundScreen(navController: NavHostController) {
 fun LostFoundDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: LostFoundDetailViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val detail = state.detail
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()

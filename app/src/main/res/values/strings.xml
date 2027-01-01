@@ -1539,4 +1539,10 @@
     <string name="report_submit">提交举报</string>
     <string name="report_success">已收到举报，我们会尽快处理</string>
     <string name="report_failed">举报没有提交成功，请稍后再试</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">机器翻译，仅供参考</string>
+    <string name="translation_show_original">查看原文</string>
+    <string name="translation_original">正在显示原文</string>
+    <string name="translation_show_translation">查看译文</string>
 </resources>

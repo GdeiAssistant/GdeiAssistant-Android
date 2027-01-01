@@ -80,6 +80,7 @@ import cn.gdeiassistant.model.SectionTimesResult
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.SurfaceCard
 import cn.gdeiassistant.ui.components.WeekRuler
@@ -111,6 +112,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ScheduleScreen(navController: NavHostController) {
     val viewModel: ScheduleViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.schoolUnavailable) return SchoolUnavailableScreen(navController)
     val context = LocalContext.current

@@ -1539,4 +1539,10 @@
     <string name="report_submit">提交舉報</string>
     <string name="report_success">已經收到你嘅舉報，我哋會盡快處理</string>
     <string name="report_failed">舉報提交唔到，請等陣再試</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">機器翻譯，只供參考</string>
+    <string name="translation_show_original">睇原文</string>
+    <string name="translation_original">而家顯示緊原文</string>
+    <string name="translation_show_translation">睇譯文</string>
 </resources>

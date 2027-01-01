@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.PhotographCategory
 import cn.gdeiassistant.model.PhotographPost
@@ -108,6 +109,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun PhotographScreen(navController: NavHostController) {
     val viewModel: PhotographViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -274,6 +276,7 @@ fun PhotographScreen(navController: NavHostController) {
 fun PhotographDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: PhotographDetailViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var commentText by rememberSaveable { mutableStateOf("") }

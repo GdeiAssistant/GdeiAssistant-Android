@@ -44,6 +44,8 @@ import cn.gdeiassistant.R
 import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.ReloadForTranslation
+import cn.gdeiassistant.ui.components.TranslationNotice
 import cn.gdeiassistant.ui.home.HomeChecklistKind
 import cn.gdeiassistant.ui.home.HomeCounts
 import cn.gdeiassistant.ui.home.HomeEntriesSection
@@ -92,6 +94,7 @@ private fun ObserveHomeVisibility(
 @Composable
 fun HomeScreen(navController: NavController) {
     val viewModel: HomeViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::reloadContent)
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val configuration = LocalConfiguration.current
@@ -187,6 +190,7 @@ fun HomeScreen(navController: NavController) {
                         .padding(horizontal = 14.dp)
                 )
             }
+            item { TranslationNotice(modifier = Modifier.padding(start = PagePadding, end = 8.dp)) }
             if (checklist.isNotEmpty() || cardBalance != null) item {
                 HomeCounts(
                     checklist = checklist,

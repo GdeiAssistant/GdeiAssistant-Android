@@ -167,6 +167,8 @@ class DeliveryDetailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<DeliveryEvent>()
     val events: SharedFlow<DeliveryEvent> = _events.asSharedFlow()
 
+    private var refreshGeneration = 0L
+
     init {
         refresh()
     }
@@ -176,13 +178,16 @@ class DeliveryDetailViewModel @Inject constructor(
             _state.update { it.copy(isLoading = false, error = context.getString(R.string.delivery_detail_missing)) }
             return
         }
+        val generation = ++refreshGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             deliveryRepository.getDetail(orderId)
                 .onSuccess { detail ->
+                    if (generation != refreshGeneration) return@onSuccess
                     _state.update { it.copy(detail = displayMapper.applyDetailDefaults(detail), isLoading = false, isSubmitting = false, error = null) }
                 }
                 .onFailure { error ->
+                    if (generation != refreshGeneration) return@onFailure
                     _state.update { it.copy(detail = null, isLoading = false, isSubmitting = false, error = error.message) }
                 }
         }

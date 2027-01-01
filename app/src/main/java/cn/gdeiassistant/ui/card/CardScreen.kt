@@ -56,6 +56,7 @@ import cn.gdeiassistant.ui.components.GhostButton
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.TintButton
 import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
@@ -74,6 +75,7 @@ private val CardStreetHeight = 52.dp
 @Composable
 fun CardScreen(navController: NavHostController) {
     val viewModel: CardViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     CardContent(

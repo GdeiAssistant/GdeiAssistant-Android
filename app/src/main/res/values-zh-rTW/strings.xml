@@ -1539,4 +1539,10 @@
     <string name="report_submit">送出檢舉</string>
     <string name="report_success">已收到檢舉，我們會盡快處理</string>
     <string name="report_failed">檢舉未送出，請稍後再試</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">機器翻譯，僅供參考</string>
+    <string name="translation_show_original">查看原文</string>
+    <string name="translation_original">目前顯示原文</string>
+    <string name="translation_show_translation">查看譯文</string>
 </resources>

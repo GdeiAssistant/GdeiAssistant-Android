@@ -160,6 +160,9 @@ class HomeViewModel internal constructor(
         startFullRefresh(requestDate = todayProvider())
     }
 
+    /** Unlike [refresh] this replaces a running load, which still fetches the other language. */
+    fun reloadContent() = startFullRefresh(requestDate = todayProvider())
+
     private fun startFullRefresh(requestDate: LocalDate) {
         val refreshGen = ++fullRefreshGeneration
         val scheduleGen = ++scheduleGeneration

@@ -41,6 +41,7 @@ import cn.gdeiassistant.ui.about.AboutScreen
 import cn.gdeiassistant.ui.card.CardScreen
 import cn.gdeiassistant.ui.cet.CetScreen
 import cn.gdeiassistant.ui.charge.ChargeScreen
+import cn.gdeiassistant.ui.components.TrackOpenPage
 import cn.gdeiassistant.ui.datacenter.ElectricityFeesScreen
 import cn.gdeiassistant.ui.datacenter.YellowPageDetailScreen
 import cn.gdeiassistant.ui.datacenter.YellowPageScreen
@@ -154,6 +155,7 @@ fun GdeiAssistantApp(
 ) {
     val context = LocalContext.current
     val loginExpiredToast by rememberUpdatedState(stringResource(R.string.login_expired_toast))
+    TrackOpenPage(navController)
     val startDestination = startRoute(hasAccount = hasActiveSession, localMode = localMode)
 
     LaunchedEffect(initialRoute) {

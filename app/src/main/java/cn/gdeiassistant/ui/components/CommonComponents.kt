@@ -1,9 +1,12 @@
 package cn.gdeiassistant.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -146,35 +149,41 @@ fun AppTopBar(
     val chrome = LocalPageChrome.current
     val sky = chrome.scene.sky
     val showHeaderTitle = title.isBlank() && chrome.titleScrolledAway
-    TopAppBar(
-        modifier = Modifier.onGloballyPositioned {
-            chrome.topBarBottom = it.positionInWindow().y + it.size.height
-        },
-        title = {
-            if (titleContent != null) titleContent() else Text(
-                text = if (showHeaderTitle) chrome.title else title,
-                modifier = if (showHeaderTitle && chrome.headerComposed) Modifier.clearAndSetSemantics { } else Modifier,
-                style = LingnanTypography.barTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        navigationIcon = {
-            if (onBackClick != null) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back)
-                    )
-                }
+    Column(
+        modifier = Modifier
+            .background(sky)
+            .onGloballyPositioned {
+                chrome.topBarBottom = it.positionInWindow().y + it.size.height
             }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = sky,
-            scrolledContainerColor = sky,
-            titleContentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        scrollBehavior = scrollBehavior
-    )
+    ) {
+        TopAppBar(
+            title = {
+                if (titleContent != null) titleContent() else Text(
+                    text = if (showHeaderTitle) chrome.title else title,
+                    modifier = if (showHeaderTitle && chrome.headerComposed) Modifier.clearAndSetSemantics { } else Modifier,
+                    style = LingnanTypography.barTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            navigationIcon = {
+                if (onBackClick != null) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                }
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = sky,
+                scrolledContainerColor = sky,
+                titleContentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            scrollBehavior = scrollBehavior
+        )
+        TranslationNotice(modifier = Modifier.padding(start = 20.dp, end = 8.dp))
+    }
 }
