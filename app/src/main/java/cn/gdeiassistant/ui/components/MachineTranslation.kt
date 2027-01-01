@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,19 +71,33 @@ fun ProvidePageTranslation(entry: NavBackStackEntry, content: @Composable () -> 
 
 /**
  * Makes the translation notice of this page work: [reload] fetches its texts again, after the
- * reader switched to the original or back, or after the app language changed.
+ * reader switched to the original or back, or after the app language changed. Of two nested ones
+ * the inner is used while it is shown.
  */
 @Composable
 fun ReloadForTranslation(reload: () -> Unit) {
     val control = LocalPageTranslation.current ?: return
     val latestReload by rememberUpdatedState(reload)
     DisposableEffect(control) {
-        control.reload = { latestReload() }
-        onDispose { control.reload = null }
+        val own = { latestReload() }
+        val outer = control.reload
+        control.reload = own
+        onDispose { if (control.reload === own) control.reload = outer }
     }
     LaunchedEffect(control) {
-        if (control.page.takeOutdated()) latestReload()
+        if (control.page.takeOutdated()) control.reload?.invoke()
     }
+}
+
+/** [ReloadForTranslation] around a whole screen, with the view model that the screen itself uses. */
+@Composable
+inline fun <reified VM : ViewModel> ReloadsForTranslation(
+    noinline reload: (VM) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val viewModel: VM = hiltViewModel()
+    ReloadForTranslation { reload(viewModel) }
+    content()
 }
 
 /** Says that the page holds machine translated text and lets the reader switch to the original. */

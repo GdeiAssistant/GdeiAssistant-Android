@@ -51,7 +51,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
-import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.ExpressGender
 import cn.gdeiassistant.model.ExpressPost
@@ -85,7 +84,6 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun ExpressScreen(navController: NavHostController) {
     val viewModel: ExpressViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -239,7 +237,6 @@ fun ExpressScreen(navController: NavHostController) {
 fun ExpressDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: ExpressDetailViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val fieldColors = lingnanTextFieldColors()

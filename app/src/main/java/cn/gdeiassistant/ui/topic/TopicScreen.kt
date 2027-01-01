@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
-import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.TopicPost
 import cn.gdeiassistant.model.TopicPostDetail
@@ -84,7 +83,6 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun TopicScreen(navController: NavHostController) {
     val viewModel: TopicViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -241,7 +239,6 @@ fun TopicScreen(navController: NavHostController) {
 fun TopicDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: TopicDetailViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var previewImageUrl by remember { mutableStateOf<String?>(null) }

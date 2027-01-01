@@ -41,23 +41,30 @@ import cn.gdeiassistant.ui.about.AboutScreen
 import cn.gdeiassistant.ui.card.CardScreen
 import cn.gdeiassistant.ui.cet.CetScreen
 import cn.gdeiassistant.ui.charge.ChargeScreen
+import cn.gdeiassistant.ui.components.ReloadsForTranslation
 import cn.gdeiassistant.ui.components.TrackOpenPage
 import cn.gdeiassistant.ui.datacenter.ElectricityFeesScreen
 import cn.gdeiassistant.ui.datacenter.YellowPageDetailScreen
 import cn.gdeiassistant.ui.datacenter.YellowPageScreen
 import cn.gdeiassistant.ui.dating.DatingCenterScreen
 import cn.gdeiassistant.ui.dating.DatingDetailScreen
+import cn.gdeiassistant.ui.dating.DatingDetailViewModel
+import cn.gdeiassistant.ui.dating.DatingFeedViewModel
 import cn.gdeiassistant.ui.dating.DatingPublishScreen
 import cn.gdeiassistant.ui.dating.DatingScreen
 import cn.gdeiassistant.ui.delivery.DeliveryDetailScreen
+import cn.gdeiassistant.ui.delivery.DeliveryDetailViewModel
 import cn.gdeiassistant.ui.delivery.DeliveryMineScreen
 import cn.gdeiassistant.ui.delivery.DeliveryPublishScreen
 import cn.gdeiassistant.ui.delivery.DeliveryScreen
+import cn.gdeiassistant.ui.delivery.DeliveryViewModel
 import cn.gdeiassistant.ui.evaluate.EvaluateScreen
 import cn.gdeiassistant.ui.express.ExpressDetailScreen
+import cn.gdeiassistant.ui.express.ExpressDetailViewModel
 import cn.gdeiassistant.ui.express.ExpressProfileScreen
 import cn.gdeiassistant.ui.express.ExpressPublishScreen
 import cn.gdeiassistant.ui.express.ExpressScreen
+import cn.gdeiassistant.ui.express.ExpressViewModel
 import cn.gdeiassistant.ui.grade.GradeDetailArgs
 import cn.gdeiassistant.ui.grade.GradeDetailScreen
 import cn.gdeiassistant.ui.grade.GradeScreen
@@ -68,15 +75,19 @@ import cn.gdeiassistant.ui.library.LibraryScreen
 import cn.gdeiassistant.ui.login.LoginScreen
 import cn.gdeiassistant.ui.lost.LostScreen
 import cn.gdeiassistant.ui.lostfound.LostFoundDetailScreen
+import cn.gdeiassistant.ui.lostfound.LostFoundDetailViewModel
 import cn.gdeiassistant.ui.lostfound.LostFoundEditScreen
 import cn.gdeiassistant.ui.lostfound.LostFoundProfileScreen
 import cn.gdeiassistant.ui.lostfound.LostFoundPublishScreen
 import cn.gdeiassistant.ui.lostfound.LostFoundScreen
+import cn.gdeiassistant.ui.lostfound.LostFoundViewModel
 import cn.gdeiassistant.ui.marketplace.MarketplaceDetailScreen
+import cn.gdeiassistant.ui.marketplace.MarketplaceDetailViewModel
 import cn.gdeiassistant.ui.marketplace.MarketplaceEditScreen
 import cn.gdeiassistant.ui.marketplace.MarketplaceProfileScreen
 import cn.gdeiassistant.ui.marketplace.MarketplacePublishScreen
 import cn.gdeiassistant.ui.marketplace.MarketplaceScreen
+import cn.gdeiassistant.ui.marketplace.MarketplaceViewModel
 import cn.gdeiassistant.ui.messages.InteractionListScreen
 import cn.gdeiassistant.ui.messages.MessagesScreen
 import cn.gdeiassistant.ui.navigation.MainTabs
@@ -90,9 +101,11 @@ import cn.gdeiassistant.ui.notice.NoticeDetailScreen
 import cn.gdeiassistant.ui.notice.NoticeListScreen
 import cn.gdeiassistant.ui.pe.PeGuideScreen
 import cn.gdeiassistant.ui.photograph.PhotographDetailScreen
+import cn.gdeiassistant.ui.photograph.PhotographDetailViewModel
 import cn.gdeiassistant.ui.photograph.PhotographProfileScreen
 import cn.gdeiassistant.ui.photograph.PhotographPublishScreen
 import cn.gdeiassistant.ui.photograph.PhotographScreen
+import cn.gdeiassistant.ui.photograph.PhotographViewModel
 import cn.gdeiassistant.ui.profile.AppearanceScreen
 import cn.gdeiassistant.ui.profile.AvatarEditScreen
 import cn.gdeiassistant.ui.profile.BindEmailScreen
@@ -105,14 +118,17 @@ import cn.gdeiassistant.ui.profile.PrivacySettingsScreen
 import cn.gdeiassistant.ui.profile.ProfileScreen
 import cn.gdeiassistant.ui.profile.ProfileSettingsScreen
 import cn.gdeiassistant.ui.schedule.ScheduleScreen
+import cn.gdeiassistant.ui.schedule.ScheduleViewModel
 import cn.gdeiassistant.ui.scheduleimport.localModeGraph
 import cn.gdeiassistant.ui.scheduleimport.startRoute
 import cn.gdeiassistant.ui.screen.HomeScreen
 import cn.gdeiassistant.ui.screen.WebScreen
 import cn.gdeiassistant.ui.secret.SecretDetailScreen
+import cn.gdeiassistant.ui.secret.SecretDetailViewModel
 import cn.gdeiassistant.ui.secret.SecretProfileScreen
 import cn.gdeiassistant.ui.secret.SecretPublishScreen
 import cn.gdeiassistant.ui.secret.SecretScreen
+import cn.gdeiassistant.ui.secret.SecretViewModel
 import cn.gdeiassistant.ui.social.ChatScreen
 import cn.gdeiassistant.ui.social.SocialBlockListScreen
 import cn.gdeiassistant.ui.social.SocialDmPrivacyScreen
@@ -122,10 +138,12 @@ import cn.gdeiassistant.ui.social.SocialSearchScreen
 import cn.gdeiassistant.ui.spare.SpareScreen
 import cn.gdeiassistant.ui.theme.extendedColors
 import cn.gdeiassistant.ui.topic.TopicDetailScreen
+import cn.gdeiassistant.ui.topic.TopicDetailViewModel
 import cn.gdeiassistant.ui.topic.TopicProfileScreen
 import cn.gdeiassistant.ui.topic.TopicPublishScreen
 import cn.gdeiassistant.ui.topic.TopicScreen
 import kotlinx.coroutines.flow.first
+import cn.gdeiassistant.ui.topic.TopicViewModel
 
 private object AppNavGraphs {
     const val SERVICE = "service_graph"
@@ -291,7 +309,7 @@ private fun NavGraphBuilder.serviceGraph(navController: NavHostController) {
         route = AppNavGraphs.SERVICE
     ) {
         schoolDestination(navController, Routes.GRADE) { GradeScreen(navController = navController) }
-        schoolDestination(navController, Routes.SCHEDULE) { ScheduleScreen(navController = navController) }
+        schoolDestination(navController, Routes.SCHEDULE) { ReloadsForTranslation(ScheduleViewModel::refresh) { ScheduleScreen(navController = navController) } }
         schoolDestination(navController, Routes.CET) { CetScreen(navController = navController) }
         schoolDestination(navController, Routes.EVALUATE) { EvaluateScreen(navController = navController) }
         schoolDestination(navController, Routes.PE) { PeGuideScreen(navController = navController) }
@@ -379,25 +397,25 @@ private fun NavGraphBuilder.communityGraph(navController: NavHostController) {
         startDestination = Routes.MARKETPLACE,
         route = AppNavGraphs.COMMUNITY
     ) {
-        page(Routes.MARKETPLACE) { MarketplaceScreen(navController = navController) }
+        page(Routes.MARKETPLACE) { ReloadsForTranslation(MarketplaceViewModel::refresh) { MarketplaceScreen(navController = navController) } }
         page(Routes.MARKETPLACE_PROFILE) { MarketplaceProfileScreen(navController = navController) }
         page(Routes.MARKETPLACE_PUBLISH) { MarketplacePublishScreen(navController = navController) }
         page(
             route = Routes.MARKETPLACE_EDIT,
             arguments = listOf(navArgument(Routes.MARKETPLACE_EDIT_ITEM_ID) { type = NavType.StringType })
         ) { MarketplaceEditScreen(navController = navController) }
-        page(Routes.LOST_FOUND) { LostFoundScreen(navController = navController) }
+        page(Routes.LOST_FOUND) { ReloadsForTranslation(LostFoundViewModel::refresh) { LostFoundScreen(navController = navController) } }
         page(Routes.LOST_FOUND_PROFILE) { LostFoundProfileScreen(navController = navController) }
         page(Routes.LOST_FOUND_PUBLISH) { LostFoundPublishScreen(navController = navController) }
         page(
             route = Routes.LOST_FOUND_EDIT,
             arguments = listOf(navArgument(Routes.LOST_FOUND_EDIT_ITEM_ID) { type = NavType.StringType })
         ) { LostFoundEditScreen(navController = navController) }
-        page(Routes.SECRET) { SecretScreen(navController = navController) }
+        page(Routes.SECRET) { ReloadsForTranslation(SecretViewModel::refresh) { SecretScreen(navController = navController) } }
         page(Routes.SECRET_PROFILE) { SecretProfileScreen(navController = navController) }
         page(Routes.SECRET_PUBLISH) { SecretPublishScreen(navController = navController) }
         page(Routes.DATING) {
-            DatingScreen(navController = navController)
+            ReloadsForTranslation(DatingFeedViewModel::refresh) { DatingScreen(navController = navController) }
         }
         page(
             route = Routes.DATING_CENTER_ROUTE,
@@ -408,65 +426,65 @@ private fun NavGraphBuilder.communityGraph(navController: NavHostController) {
             })
         ) { DatingCenterScreen(navController = navController) }
         page(Routes.DATING_PUBLISH) { DatingPublishScreen(navController = navController) }
-        page(Routes.EXPRESS) { ExpressScreen(navController = navController) }
+        page(Routes.EXPRESS) { ReloadsForTranslation(ExpressViewModel::refresh) { ExpressScreen(navController = navController) } }
         page(Routes.EXPRESS_PROFILE) { ExpressProfileScreen(navController = navController) }
         page(Routes.EXPRESS_PUBLISH) { ExpressPublishScreen(navController = navController) }
-        page(Routes.TOPIC) { TopicScreen(navController = navController) }
+        page(Routes.TOPIC) { ReloadsForTranslation(TopicViewModel::refresh) { TopicScreen(navController = navController) } }
         page(Routes.TOPIC_PROFILE) { TopicProfileScreen(navController = navController) }
         page(Routes.TOPIC_PUBLISH) { TopicPublishScreen(navController = navController) }
-        page(Routes.DELIVERY) { DeliveryScreen(navController = navController) }
+        page(Routes.DELIVERY) { ReloadsForTranslation(DeliveryViewModel::refresh) { DeliveryScreen(navController = navController) } }
         page(Routes.DELIVERY_MINE) { DeliveryMineScreen(navController = navController) }
         page(Routes.DELIVERY_PUBLISH) { DeliveryPublishScreen(navController = navController) }
-        page(Routes.PHOTOGRAPH) { PhotographScreen(navController = navController) }
+        page(Routes.PHOTOGRAPH) { ReloadsForTranslation(PhotographViewModel::refresh) { PhotographScreen(navController = navController) } }
         page(Routes.PHOTOGRAPH_PROFILE) { PhotographProfileScreen(navController = navController) }
         page(Routes.PHOTOGRAPH_PUBLISH) { PhotographPublishScreen(navController = navController) }
         page(
             route = Routes.MARKETPLACE_DETAIL,
             arguments = listOf(navArgument(Routes.MARKETPLACE_ITEM_ID) { type = NavType.StringType })
         ) {
-            MarketplaceDetailScreen(navController = navController)
+            ReloadsForTranslation(MarketplaceDetailViewModel::refresh) { MarketplaceDetailScreen(navController = navController) }
         }
         page(
             route = Routes.LOST_FOUND_DETAIL,
             arguments = listOf(navArgument(Routes.LOST_FOUND_ITEM_ID) { type = NavType.StringType })
         ) {
-            LostFoundDetailScreen(navController = navController)
+            ReloadsForTranslation(LostFoundDetailViewModel::refresh) { LostFoundDetailScreen(navController = navController) }
         }
         page(
             route = Routes.SECRET_DETAIL,
             arguments = listOf(navArgument(Routes.SECRET_POST_ID) { type = NavType.StringType })
         ) {
-            SecretDetailScreen(navController = navController)
+            ReloadsForTranslation(SecretDetailViewModel::refresh) { SecretDetailScreen(navController = navController) }
         }
         page(
             route = Routes.DATING_DETAIL,
             arguments = listOf(navArgument(Routes.DATING_PROFILE_ID) { type = NavType.StringType })
         ) {
-            DatingDetailScreen(navController = navController)
+            ReloadsForTranslation(DatingDetailViewModel::refresh) { DatingDetailScreen(navController = navController) }
         }
         page(
             route = Routes.EXPRESS_DETAIL,
             arguments = listOf(navArgument(Routes.EXPRESS_POST_ID) { type = NavType.StringType })
         ) {
-            ExpressDetailScreen(navController = navController)
+            ReloadsForTranslation(ExpressDetailViewModel::refresh) { ExpressDetailScreen(navController = navController) }
         }
         page(
             route = Routes.TOPIC_DETAIL,
             arguments = listOf(navArgument(Routes.TOPIC_POST_ID) { type = NavType.StringType })
         ) {
-            TopicDetailScreen(navController = navController)
+            ReloadsForTranslation(TopicDetailViewModel::refresh) { TopicDetailScreen(navController = navController) }
         }
         page(
             route = Routes.DELIVERY_DETAIL,
             arguments = listOf(navArgument(Routes.DELIVERY_ORDER_ID) { type = NavType.StringType })
         ) {
-            DeliveryDetailScreen(navController = navController)
+            ReloadsForTranslation(DeliveryDetailViewModel::refresh) { DeliveryDetailScreen(navController = navController) }
         }
         page(
             route = Routes.PHOTOGRAPH_DETAIL,
             arguments = listOf(navArgument(Routes.PHOTOGRAPH_POST_ID) { type = NavType.StringType })
         ) {
-            PhotographDetailScreen(navController = navController)
+            ReloadsForTranslation(PhotographDetailViewModel::refresh) { PhotographDetailScreen(navController = navController) }
         }
     }
 }

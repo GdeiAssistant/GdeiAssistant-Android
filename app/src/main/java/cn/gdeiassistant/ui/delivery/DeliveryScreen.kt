@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
-import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.DeliveryOrder
 import cn.gdeiassistant.model.DeliveryOrderDetail
@@ -85,7 +84,6 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun DeliveryScreen(navController: NavHostController) {
     val viewModel: DeliveryViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val hallTabs = DeliveryHallTab.entries
@@ -208,7 +206,6 @@ fun DeliveryScreen(navController: NavHostController) {
 fun DeliveryDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: DeliveryDetailViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showCompleteConfirmation by rememberSaveable { mutableStateOf(false) }
 

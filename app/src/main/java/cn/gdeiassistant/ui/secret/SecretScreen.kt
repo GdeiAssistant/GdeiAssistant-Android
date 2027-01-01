@@ -50,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.data.ReportModule
-import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.report.CommunityDetailActions
 import cn.gdeiassistant.model.SecretDetail
 import cn.gdeiassistant.model.SecretPost
@@ -103,7 +102,6 @@ fun SecretScreen(navController: NavHostController) {
     val isTwoPane = widthClass == GdeiWindowWidthClass.Expanded
 
     if (!isTwoPane) {
-        ReloadForTranslation(viewModel::refresh)
         val pendingPostId = selectedPostId
         if (pendingPostId != null) {
             // Window shrank below the expanded bucket: fall back to route navigation.
@@ -168,11 +166,7 @@ fun SecretScreen(navController: NavHostController) {
             }
         }
     } else {
-        val detailViewModel: SecretDetailViewModel = hiltViewModel()
-        ReloadForTranslation {
-            viewModel.refresh()
-            if (detailViewModel.state.value.detail != null) detailViewModel.refresh()
-        }
+        val detailViewModel = secretDetailPane(feed = viewModel)
         TwoPaneScreen(
             title = "",
             onBack = navController::popBackStack,
@@ -310,7 +304,6 @@ private fun LazyListScope.secretListItems(
 fun SecretDetailScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: SecretDetailViewModel = hiltViewModel()
-    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var commentText by rememberSaveable { mutableStateOf("") }
