@@ -12,21 +12,37 @@ import kotlinx.coroutines.flow.update
 /** What one page shows: machine translated text, or the original the reader asked for. */
 class PageTranslation {
 
-    /** [number] rises with every switch, so an answer to an earlier request is recognised. */
+    /**
+     * [number] rises with every switch, so an answer to an earlier request is recognised.
+     * [paths] answered with translated texts; after a switch they are [awaited] in the other language.
+     */
     data class View(
         val translated: Boolean = false,
         val original: Boolean = false,
         val number: Int = 0,
-        val outdated: Boolean = false
+        val outdated: Boolean = false,
+        val paths: Set<String> = emptySet(),
+        val awaited: Set<String> = emptySet()
     )
 
     private val _view = MutableStateFlow(View())
     val view: StateFlow<View> = _view.asStateFlow()
 
-    fun toggleOriginal() = _view.update { it.copy(original = !it.original, number = it.number + 1) }
+    fun toggleOriginal() = _view.update {
+        it.copy(original = !it.original, number = it.number + 1, awaited = it.paths)
+    }
 
-    fun noteTranslated(number: Int) = _view.update {
-        if (it.number == number) it.copy(translated = true) else it
+    fun noteTranslated(number: Int, path: String) = _view.update {
+        if (it.number == number) it.copy(translated = true, paths = it.paths + path) else it
+    }
+
+    /** The first answer decides a switch: after a failure the page still shows its earlier texts. */
+    fun noteAnswer(number: Int, path: String, succeeded: Boolean) = _view.update {
+        when {
+            it.number != number || path !in it.awaited -> it
+            succeeded -> it.copy(awaited = emptySet())
+            else -> it.copy(original = !it.original, awaited = emptySet())
+        }
     }
 
     /** The content on this page is still in the previous language. */
@@ -38,7 +54,7 @@ class PageTranslation {
 
 /**
  * The open pages by navigation entry. Requests carry no page of their own, so the network layer
- * counts them towards the page that is open when they start.
+ * counts them towards the page that is open when they start, or that waits for them after a switch.
  */
 @Singleton
 class TranslationPages @Inject constructor() {
@@ -49,6 +65,12 @@ class TranslationPages @Inject constructor() {
     @Volatile
     var current: PageTranslation = PageTranslation()
         private set
+
+    fun requesting(path: String): PageTranslation {
+        val open = current
+        if (path in open.view.value.paths) return open
+        return pages.values.find { path in it.view.value.awaited } ?: open
+    }
 
     fun of(entryId: String): PageTranslation = pages.getOrPut(entryId) { PageTranslation() }
 

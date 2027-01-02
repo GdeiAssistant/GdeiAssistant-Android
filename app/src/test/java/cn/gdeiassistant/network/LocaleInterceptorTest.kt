@@ -1,6 +1,7 @@
 package cn.gdeiassistant.network
 
 import cn.gdeiassistant.data.SettingsRepository
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Request
@@ -16,6 +17,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.io.IOException
 
 class LocaleInterceptorTest {
 
@@ -30,6 +32,8 @@ class LocaleInterceptorTest {
         path: String = "/api/information/news/1",
         post: Boolean = false,
         translated: Boolean = false,
+        body: String = "{}",
+        canceled: Boolean = false,
         whileWaiting: () -> Unit = {}
     ): String? {
         val original = Request.Builder().url("https://example.test$path")
@@ -37,6 +41,9 @@ class LocaleInterceptorTest {
             .build()
         var language: String? = null
         val chain: Interceptor.Chain = mock()
+        val call: Call = mock()
+        whenever(call.isCanceled()).thenReturn(canceled)
+        whenever(chain.call()).thenReturn(call)
         whenever(chain.request()).thenReturn(original)
         whenever(chain.proceed(any())).thenAnswer { invocation ->
             val forwarded = invocation.getArgument<Request>(0)
@@ -48,7 +55,7 @@ class LocaleInterceptorTest {
                 .code(200)
                 .message("OK")
                 .apply { if (translated) header("X-Machine-Translated", "true") }
-                .body("{}".toResponseBody())
+                .body(body.toResponseBody())
                 .build()
         }
         interceptor.intercept(chain).close()
@@ -86,6 +93,41 @@ class LocaleInterceptorTest {
         pages.open("news")
         pages.of("news").toggleOriginal()
         assertEquals("en", send())
+    }
+
+    @Test
+    fun aFailedSwitchGoesBackToWhatThePageStillShows() {
+        val news = pages.of("news")
+        send(translated = true)
+
+        news.toggleOriginal()
+        runCatching { send(whileWaiting = { throw IOException("offline") }) }
+        assertFalse(news.view.value.original)
+
+        news.toggleOriginal()
+        send(body = """{"code":500,"success":false}""")
+        assertFalse(news.view.value.original)
+
+        // Neither a cancelled load nor an unrelated request decides the switch.
+        news.toggleOriginal()
+        runCatching { send(canceled = true, whileWaiting = { throw IOException("Canceled") }) }
+        runCatching { send(path = "/api/other", whileWaiting = { throw IOException("offline") }) }
+        assertTrue(news.view.value.original)
+
+        // After the original arrived, a later failure leaves it on the page.
+        send()
+        runCatching { send(whileWaiting = { throw IOException("offline") }) }
+        assertTrue(news.view.value.original)
+    }
+
+    @Test
+    fun aSwitchedPageKeepsItsLanguageWhenTheReaderLeavesBeforeTheRequest() {
+        send(translated = true)
+        pages.of("news").toggleOriginal()
+        pages.open("settings")
+
+        assertEquals("zh-CN", send())
+        assertEquals("en", send(path = "/api/other"))
     }
 
     @Test
