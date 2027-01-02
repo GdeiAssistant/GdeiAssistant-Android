@@ -57,6 +57,7 @@ import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.TwoPaneScreen
 import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
@@ -78,6 +79,7 @@ private const val FeedPreviewSize = 3
 fun MessagesScreen(navController: NavHostController) {
     val context = LocalContext.current
     val viewModel: MessagesViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val conversationsViewModel: ConversationListViewModel = hiltViewModel()
     val conversations by conversationsViewModel.state.collectAsStateWithLifecycle()

@@ -1540,4 +1540,10 @@
     <string name="report_submit">신고하기</string>
     <string name="report_success">신고가 접수되었습니다. 곧 확인하겠습니다.</string>
     <string name="report_failed">신고를 보내지 못했습니다. 잠시 후 다시 시도해 주세요</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">기계 번역(참고용)</string>
+    <string name="translation_show_original">원문 보기</string>
+    <string name="translation_original">원문을 표시하고 있습니다</string>
+    <string name="translation_show_translation">번역 보기</string>
 </resources>

@@ -32,6 +32,7 @@ import cn.gdeiassistant.model.AnnouncementItem
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.HairlineListRow
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
@@ -42,6 +43,7 @@ fun NoticeListScreen(
     onOpenNotice: (AnnouncementItem) -> Unit
 ) {
     val viewModel: NoticeListViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::load)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val markAllReadFailed = stringResource(R.string.messages_action_failed)

@@ -25,7 +25,9 @@ import cn.gdeiassistant.data.SocialSessionCoordinator
 import cn.gdeiassistant.data.UserPreferencesRepository
 import cn.gdeiassistant.model.AppLocaleSupport
 import cn.gdeiassistant.model.SessionSchool
+import cn.gdeiassistant.network.TranslationPages
 import cn.gdeiassistant.scheduleimport.LocalModeRepository
+import cn.gdeiassistant.ui.components.LocalTranslationPages
 import cn.gdeiassistant.ui.navigation.LocalSchool
 import cn.gdeiassistant.ui.theme.GdeiAssistantTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -70,6 +72,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var localModeRepository: LocalModeRepository
+
+    @Inject
+    lateinit var translationPages: TranslationPages
 
     private val activityLocale = SettingsRepository.currentLocaleSync()
 
@@ -134,6 +139,7 @@ class MainActivity : ComponentActivity() {
         }
 
         AppLocaleSupport.setCurrentLocale(activityLocale)
+        translationPages.useLanguage(activityLocale)
         applyLocaleToApplication(activityLocale)
         if (uiTestClearSession) {
             sessionManager.clearTokens()
@@ -187,6 +193,7 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalSchool provides (school ?: SessionSchool()),
+                LocalTranslationPages provides translationPages,
                 LocalDensity provides Density(
                     density = baseDensity.density,
                     fontScale = baseDensity.fontScale * fontScale

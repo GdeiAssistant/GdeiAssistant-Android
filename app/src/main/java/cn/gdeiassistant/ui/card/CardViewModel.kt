@@ -36,12 +36,15 @@ class CardViewModel @Inject constructor(
     private val _state = MutableStateFlow(CardUiState(isLoading = true))
     val state: StateFlow<CardUiState> = _state.asStateFlow()
 
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
 
     fun refresh() {
         val date = _state.value.selectedDate
+        val generation = ++loadGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val infoResult = repository.getCardInfo()
@@ -58,6 +61,7 @@ class CardViewModel @Inject constructor(
             val errorMsg = infoResult.exceptionOrNull()?.message
                 ?: recordsResult.exceptionOrNull()?.message
 
+            if (generation != loadGeneration) return@launch
             _state.update {
                 it.copy(
                     isLoading = false,
@@ -71,6 +75,7 @@ class CardViewModel @Inject constructor(
 
     fun queryByDate(date: LocalDate?) {
         _state.update { it.copy(selectedDate = date) }
+        val generation = ++loadGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val recordsResult = repository.getRecords(
@@ -81,6 +86,7 @@ class CardViewModel @Inject constructor(
             val records = recordsResult.getOrNull()?.cardList.orEmpty()
             val grouped = repository.groupRecordsByMonth(records)
             val errorMsg = recordsResult.exceptionOrNull()?.message
+            if (generation != loadGeneration) return@launch
             _state.update {
                 it.copy(
                     isLoading = false,

@@ -34,6 +34,7 @@ import cn.gdeiassistant.ui.components.LazyScreen
 import cn.gdeiassistant.ui.components.LingnanSectionTitle
 import cn.gdeiassistant.ui.components.LingnanTextChoices
 import cn.gdeiassistant.ui.components.LingnanUnderlineTabs
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.StatusBanner
 import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
 import cn.gdeiassistant.ui.navigation.Routes
@@ -47,6 +48,7 @@ import cn.gdeiassistant.ui.util.asString
 @Composable
 fun GradeScreen(navController: NavHostController) {
     val viewModel: GradeViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     state.unavailableMessage?.let { return SchoolUnavailableScreen(navController, it.asString()) }
 

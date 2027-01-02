@@ -1540,4 +1540,10 @@
     <string name="report_submit">通報する</string>
     <string name="report_success">通報を受け付けました。順次確認します。</string>
     <string name="report_failed">通報を送信できませんでした。しばらくしてからお試しください</string>
+
+    <!-- Machine translation -->
+    <string name="translation_machine">機械翻訳（参考用）</string>
+    <string name="translation_show_original">原文を表示</string>
+    <string name="translation_original">原文を表示しています</string>
+    <string name="translation_show_translation">翻訳を表示</string>
 </resources>

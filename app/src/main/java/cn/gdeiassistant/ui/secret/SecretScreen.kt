@@ -166,7 +166,7 @@ fun SecretScreen(navController: NavHostController) {
             }
         }
     } else {
-        val detailViewModel: SecretDetailViewModel = hiltViewModel()
+        val detailViewModel = secretDetailPane(feed = viewModel)
         TwoPaneScreen(
             title = "",
             onBack = navController::popBackStack,

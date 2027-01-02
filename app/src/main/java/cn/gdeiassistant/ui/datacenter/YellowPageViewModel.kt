@@ -62,6 +62,8 @@ class YellowPageViewModel @Inject constructor(
     private val _state = MutableStateFlow(YellowPageUiState(isLoading = true))
     val state: StateFlow<YellowPageUiState> = _state.asStateFlow()
 
+    private var loadGeneration = 0L
+
     init {
         refresh()
     }
@@ -75,10 +77,12 @@ class YellowPageViewModel @Inject constructor(
     }
 
     fun refresh() {
+        val generation = ++loadGeneration
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             dataCenterRepository.getYellowPages()
                 .onSuccess { categories ->
+                    if (generation != loadGeneration) return@onSuccess
                     _state.update { state ->
                         state.copy(
                             categories = categories,
@@ -91,6 +95,7 @@ class YellowPageViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (generation != loadGeneration) return@onFailure
                     _state.update { it.copy(categories = emptyList(), isLoading = false, error = error.message) }
                 }
         }

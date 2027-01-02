@@ -5,6 +5,7 @@ import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import cn.gdeiassistant.ui.components.ProvidePageTranslation
 import cn.gdeiassistant.ui.components.scenery.PageScene
 import cn.gdeiassistant.ui.components.scenery.ProvidePageScene
 
@@ -48,6 +49,8 @@ internal fun NavGraphBuilder.page(
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
     composable(route, arguments = arguments) { entry ->
-        ProvidePageScene(pageSceneFor(route)) { content(entry) }
+        ProvidePageTranslation(entry) {
+            ProvidePageScene(pageSceneFor(route)) { content(entry) }
+        }
     }
 }

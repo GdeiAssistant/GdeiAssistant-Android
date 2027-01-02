@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import cn.gdeiassistant.R
 import cn.gdeiassistant.ui.components.EmptyState
 import cn.gdeiassistant.ui.components.LazyScreen
+import cn.gdeiassistant.ui.components.ReloadForTranslation
 import cn.gdeiassistant.ui.components.TradeErrorState
 import cn.gdeiassistant.ui.components.TradeRetryBanner
 import cn.gdeiassistant.ui.components.scenery.LingnanPageHeader
@@ -38,6 +39,7 @@ fun NoticeDetailScreen(
     navController: NavController
 ) {
     val viewModel: NoticeDetailViewModel = hiltViewModel()
+    ReloadForTranslation(viewModel::refresh)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val detail = state.detail
     val paragraphs = remember(detail?.content) {
