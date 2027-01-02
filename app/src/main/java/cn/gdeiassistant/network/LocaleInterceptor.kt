@@ -2,6 +2,7 @@ package cn.gdeiassistant.network
 
 import cn.gdeiassistant.data.SettingsRepository
 import cn.gdeiassistant.model.AppLocaleSupport
+import com.google.gson.JsonParser
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -27,20 +28,34 @@ class LocaleInterceptor @Inject constructor(
             .header("Accept-Language", locale)
             .build()
         val response = try {
-            chain.proceed(request)
+            chain.proceed(request).also {
+                if (path in view.awaited) page.noteAnswer(view.number, path, !it.reportsFailure())
+            }
         } catch (failure: IOException) {
             // A newer load of the same page cancels the earlier one; that is not a failure.
             if (!chain.call().isCanceled()) page.noteAnswer(view.number, path, succeeded = false)
             throw failure
         }
-        if (path in view.awaited) page.noteAnswer(view.number, path, !response.reportsFailure())
         if (response.header(MACHINE_TRANSLATED_HEADER) == "true") page.noteTranslated(view.number, path)
         return response
     }
 
-    /** The server also answers some failures with HTTP 200; those answers are short. */
-    private fun Response.reportsFailure() =
-        !isSuccessful || peekBody(FAILURE_BODY_LIMIT).string().contains("\"success\":false")
+    /**
+     * The server also answers some failures with HTTP 200. Reads the whole body, so a connection
+     * that breaks halfway counts as a failure too.
+     */
+    private fun Response.reportsFailure(): Boolean {
+        if (!isSuccessful) return true
+        val body = try {
+            peekBody(Long.MAX_VALUE).string()
+        } catch (failure: IOException) {
+            close()
+            throw failure
+        }
+        return runCatching {
+            JsonParser.parseString(body).asJsonObject.get("success")?.asBoolean == false
+        }.getOrDefault(true)
+    }
 
     /** Writes keep the messages of their answer in the user's language. */
     private fun Request.readsContent() = method == "GET" || url.encodedPath.endsWith(CARD_QUERY_PATH)
@@ -49,7 +64,6 @@ class LocaleInterceptor @Inject constructor(
         /** The server sends texts untranslated to Simplified Chinese readers. */
         const val ORIGINAL_LANGUAGE = "zh-CN"
         const val MACHINE_TRANSLATED_HEADER = "X-Machine-Translated"
-        const val FAILURE_BODY_LIMIT = 4096L
 
         /** A POST that only reads. */
         const val CARD_QUERY_PATH = "/api/card/query"

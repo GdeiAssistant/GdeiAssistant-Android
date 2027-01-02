@@ -7,7 +7,12 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +37,7 @@ class LocaleInterceptorTest {
         path: String = "/api/information/news/1",
         post: Boolean = false,
         translated: Boolean = false,
-        body: String = "{}",
+        body: ResponseBody = "{}".toResponseBody(),
         canceled: Boolean = false,
         whileWaiting: () -> Unit = {}
     ): String? {
@@ -55,7 +60,7 @@ class LocaleInterceptorTest {
                 .code(200)
                 .message("OK")
                 .apply { if (translated) header("X-Machine-Translated", "true") }
-                .body(body.toResponseBody())
+                .body(body)
                 .build()
         }
         interceptor.intercept(chain).close()
@@ -105,7 +110,7 @@ class LocaleInterceptorTest {
         assertFalse(news.view.value.original)
 
         news.toggleOriginal()
-        send(body = """{"code":500,"success":false}""")
+        send(body = """{"code": 500, "success": false}""".toResponseBody())
         assertFalse(news.view.value.original)
 
         // Neither a cancelled load nor an unrelated request decides the switch.
@@ -118,6 +123,29 @@ class LocaleInterceptorTest {
         send()
         runCatching { send(whileWaiting = { throw IOException("offline") }) }
         assertTrue(news.view.value.original)
+    }
+
+    @Test
+    fun aSwitchWhoseAnswerBreaksOffHalfwayGoesBack() {
+        val news = pages.of("news")
+        send(translated = true)
+        news.toggleOriginal()
+
+        var closed = false
+        val start = Buffer().writeUtf8("{\"success\":true,\"data\":\"" + "x".repeat(10_000))
+        val broken = object : ForwardingSource(start) {
+            override fun read(sink: Buffer, byteCount: Long): Long =
+                super.read(sink, byteCount).also { if (it == -1L) throw IOException("reset") }
+
+            override fun close() {
+                closed = true
+            }
+        }
+        val result = runCatching { send(body = broken.buffer().asResponseBody()) }
+
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertTrue(closed)
+        assertFalse(news.view.value.original)
     }
 
     @Test
